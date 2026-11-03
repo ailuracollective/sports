@@ -1,0 +1,7 @@
+# Compiled binaries (make build)
+bin/
+
+# Local configuration (copy .env.example)
+.env
+.env.*
+!.env.example

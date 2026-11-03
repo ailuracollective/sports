@@ -1,0 +1,36 @@
+# API — agent guide
+
+Go 1.25 HTTP API deployed as Cloud Run functions (Gin + Functions Framework).
+Setup, endpoints and configuration: see `README.md` in this folder.
+
+## Rules
+
+- Everything in English.
+- Clean Architecture, vertical slices under `internal/<domain>/`:
+  - `domain/` — entities, errors and pure rules. No infrastructure imports.
+  - `usecase/` — use cases. Imports `domain` only; declares the ports it consumes.
+  - `adapter/` — HTTP handlers, repositories, clients. May import `usecase`.
+  - `internal/platform/` — shared `config` (env/.env) and `web` (Gin + CORS).
+  - `function.go` — composition root; the only file that knows every slice.
+- A feature never imports another feature's internals.
+- Each Cloud Run function is registered in `init()` with
+  `functions.HTTP("Name", handler)`; the handler comes from a feature slice.
+- Configuration comes from the environment with defaults. `.env` is loaded from
+  the working directory and real environment variables win.
+- CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
+  `ALLOWED_HEADERS`.
+- Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
+  module declares `go 1.25.0`.
+
+## Commands (from `api/`)
+
+```bash
+make dev      # build + run on :8080 (FUNCTION, PORT)
+make build    # bin/sports-api
+make test     # go test ./...
+make lint     # go vet ./...
+make format   # gofmt -l -w .
+```
+
+`gofmt` and `go vet` must pass. Tests use only the standard library; HTTP
+behavior is tested with `httptest` against the assembled router.

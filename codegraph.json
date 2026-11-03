@@ -1,0 +1,6 @@
+{
+  "deprioritize": [
+    "web/src/routeTree.gen.ts",
+    ".vite-hooks/"
+  ]
+}

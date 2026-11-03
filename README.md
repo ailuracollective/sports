@@ -1,0 +1,76 @@
+# Sports
+
+Monorepo with a Go API for Cloud Run functions (GCP) and a TanStack Start web app
+for Cloudflare Workers.
+
+```
+api/                    Go API — see api/README.md
+web/                    TanStack Start app — see web/README.md
+Makefile                repo commands (delegates to api/ and web/)
+pnpm-workspace.yaml     pnpm workspace + Vite+ version catalog
+.github/workflows/      CI (api.yml: Go; web.yml: Vite+)
+.vite-hooks/            git hooks managed by Vite+
+commitlint.config.mjs   Conventional Commits rules
+AGENTS.md               agent guide; api/AGENTS.md and web/AGENTS.md per project
+```
+
+## Requirements
+
+- Go 1.25+
+- Node 22.18+ / 24.11+ / 26+
+- pnpm 12 (`corepack enable` or `npm i -g pnpm`)
+
+## Quick start
+
+```bash
+pnpm install         # workspace dependencies + git hooks
+make dev             # web on :3000 + API on :8080, in a single run
+```
+
+`make dev` starts both servers and stops them together on exit (Ctrl-C). Run one
+side with `make dev-web` or `make dev-api`. The API takes `FUNCTION` and `PORT`
+as variables: `make dev PORT=8081`, `make dev-api FUNCTION=Health PORT=8081`.
+
+Local configuration is copied from the examples:
+
+```bash
+cp web/.env.example web/.env   # VITE_API_URL
+cp api/.env.example api/.env   # CORS
+```
+
+## Commands
+
+```bash
+make build           # web dist + api/bin/sports-api
+make test            # Vitest (web) + go test ./... (API)
+make lint            # oxlint/types (web) + go vet (API)
+make format          # oxfmt (web) + gofmt -w (API)
+```
+
+Each target runs both sides even if one fails and exits non-zero if any failed.
+
+## Git hooks and CI
+
+Hooks install with `pnpm install` (Vite+ `vp config`): `commit-msg` validates
+Conventional Commits with commitlint, and `pre-commit` runs `make format` and
+`make lint`. If formatting changes files, re-add them with `git add` before
+retrying.
+
+CI runs the same per project: `.github/workflows/api.yml` (`gofmt`, `go vet`,
+`go test`) and `.github/workflows/web.yml` (`vp check`, `vp test`, `vp build`).
+
+## Projects
+
+- `api/README.md` — Go API: configuration, endpoints, architecture, tests.
+- `web/README.md` — web app: stack, routes, environment, build.
+
+## Notes
+
+- There is no deploy yet: neither to Cloud Run nor Workers. When the time comes,
+  it will be added as a `make` target (`gcloud run deploy` for the API,
+  `wrangler deploy` for the web app) and documented here.
+- Everything in the repo is written in English: code, comments, docs and commit
+  messages.
+- The `vite` and `vite-plus` versions live in the `pnpm-workspace.yaml` catalog;
+  `vite` is an alias of `@voidzero-dev/vite-plus-core`, so the whole stack shares
+  a single Vite.

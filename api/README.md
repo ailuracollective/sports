@@ -1,0 +1,85 @@
+# API
+
+Go 1.25 HTTP API deployed as Cloud Run functions through the Functions
+Framework. Gin handles routing and CORS.
+
+## Requirements
+
+- Go 1.25+
+
+## Commands
+
+From `api/`:
+
+```bash
+make dev       # build and run on :8080 (FUNCTION, PORT)
+make build     # go build -o bin/sports-api ./cmd/local
+make test      # go test ./...
+make lint      # go vet ./...
+make format    # gofmt -l -w .
+```
+
+They also work from the repo root: `make dev-api`, `make -C api test`, etc.
+
+## Configuration
+
+Configuration is read from the environment with defaults. The API loads `.env`
+from the working directory; variables already set in the environment take
+precedence. Copy `.env.example` to `.env` to change local values.
+
+| Variable          | Default                     | Meaning                          |
+| ----------------- | --------------------------- | -------------------------------- |
+| `ALLOWED_ORIGIN`  | `*`                         | CORS origins, comma-separated    |
+| `ALLOWED_METHODS` | `GET, POST, OPTIONS`        | CORS methods, comma-separated    |
+| `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
+| `PORT`            | `8080`                      | Local server port                |
+| `FUNCTION`        | `Health`                    | Function to serve locally        |
+
+With `*` the API responds `Access-Control-Allow-Origin: *` without credentials.
+With explicit origins it sends `Access-Control-Allow-Credentials: true` and
+caches the preflight for 12 hours.
+
+## Endpoints
+
+| Method | Path          | Response              |
+| ------ | ------------- | --------------------- |
+| GET    | `/api/health` | `{"status":"ok"}`     |
+
+## Architecture
+
+Clean Architecture organized by domain: each feature is a vertical slice that
+only exposes what it needs, and dependencies point inward.
+
+```
+function.go          composition root: the only one that knows every slice
+cmd/local/           local server (Functions Framework)
+internal/
+  platform/
+    config/          .env + environment → config.Config
+    web/             gin + CORS shared by all functions
+  health/            feature slice: registers GET /api/health
+```
+
+A new domain goes in `internal/<domain>/` with the layers it needs:
+
+```
+internal/<domain>/
+  domain/     entities, errors and pure rules (no infrastructure imports)
+  usecase/    use cases; declares the ports it consumes
+  adapter/    implementations: HTTP handlers, repositories, clients
+```
+
+`adapter` may import `usecase`; `usecase` imports `domain`; `domain` imports
+nothing. Nothing imports the composition root: `function.go` builds the router
+(`web.New(config.Load())`), registers each slice (`health.Register(r)`) and
+publishes the Cloud Run functions.
+
+## Tests
+
+`go test ./...`. Handlers are tested through the assembled router with
+`httptest`; `config` and `web` have their own unit tests.
+
+## Deploy
+
+Not configured yet. The entry point is `init()` in `function.go`; the deploy
+target will be added to the root `Makefile` (`gcloud run deploy`).

@@ -1,0 +1,21 @@
+name: Web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          cache: true
+        env:
+          VP_GIT_HOOKS: "0"
+      - run: vp -C web check
+      - run: vp -C web test --passWithNoTests
+      - run: vp -C web build

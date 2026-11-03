@@ -1,0 +1,13 @@
+{
+  "name": "sports",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "vite-plus": "catalog:"
+  },
+  "scripts": {
+    "prepare": "vp config --no-agent"
+  }
+}

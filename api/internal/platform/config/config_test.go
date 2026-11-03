@@ -1,0 +1,52 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestLoad(t *testing.T) {
+	t.Setenv("ALLOWED_ORIGIN", "https://example.com, https://other.example")
+	t.Setenv("ALLOWED_METHODS", "")
+	t.Setenv("ALLOWED_HEADERS", "")
+
+	cfg := Load()
+
+	if got, want := len(cfg.AllowedOrigins), 2; got != want {
+		t.Fatalf("AllowedOrigins len = %d, want %d", got, want)
+	}
+	if got := cfg.AllowedOrigins[1]; got != "https://other.example" {
+		t.Errorf("AllowedOrigins[1] = %q, want trimmed value", got)
+	}
+	if got := cfg.AllowedMethods; len(got) != 3 || got[0] != "GET" {
+		t.Errorf("AllowedMethods = %v, want the default list", got)
+	}
+	if got := cfg.AllowedHeaders; len(got) != 2 || got[1] != "Authorization" {
+		t.Errorf("AllowedHeaders = %v, want the default list", got)
+	}
+}
+
+func TestLoadEnv(t *testing.T) {
+	dir := t.TempDir()
+	content := "# comment\n\nENGTEST_A=\"x y\"\nENGTEST_B='q'\nexport ENGTEST_C=1\nENGTEST_D=\nENGTEST_E=keep\n"
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ENGTEST_E", "existing")
+	t.Chdir(dir)
+
+	Load()
+
+	for key, want := range map[string]string{
+		"ENGTEST_A": "x y",
+		"ENGTEST_B": "q",
+		"ENGTEST_C": "1",
+		"ENGTEST_D": "",
+		"ENGTEST_E": "existing",
+	} {
+		if got := os.Getenv(key); got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}
