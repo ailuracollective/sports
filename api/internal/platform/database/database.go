@@ -10,11 +10,13 @@ import (
 )
 
 // Open returns a Bun DB backed by SQLite. The driver is pure Go (no CGO) and
-// the connection is lazy: the file is opened on the first query.
-func Open(dsn string) (*bun.DB, error) {
+// the connection is lazy: the file is opened on the first query. Open once per
+// process (the returned DB is the pool); never per request.
+func Open(dsn string, maxOpenConns int) (*bun.DB, error) {
 	sqldb, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
+	sqldb.SetMaxOpenConns(maxOpenConns)
 	return bun.NewDB(sqldb, sqlitedialect.New()), nil
 }

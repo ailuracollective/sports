@@ -3,6 +3,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -13,6 +14,7 @@ type Config struct {
 	AllowedMethods []string
 	AllowedHeaders []string
 	DatabaseURL    string
+	DBMaxOpenConns int
 }
 
 // Load reads .env (if present) and the environment, applying defaults.
@@ -23,6 +25,7 @@ func Load() Config {
 		AllowedMethods: list(env("ALLOWED_METHODS", "GET, POST, OPTIONS")),
 		AllowedHeaders: list(env("ALLOWED_HEADERS", "Content-Type, Authorization")),
 		DatabaseURL:    env("DATABASE_URL", "file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"),
+		DBMaxOpenConns: envInt("DB_MAX_OPEN_CONNS", 1),
 	}
 }
 
@@ -32,6 +35,15 @@ func env(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// envInt returns key's value as an int, or fallback when unset or invalid.
+func envInt(key string, fallback int) int {
+	v, err := strconv.Atoi(env(key, ""))
+	if err != nil || v < 0 {
+		return fallback
+	}
+	return v
 }
 
 // list splits a comma-separated value, dropping blanks.

@@ -14,11 +14,15 @@ type item struct {
 func TestOpen(t *testing.T) {
 	dsn := "file:" + filepath.Join(t.TempDir(), "test.db") + "?_pragma=busy_timeout(5000)"
 
-	db, err := Open(dsn)
+	db, err := Open(dsn, 3)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
+
+	if got := db.DB.Stats().MaxOpenConnections; got != 3 {
+		t.Fatalf("MaxOpenConnections = %d, want 3", got)
+	}
 
 	ctx := context.Background()
 	if _, err := db.NewCreateTable().Model((*item)(nil)).Exec(ctx); err != nil {

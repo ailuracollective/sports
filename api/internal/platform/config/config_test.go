@@ -28,6 +28,17 @@ func TestLoad(t *testing.T) {
 	if cfg.DatabaseURL == "" {
 		t.Error("DatabaseURL is empty, want a default DSN")
 	}
+	if got := cfg.DBMaxOpenConns; got != 1 {
+		t.Errorf("DBMaxOpenConns = %d, want 1", got)
+	}
+}
+
+func TestLoadDBMaxOpenConns(t *testing.T) {
+	t.Setenv("DB_MAX_OPEN_CONNS", "8")
+
+	if got := Load().DBMaxOpenConns; got != 8 {
+		t.Errorf("DBMaxOpenConns = %d, want 8", got)
+	}
 }
 
 func TestLoadEnv(t *testing.T) {

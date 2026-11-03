@@ -38,6 +38,7 @@ precedence. Copy `.env.example` to `.env` to change local values.
 | `ALLOWED_METHODS` | `GET, POST, OPTIONS`        | CORS methods, comma-separated    |
 | `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
 | `DATABASE_URL`    | `file:sports.db?...`        | SQLite DSN (Bun)                 |
+| `DB_MAX_OPEN_CONNS` | `1`                       | Max open DB connections (pool)   |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
@@ -53,6 +54,12 @@ the default DSN in `.env.example` creates `sports.db` on the first query.
 
 `modernc.org/sqlite` is pinned to v1.59.0: v1.60+ requires Go 1.26 and the module
 declares `go 1.25.0`.
+
+`database.Open` is meant to be called once per process and the result shared:
+`*bun.DB` wraps `*sql.DB`, which is itself the connection pool (connections are
+opened lazily and reused, never per request). The pool size comes from
+`DB_MAX_OPEN_CONNS` (default `1`, because SQLite has a single writer):
+`database.Open(cfg.DatabaseURL, cfg.DBMaxOpenConns)`.
 
 SQLite needs a writable directory. On Cloud Run the filesystem is read-only
 except `/tmp`, so point `DATABASE_URL` there or switch the dialect to a server
