@@ -25,12 +25,15 @@ Setup, endpoints and configuration: see `README.md` in this folder.
 ## Commands (from `api/`)
 
 ```bash
-make dev      # build + run on :8080 (FUNCTION, PORT)
+make dev      # build + run on :8080 with live reload (Air)
 make build    # bin/sports-api
 make test     # go test ./...
 make lint     # go vet ./...
 make format   # gofmt -l -w .
 ```
+
+`make dev` uses Air (`.air.toml`) and rebuilds on `.go`/`.env` changes. Air is
+dev-only: `go install github.com/air-verse/air@latest` once.
 
 `gofmt` and `go vet` must pass. Tests use only the standard library; HTTP
 behavior is tested with `httptest` against the assembled router.

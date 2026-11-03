@@ -6,13 +6,14 @@ Framework. Gin handles routing and CORS.
 ## Requirements
 
 - Go 1.25+
+- Air for live reload: `go install github.com/air-verse/air@latest`
 
 ## Commands
 
 From `api/`:
 
 ```bash
-make dev       # build and run on :8080 (FUNCTION, PORT)
+make dev       # build and run on :8080 with live reload (Air)
 make build     # go build -o bin/sports-api ./cmd/local
 make test      # go test ./...
 make lint      # go vet ./...
@@ -20,6 +21,10 @@ make format    # gofmt -l -w .
 ```
 
 They also work from the repo root: `make dev-api`, `make -C api test`, etc.
+
+`make dev` runs [Air](https://github.com/air-verse/air) with `.air.toml`: it
+rebuilds and restarts the server when a `.go` or `.env` file changes. Air is a
+dev-only tool; `build`, `test`, `lint` and CI do not need it.
 
 ## Configuration
 

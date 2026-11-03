@@ -19,17 +19,20 @@ AGENTS.md               agent guide; api/AGENTS.md and web/AGENTS.md per project
 - Go 1.25+
 - Node 22.18+ / 24.11+ / 26+
 - pnpm 12 (`corepack enable` or `npm i -g pnpm`)
+- Air for API live reload: `go install github.com/air-verse/air@latest`
 
 ## Quick start
 
 ```bash
 pnpm install         # workspace dependencies + git hooks
-make dev             # web on :3000 + API on :8080, in a single run
+make dev             # web on :3000 + API on :8080, both with live reload
 ```
 
-`make dev` starts both servers and stops them together on exit (Ctrl-C). Run one
-side with `make dev-web` or `make dev-api`. The API takes `FUNCTION` and `PORT`
-as variables: `make dev PORT=8081`, `make dev-api FUNCTION=Health PORT=8081`.
+`make dev` starts both servers and stops them together on exit (Ctrl-C). The API
+reloads with Air when a `.go` or `.env` file changes; the web app uses Vite HMR.
+Run one side with `make dev-web` or `make dev-api`. The API takes `FUNCTION` and
+`PORT` as variables: `make dev PORT=8081`,
+`make dev-api FUNCTION=Health PORT=8081`.
 
 Local configuration is copied from the examples:
 
