@@ -19,6 +19,10 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   the working directory and real environment variables win.
 - CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
   `ALLOWED_HEADERS`.
+- Responses are JSON:API documents built with
+  [api2go](https://github.com/manyminds/api2go). A resource implements
+  `jsonapi.MarshalIdentifier` (`GetID`) and, if needed, `EntityNamer`
+  (`GetName`); handlers call `web.JSONAPI(c, status, resource)`.
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
 

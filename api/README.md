@@ -46,9 +46,31 @@ caches the preflight for 12 hours.
 
 ## Endpoints
 
-| Method | Path          | Response              |
-| ------ | ------------- | --------------------- |
-| GET    | `/api/health` | `{"status":"ok"}`     |
+| Method | Path          | Response                                  |
+| ------ | ------------- | ----------------------------------------- |
+| GET    | `/api/health` | JSON:API document (see [Responses](#responses)) |
+
+## Responses
+
+Responses follow [JSON:API](https://jsonapi.org/) through
+[api2go](https://github.com/manyminds/api2go). A resource implements
+`jsonapi.MarshalIdentifier` (`GetID`) and, when the default pluralized type is
+not the desired one, `EntityNamer` (`GetName`). Handlers write it with
+`web.JSONAPI(c, status, resource)` from `internal/platform/web`.
+
+`GET /api/health` returns `application/vnd.api+json`:
+
+```json
+{
+  "data": {
+    "id": "status",
+    "type": "health",
+    "attributes": {
+      "status": "ok"
+    }
+  }
+}
+```
 
 ## Architecture
 
@@ -61,7 +83,7 @@ cmd/local/           local server (Functions Framework)
 internal/
   platform/
     config/          .env + environment → config.Config
-    web/             gin + CORS shared by all functions
+    web/             gin + CORS + JSON:API responses shared by all functions
   health/            feature slice: registers GET /api/health
 ```
 

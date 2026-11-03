@@ -3,6 +3,14 @@ import { useEffect, useState } from "react";
 
 const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
+type HealthDocument = {
+  data: {
+    attributes: {
+      status: string;
+    };
+  };
+};
+
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
@@ -11,7 +19,7 @@ function Home() {
   useEffect(() => {
     fetch(`${apiUrl}/api/health`)
       .then((res) => res.json())
-      .then((body: { status: string }) => setStatus(body.status))
+      .then((body: HealthDocument) => setStatus(body.data.attributes.status))
       .catch(() => setStatus("unreachable"));
   }, []);
 
