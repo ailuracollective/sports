@@ -5,3 +5,8 @@ bin/
 .env
 .env.*
 !.env.example
+
+# SQLite databases (DATABASE_URL)
+*.db
+*.db-shm
+*.db-wal

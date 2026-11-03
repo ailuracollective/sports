@@ -37,12 +37,26 @@ precedence. Copy `.env.example` to `.env` to change local values.
 | `ALLOWED_ORIGIN`  | `*`                         | CORS origins, comma-separated    |
 | `ALLOWED_METHODS` | `GET, POST, OPTIONS`        | CORS methods, comma-separated    |
 | `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
+| `DATABASE_URL`    | `file:sports.db?...`        | SQLite DSN (Bun)                 |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
 With `*` the API responds `Access-Control-Allow-Origin: *` without credentials.
 With explicit origins it sends `Access-Control-Allow-Credentials: true` and
 caches the preflight for 12 hours.
+
+## Database
+
+Persistence uses [Bun](https://bun.uptrace.dev) with SQLite through the pure-Go
+`modernc.org/sqlite` driver (no CGO). `database.Open(dsn)` returns a `*bun.DB`;
+the default DSN in `.env.example` creates `sports.db` on the first query.
+
+`modernc.org/sqlite` is pinned to v1.59.0: v1.60+ requires Go 1.26 and the module
+declares `go 1.25.0`.
+
+SQLite needs a writable directory. On Cloud Run the filesystem is read-only
+except `/tmp`, so point `DATABASE_URL` there or switch the dialect to a server
+database before deploying.
 
 ## Endpoints
 
@@ -83,6 +97,7 @@ cmd/local/           local server (Functions Framework)
 internal/
   platform/
     config/          .env + environment → config.Config
+    database/        Bun + SQLite connection (database.Open)
     web/             gin + CORS + JSON:API responses shared by all functions
   health/            feature slice: registers GET /api/health
 ```

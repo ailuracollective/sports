@@ -23,6 +23,10 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   [api2go](https://github.com/manyminds/api2go). A resource implements
   `jsonapi.MarshalIdentifier` (`GetID`) and, if needed, `EntityNamer`
   (`GetName`); handlers call `web.JSONAPI(c, status, resource)`.
+- Persistence uses [Bun](https://bun.uptrace.dev) on SQLite
+  (`modernc.org/sqlite`, pure Go). Get a connection with
+  `database.Open(cfg.DatabaseURL)`; models are Bun structs with `bun` tags.
+  Keep `modernc.org/sqlite` at v1.59.0 (v1.60+ needs Go 1.26).
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
 

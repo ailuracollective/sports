@@ -75,6 +75,8 @@ CI runs the same per project: `.github/workflows/api.yml` (`gofmt`, `go vet`,
   `wrangler deploy` for the web app) and documented here.
 - Everything in the repo is written in English: code, comments, docs and commit
   messages.
+- The API persists with [Bun](https://bun.uptrace.dev) on SQLite; the DSN comes
+  from `DATABASE_URL` (default `file:sports.db`).
 - The `vite` and `vite-plus` versions live in the `pnpm-workspace.yaml` catalog;
   `vite` is an alias of `@voidzero-dev/vite-plus-core`, so the whole stack shares
   a single Vite.

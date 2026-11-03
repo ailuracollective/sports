@@ -25,6 +25,9 @@ func TestLoad(t *testing.T) {
 	if got := cfg.AllowedHeaders; len(got) != 2 || got[1] != "Authorization" {
 		t.Errorf("AllowedHeaders = %v, want the default list", got)
 	}
+	if cfg.DatabaseURL == "" {
+		t.Error("DatabaseURL is empty, want a default DSN")
+	}
 }
 
 func TestLoadEnv(t *testing.T) {

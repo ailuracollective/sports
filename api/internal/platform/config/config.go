@@ -12,6 +12,7 @@ type Config struct {
 	AllowedOrigins []string
 	AllowedMethods []string
 	AllowedHeaders []string
+	DatabaseURL    string
 }
 
 // Load reads .env (if present) and the environment, applying defaults.
@@ -21,6 +22,7 @@ func Load() Config {
 		AllowedOrigins: list(env("ALLOWED_ORIGIN", "*")),
 		AllowedMethods: list(env("ALLOWED_METHODS", "GET, POST, OPTIONS")),
 		AllowedHeaders: list(env("ALLOWED_HEADERS", "Content-Type, Authorization")),
+		DatabaseURL:    env("DATABASE_URL", "file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"),
 	}
 }
 
