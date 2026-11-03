@@ -9,6 +9,7 @@ web/                    TanStack Start app — see web/README.md
 Makefile                repo commands (delegates to api/ and web/)
 pnpm-workspace.yaml     pnpm workspace + Vite+ version catalog
 .github/workflows/      CI (api.yml: Go; web.yml: Vite+)
+.github/dependabot.yml  dependency update PRs (gomod, npm, GitHub Actions)
 .vite-hooks/            git hooks managed by Vite+
 commitlint.config.mjs   Conventional Commits rules
 AGENTS.md               agent guide; api/AGENTS.md and web/AGENTS.md per project
