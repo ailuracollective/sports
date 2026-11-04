@@ -86,3 +86,10 @@
   unknown emails, reset link token 43 chars, reset 204, old access 401
   `token_revoked`, old refresh 401, old password 401, new password 200, change
   204, pre-change access 401, final password 200, replayed reset token 400.
+- **L6** — Commits: `5346838` (storage, config and email delivery), `a055a60`
+  (forgot/reset/change endpoints and docs), `6e88ec8` (earlier JWT task plan,
+  already implemented). RDD `assess` over `f8fde39..HEAD` reported
+  `review_due=high_risk` (`hot_path` on the auth adapter, `process_boundary`).
+  `review start` needs the negotiated contract with `--consent relay`; supplying
+  consent is a human decision this harness cannot fabricate, so no review
+  receipt was created.
