@@ -28,9 +28,13 @@ Air is a dev-only tool; `build`, `test`, `lint` and CI do not need it.
 
 ## Configuration
 
-Configuration is read from the environment with defaults. The API loads `.env`
-from the working directory; variables already set in the environment take
-precedence. Copy `.env.example` to `.env` to change local values.
+Configuration is read from the environment with defaults, declared as `env`
+struct tags in `internal/platform/config` and parsed with
+[caarlos0/env](https://github.com/caarlos0/env). The API loads `.env` from the
+working directory; variables already set in the environment take precedence.
+Copy `.env.example` to `.env` to change local values. Invalid values (for
+example a non-numeric `DB_MAX_OPEN_CONNS`) stop the process at startup instead
+of falling back to a default.
 
 | Variable          | Default                     | Meaning                          |
 | ----------------- | --------------------------- | -------------------------------- |

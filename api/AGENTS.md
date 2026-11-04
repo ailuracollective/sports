@@ -15,8 +15,12 @@ Setup, endpoints and configuration: see `README.md` in this folder.
 - A feature never imports another feature's internals.
 - Each Cloud Run function is registered in `init()` with
   `functions.HTTP("Name", handler)`; the handler comes from a feature slice.
-- Configuration comes from the environment with defaults. `.env` is loaded from
-  the working directory and real environment variables win.
+- Configuration comes from the environment with defaults, declared with `env`
+  struct tags and parsed by [caarlos0/env](https://github.com/caarlos0/env).
+  `.env` is loaded from the working directory and real environment variables
+  win. Invalid values fail at startup instead of falling back to a default.
+- Keep `caarlos0/env/v11` at v11.4.1: v11.4.2 requires Go 1.26 and the module
+  declares `go 1.25.0`.
 - CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
   `ALLOWED_HEADERS`.
 - Responses are JSON:API documents built with

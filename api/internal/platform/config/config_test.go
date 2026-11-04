@@ -11,7 +11,10 @@ func TestLoad(t *testing.T) {
 	t.Setenv("ALLOWED_METHODS", "")
 	t.Setenv("ALLOWED_HEADERS", "")
 
-	cfg := Load()
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
 
 	if got, want := len(cfg.AllowedOrigins), 2; got != want {
 		t.Fatalf("AllowedOrigins len = %d, want %d", got, want)
@@ -36,8 +39,28 @@ func TestLoad(t *testing.T) {
 func TestLoadDBMaxOpenConns(t *testing.T) {
 	t.Setenv("DB_MAX_OPEN_CONNS", "8")
 
-	if got := Load().DBMaxOpenConns; got != 8 {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got := cfg.DBMaxOpenConns; got != 8 {
 		t.Errorf("DBMaxOpenConns = %d, want 8", got)
+	}
+}
+
+func TestLoadInvalidDBMaxOpenConns(t *testing.T) {
+	t.Setenv("DB_MAX_OPEN_CONNS", "many")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for a non-numeric pool size")
+	}
+}
+
+func TestLoadNegativeDBMaxOpenConns(t *testing.T) {
+	t.Setenv("DB_MAX_OPEN_CONNS", "-1")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for a negative pool size")
 	}
 }
 
@@ -50,7 +73,9 @@ func TestLoadEnv(t *testing.T) {
 	t.Setenv("ENGTEST_E", "existing")
 	t.Chdir(dir)
 
-	Load()
+	if _, err := Load(); err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
 
 	for key, want := range map[string]string{
 		"ENGTEST_A": "x y",

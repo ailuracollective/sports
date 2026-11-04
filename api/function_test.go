@@ -7,13 +7,25 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/ailuracollective/sports/api/internal/docs"
 )
+
+// newRouter builds the app for a test, failing when the configuration is invalid.
+func newRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+	r, err := router()
+	if err != nil {
+		t.Fatalf("router() error = %v", err)
+	}
+	return r
+}
 
 // TestHealth covers the assembled app: composition root, middleware and route.
 func TestHealth(t *testing.T) {
 	rec := httptest.NewRecorder()
-	router().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
+	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -45,7 +57,7 @@ func TestHealth(t *testing.T) {
 
 func TestHealthNotFound(t *testing.T) {
 	rec := httptest.NewRecorder()
-	router().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
+	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -56,7 +68,7 @@ func TestHealthNotFound(t *testing.T) {
 func TestDocsRoutes(t *testing.T) {
 	for _, path := range []string{"/api/docs", "/api/openapi.yaml"} {
 		rec := httptest.NewRecorder()
-		router().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s status = %d, want %d", path, rec.Code, http.StatusOK)
@@ -71,7 +83,7 @@ func TestSpecCoversRoutes(t *testing.T) {
 	spec := string(docs.Spec())
 	tooling := map[string]bool{"/api/docs": true, "/api/openapi.yaml": true}
 
-	for _, route := range router().Routes() {
+	for _, route := range newRouter(t).Routes() {
 		if !strings.HasPrefix(route.Path, "/api/") || tooling[route.Path] {
 			continue
 		}

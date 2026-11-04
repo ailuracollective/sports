@@ -3,6 +3,8 @@
 package function
 
 import (
+	"log"
+
 	"github.com/GoogleCloudPlatform/functions-framework-go/functions"
 	"github.com/gin-gonic/gin"
 
@@ -13,13 +15,21 @@ import (
 )
 
 func init() {
-	functions.HTTP("Health", router().ServeHTTP)
+	r, err := router()
+	if err != nil {
+		log.Fatalf("sports api: %v", err)
+	}
+	functions.HTTP("Health", r.ServeHTTP)
 }
 
 // router assembles the app: shared middleware plus each feature's routes.
-func router() *gin.Engine {
-	r := web.New(config.Load())
+func router() (*gin.Engine, error) {
+	cfg, err := config.Load()
+	if err != nil {
+		return nil, err
+	}
+	r := web.New(cfg)
 	docs.Register(r)
 	health.Register(r)
-	return r
+	return r, nil
 }

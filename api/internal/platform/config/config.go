@@ -2,53 +2,46 @@
 package config
 
 import (
-	"os"
-	"strconv"
+	"fmt"
 	"strings"
+
+	"github.com/caarlos0/env/v11"
 )
 
 // Config is the process configuration. CORS values are already split and
-// trimmed lists, with defaults applied.
+// trimmed lists, with defaults applied. The tags are read by caarlos0/env.
 type Config struct {
-	AllowedOrigins []string
-	AllowedMethods []string
-	AllowedHeaders []string
-	DatabaseURL    string
-	DBMaxOpenConns int
+	AllowedOrigins []string `env:"ALLOWED_ORIGIN" envDefault:"*"`
+	AllowedMethods []string `env:"ALLOWED_METHODS" envDefault:"GET, POST, OPTIONS"`
+	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization"`
+	DatabaseURL    string   `env:"DATABASE_URL" envDefault:"file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"`
+	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`
 }
 
-// Load reads .env (if present) and the environment, applying defaults.
-func Load() Config {
+// Load reads .env (if present) and the environment, applying defaults. It
+// reports an error when a value does not match its field type, so a
+// misconfiguration stops the process at startup instead of silently falling
+// back to a default.
+func Load() (Config, error) {
 	loadEnv()
-	return Config{
-		AllowedOrigins: list(env("ALLOWED_ORIGIN", "*")),
-		AllowedMethods: list(env("ALLOWED_METHODS", "GET, POST, OPTIONS")),
-		AllowedHeaders: list(env("ALLOWED_HEADERS", "Content-Type, Authorization")),
-		DatabaseURL:    env("DATABASE_URL", "file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"),
-		DBMaxOpenConns: envInt("DB_MAX_OPEN_CONNS", 1),
+
+	var cfg Config
+	if err := env.Parse(&cfg); err != nil {
+		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
+	if cfg.DBMaxOpenConns < 0 {
+		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must not be negative, got %d", cfg.DBMaxOpenConns)
+	}
+
+	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)
+	cfg.AllowedMethods = trimList(cfg.AllowedMethods)
+	cfg.AllowedHeaders = trimList(cfg.AllowedHeaders)
+	return cfg, nil
 }
 
-// env returns key's value, or fallback when unset or empty.
-func env(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-
-// envInt returns key's value as an int, or fallback when unset or invalid.
-func envInt(key string, fallback int) int {
-	v, err := strconv.Atoi(env(key, ""))
-	if err != nil || v < 0 {
-		return fallback
-	}
-	return v
-}
-
-// list splits a comma-separated value, dropping blanks.
-func list(value string) []string {
-	items := strings.Split(value, ",")
+// trimList trims each item and drops blanks, so comma-separated values may use
+// spaces after the separator or a trailing separator.
+func trimList(items []string) []string {
 	out := items[:0]
 	for _, item := range items {
 		if item = strings.TrimSpace(item); item != "" {
