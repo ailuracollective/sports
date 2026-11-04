@@ -3,21 +3,31 @@ package web
 import (
 	"net/http"
 
+	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
-	"github.com/manyminds/api2go/jsonapi"
 )
 
-// JSONAPI writes data as a JSON:API document with the given status code.
-// Resources must implement jsonapi.MarshalIdentifier (and EntityNamer when the
-// default pluralized type is not the desired one).
-func JSONAPI(c *gin.Context, status int, data any) {
-	body, err := jsonapi.Marshal(data)
+// MediaType is the JSON:API media type used by every document response.
+const MediaType = "application/vnd.api+json"
+
+// internalError is a pre-encoded JSON:API error document, written when a
+// resource cannot be serialized. It never embeds the marshal error so no
+// internal detail leaks to the client.
+var internalError = []byte(`{"errors":[{"status":"500","title":"Internal Server Error"}]}`)
+
+// JSONAPI writes v as a JSON:API document with the given status code.
+//
+// v is a resource, a slice of resources, or a jsonapi.Error / []jsonapi.Error.
+// Resources are tagged structs: `jsonapi:"primary,<type>"` on the identifier,
+// `jsonapi:"attribute"` on each attribute, and `jsonapi:"relationship"` or
+// `jsonapi:"meta"` when the document needs them. Options tune the document
+// (jsonapi.MarshalLinks, MarshalMeta, MarshalInclude, MarshalFields).
+func JSONAPI(c *gin.Context, status int, v any, opts ...jsonapi.MarshalOption) {
+	body, err := jsonapi.Marshal(v, opts...)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"errors": []gin.H{{"status": "500", "title": "Internal Server Error"}},
-		})
+		c.Data(http.StatusInternalServerError, MediaType, internalError)
 		return
 	}
 
-	c.Data(status, "application/vnd.api+json", body)
+	c.Data(status, MediaType, body)
 }

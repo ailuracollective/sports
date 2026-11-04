@@ -20,9 +20,12 @@ Setup, endpoints and configuration: see `README.md` in this folder.
 - CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
   `ALLOWED_HEADERS`.
 - Responses are JSON:API documents built with
-  [api2go](https://github.com/manyminds/api2go). A resource implements
-  `jsonapi.MarshalIdentifier` (`GetID`) and, if needed, `EntityNamer`
-  (`GetName`); handlers call `web.JSONAPI(c, status, resource)`.
+  [DataDog/jsonapi](https://github.com/DataDog/jsonapi). Tag resources with
+  `jsonapi:"primary,<type>"`, `jsonapi:"attribute"`, `jsonapi:"relationship"`
+  or `jsonapi:"meta"`, and write them with `web.JSONAPI(c, status, resource)`,
+  passing `jsonapi.MarshalOption` values when the document needs links, meta,
+  includes or sparse fieldsets. Errors are `jsonapi.Error` / `[]jsonapi.Error`.
+  Do not add a second JSON:API library.
 - The API contract is hand-maintained in `internal/docs/openapi.yaml`, embedded
   and served at `GET /api/openapi.yaml`; `GET /api/docs` renders it with Scalar.
   Update the document in the same change as the endpoint and keep `paths` in

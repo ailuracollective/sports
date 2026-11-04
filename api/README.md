@@ -95,10 +95,16 @@ curl -s localhost:8080/api/openapi.yaml
 ## Responses
 
 Responses follow [JSON:API](https://jsonapi.org/) through
-[api2go](https://github.com/manyminds/api2go). A resource implements
-`jsonapi.MarshalIdentifier` (`GetID`) and, when the default pluralized type is
-not the desired one, `EntityNamer` (`GetName`). Handlers write it with
-`web.JSONAPI(c, status, resource)` from `internal/platform/web`.
+[DataDog/jsonapi](https://github.com/DataDog/jsonapi), a maintained
+marshaler/unmarshaler. A resource is a plain struct tagged with its document
+shape: `jsonapi:"primary,<type>"` on the identifier, `jsonapi:"attribute"` on
+each attribute, and `jsonapi:"relationship"` / `jsonapi:"meta"` when the
+document needs them. Handlers write it with
+`web.JSONAPI(c, status, resource, opts...)` from `internal/platform/web`; `opts`
+are `jsonapi.MarshalOption` values (document links, meta, includes, sparse
+fieldsets) and `web.MediaType` is the response media type. Errors use
+`jsonapi.Error` / `[]jsonapi.Error`, so a 4xx or 5xx still returns a valid
+JSON:API document.
 
 `GET /api/health` returns `application/vnd.api+json`:
 

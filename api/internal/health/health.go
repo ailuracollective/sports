@@ -9,16 +9,12 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
-// Health is the health check resource.
+// Health is the health check resource. The tags describe its JSON:API shape: a
+// singleton of type "health" identified as "status".
 type Health struct {
-	Status string `json:"status"`
+	ID     string `jsonapi:"primary,health"`
+	Status string `jsonapi:"attribute" json:"status"`
 }
-
-// GetID implements jsonapi.MarshalIdentifier.
-func (Health) GetID() string { return "status" }
-
-// GetName implements jsonapi.EntityNamer.
-func (Health) GetName() string { return "health" }
 
 // Register mounts the health routes on r.
 func Register(r *gin.Engine) {
@@ -26,5 +22,5 @@ func Register(r *gin.Engine) {
 }
 
 func handle(c *gin.Context) {
-	web.JSONAPI(c, http.StatusOK, Health{Status: "ok"})
+	web.JSONAPI(c, http.StatusOK, Health{ID: "status", Status: "ok"})
 }
