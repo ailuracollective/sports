@@ -14,6 +14,8 @@ info:
 tags:
   - name: Health
     description: Liveness of the API process.
+  - name: Auth
+    description: Accounts, login and JWT access tokens.
 paths:
   /api/health:
     get:
@@ -45,7 +47,178 @@ paths:
                 errors:
                   - status: "500"
                     title: Internal Server Error
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      operationId: registerUser
+      summary: Create an account
+      description: |
+        Creates an account with a bcrypt-hashed password. The response never
+        includes the password or its hash. The optional `data.id` is a
+        client-generated UUID; when omitted the API generates one.
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RegisterDocument"
+            example:
+              data:
+                type: users
+                attributes:
+                  email: ada@example.com
+                  name: Ada Lovelace
+                  password: supersecret
+      responses:
+        "201":
+          description: Account created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/UserDocument"
+              example:
+                data:
+                  type: users
+                  id: 0195c0de-0000-7000-8000-000000000001
+                  attributes:
+                    email: ada@example.com
+                    name: Ada Lovelace
+                    created_at: "2026-02-01T10:00:00Z"
+                    updated_at: "2026-02-01T10:00:00Z"
+        "400":
+          description: Invalid JSON:API document or client-generated id.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "409":
+          description: The email is already registered.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "422":
+          description: |
+            Invalid attributes. Each error carries a pointer such as
+            `/data/attributes/email`.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: Unexpected server failure.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      operationId: login
+      summary: Exchange credentials for an access token
+      description: |
+        Returns an HS256 JWT signed with `JWT_SECRET`. The token subject is the
+        account id and its lifetime is `JWT_TTL`. Unknown emails and wrong
+        passwords return the same 401 response.
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/LoginDocument"
+            example:
+              data:
+                type: sessions
+                attributes:
+                  email: ada@example.com
+                  password: supersecret
+      responses:
+        "200":
+          description: Credentials accepted.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TokenDocument"
+              example:
+                data:
+                  type: tokens
+                  id: 5f0a3a4e-4d1c-4f7a-9f6b-2b8b1f0c9d21
+                  attributes:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                    token_type: Bearer
+                    expires_in: 3600
+                    expires_at: "2026-02-01T11:00:00Z"
+        "400":
+          description: Invalid JSON:API document.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "401":
+          description: Invalid email or password.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: Unexpected server failure.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      operationId: getCurrentUser
+      summary: Return the authenticated account
+      description: Requires a valid Bearer access token.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The account behind the token.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/UserDocument"
+        "401":
+          description: |
+            Missing, malformed, expired or invalid access token. The response
+            carries a `WWW-Authenticate: Bearer` header and the error code is
+            `unauthorized` or `token_expired`.
+          headers:
+            WWW-Authenticate:
+              description: Bearer challenge.
+              schema:
+                type: string
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "404":
+          description: The token is valid but the account no longer exists.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: Unexpected server failure.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        HS256 access token returned by `POST /api/auth/login`, sent as
+        `Authorization: Bearer <token>`.
   schemas:
     HealthDocument:
       type: object
@@ -82,6 +255,169 @@ components:
             status:
               type: string
               const: ok
+    UserDocument:
+      type: object
+      description: JSON:API document wrapping an account.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/User"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    User:
+      type: object
+      description: Account resource. Passwords and hashes are never exposed.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: users
+        id:
+          type: string
+          format: uuid
+          description: Account id (also the JWT subject).
+        attributes:
+          type: object
+          required:
+            - email
+            - name
+            - created_at
+            - updated_at
+          properties:
+            email:
+              type: string
+              format: email
+            name:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    RegisterDocument:
+      type: object
+      description: JSON:API document that creates an account.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: users
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID.
+            attributes:
+              type: object
+              required:
+                - email
+                - name
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                name:
+                  type: string
+                  maxLength: 120
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 8
+                  maxLength: 72
+    LoginDocument:
+      type: object
+      description: JSON:API document that exchanges credentials for a token.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: sessions
+            attributes:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+    TokenDocument:
+      type: object
+      description: JSON:API document wrapping an issued access token.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Token"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Token:
+      type: object
+      description: Access token returned by login.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: tokens
+        id:
+          type: string
+          format: uuid
+          description: JWT id (the `jti` claim).
+        attributes:
+          type: object
+          required:
+            - access_token
+            - token_type
+            - expires_in
+            - expires_at
+          properties:
+            access_token:
+              type: string
+              description: Signed HS256 JWT.
+            token_type:
+              type: string
+              const: Bearer
+            expires_in:
+              type: integer
+              description: Remaining lifetime in seconds.
+              example: 3600
+            expires_at:
+              type: string
+              format: date-time
     Links:
       type: object
       description: JSON:API links object.

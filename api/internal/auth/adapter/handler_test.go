@@ -1,0 +1,377 @@
+package adapter
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/auth/migrations"
+	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/web"
+)
+
+type errorDocument struct {
+	Errors []struct {
+		Status string `json:"status"`
+		Code   string `json:"code"`
+		Detail string `json:"detail"`
+		Source *struct {
+			Pointer string `json:"pointer"`
+		} `json:"source"`
+	} `json:"errors"`
+}
+
+type resourceDocument struct {
+	Data struct {
+		Type       string         `json:"type"`
+		ID         string         `json:"id"`
+		Attributes map[string]any `json:"attributes"`
+	} `json:"data"`
+}
+
+// newTestRouter assembles the auth slice over an isolated in-memory database.
+func newTestRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+
+	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+
+	users := NewUserRepository(db)
+	hasher := NewBcryptHasher(bcrypt.MinCost)
+	tokens := NewTokenService(TokenConfig{
+		Secret: testSecret,
+		Issuer: testIssuer,
+		TTL:    time.Hour,
+		Leeway: time.Minute,
+	})
+	handler := NewHandler(
+		usecase.NewRegister(users, hasher),
+		usecase.NewLogin(users, hasher, tokens),
+		usecase.NewGetUser(users),
+	)
+
+	r := gin.New()
+	r.POST("/api/auth/register", handler.Register)
+	r.POST("/api/auth/login", handler.Login)
+
+	protected := r.Group("/api/auth", web.RequireAuth(tokens))
+	protected.GET("/me", handler.Me)
+	return r
+}
+
+func doRequest(t *testing.T, handler http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	var reader io.Reader
+	if body != "" {
+		reader = strings.NewReader(body)
+	}
+	req := httptest.NewRequest(method, path, reader)
+	req.Header.Set("Content-Type", web.MediaType)
+	req.Header.Set("Accept", web.MediaType)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	return rec
+}
+
+func registerDocument(email, name, password string) string {
+	return fmt.Sprintf(
+		`{"data":{"type":"users","attributes":{"email":%q,"name":%q,"password":%q}}}`,
+		email, name, password,
+	)
+}
+
+func loginDocument(email, password string) string {
+	return fmt.Sprintf(
+		`{"data":{"type":"sessions","attributes":{"email":%q,"password":%q}}}`,
+		email, password,
+	)
+}
+
+func decodeResource(t *testing.T, rec *httptest.ResponseRecorder) resourceDocument {
+	t.Helper()
+	var document resourceDocument
+	if err := json.Unmarshal(rec.Body.Bytes(), &document); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	return document
+}
+
+func decodeErrors(t *testing.T, rec *httptest.ResponseRecorder) errorDocument {
+	t.Helper()
+	var document errorDocument
+	if err := json.Unmarshal(rec.Body.Bytes(), &document); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	return document
+}
+
+func TestRegisterReturnsCreatedUser(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/register",
+		registerDocument(" Ada@Example.COM ", " Ada Lovelace ", "supersecret"), "")
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusCreated, rec.Body)
+	}
+	if got, want := rec.Header().Get("Content-Type"), web.MediaType; got != want {
+		t.Errorf("Content-Type = %q, want %q", got, want)
+	}
+
+	document := decodeResource(t, rec)
+	if got, want := document.Data.Type, "users"; got != want {
+		t.Errorf("type = %q, want %q", got, want)
+	}
+	if _, err := uuid.Parse(document.Data.ID); err != nil {
+		t.Errorf("id = %q, want a UUID", document.Data.ID)
+	}
+	if got, want := document.Data.Attributes["email"], "ada@example.com"; got != want {
+		t.Errorf("email = %v, want %q", got, want)
+	}
+	if got, want := document.Data.Attributes["name"], "Ada Lovelace"; got != want {
+		t.Errorf("name = %v, want %q", got, want)
+	}
+	if document.Data.Attributes["created_at"] == "" || document.Data.Attributes["updated_at"] == "" {
+		t.Error("timestamps are missing from the resource")
+	}
+	for _, secret := range []string{"password", "password_hash"} {
+		if _, ok := document.Data.Attributes[secret]; ok {
+			t.Errorf("resource exposes %q", secret)
+		}
+	}
+}
+
+func TestRegisterAcceptsClientID(t *testing.T) {
+	id := uuid.NewString()
+	body := fmt.Sprintf(
+		`{"data":{"type":"users","id":%q,"attributes":{"email":"ada@example.com","name":"Ada","password":"supersecret"}}}`,
+		id,
+	)
+
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/register", body, "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusCreated, rec.Body)
+	}
+	if got := decodeResource(t, rec).Data.ID; got != id {
+		t.Errorf("id = %q, want the client id %q", got, id)
+	}
+
+	rec = doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/register",
+		strings.Replace(body, id, "not-a-uuid", 1), "")
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "invalid_id" {
+		t.Fatalf("errors = %+v, want invalid_id", document.Errors)
+	}
+	if pointer := document.Errors[0].Source; pointer == nil || pointer.Pointer != "/data/id" {
+		t.Fatalf("source = %+v, want /data/id", pointer)
+	}
+}
+
+func TestRegisterRejectsDuplicateEmail(t *testing.T) {
+	router := newTestRouter(t)
+	body := registerDocument("ada@example.com", "Ada", "supersecret")
+
+	if rec := doRequest(t, router, http.MethodPost, "/api/auth/register", body, ""); rec.Code != http.StatusCreated {
+		t.Fatalf("first status = %d, want %d", rec.Code, http.StatusCreated)
+	}
+
+	rec := doRequest(t, router, http.MethodPost, "/api/auth/register", body, "")
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusConflict, rec.Body)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "conflict" {
+		t.Fatalf("errors = %+v, want conflict", document.Errors)
+	}
+}
+
+func TestRegisterValidationErrors(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/register",
+		`{"data":{"type":"users","attributes":{"email":"nope","name":"","password":"short"}}}`, "")
+
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusUnprocessableEntity, rec.Body)
+	}
+
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 3 {
+		t.Fatalf("errors = %+v, want email, name and password", document.Errors)
+	}
+	pointers := map[string]bool{}
+	for _, item := range document.Errors {
+		if item.Code != "invalid_attribute" {
+			t.Errorf("code = %q, want invalid_attribute", item.Code)
+		}
+		if item.Source != nil {
+			pointers[item.Source.Pointer] = true
+		}
+	}
+	for _, want := range []string{"/data/attributes/email", "/data/attributes/name", "/data/attributes/password"} {
+		if !pointers[want] {
+			t.Errorf("missing error pointer %q in %+v", want, document.Errors)
+		}
+	}
+}
+
+func TestRegisterRejectsInvalidDocument(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/register", `{"data":`, "")
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "invalid_document" {
+		t.Fatalf("errors = %+v, want invalid_document", document.Errors)
+	}
+}
+
+func TestLoginReturnsTokenAndMeReturnsUser(t *testing.T) {
+	router := newTestRouter(t)
+	registered := decodeResource(t, doRequest(t, router, http.MethodPost, "/api/auth/register",
+		registerDocument("ada@example.com", "Ada", "supersecret"), ""))
+
+	rec := doRequest(t, router, http.MethodPost, "/api/auth/login",
+		loginDocument("  ADA@example.com ", "supersecret"), "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusOK, rec.Body)
+	}
+
+	token := decodeResource(t, rec)
+	if got, want := token.Data.Type, "tokens"; got != want {
+		t.Errorf("type = %q, want %q", got, want)
+	}
+	accessToken, _ := token.Data.Attributes["access_token"].(string)
+	if accessToken == "" {
+		t.Fatal("access_token is empty")
+	}
+	if got, want := token.Data.Attributes["token_type"], "Bearer"; got != want {
+		t.Errorf("token_type = %v, want %q", got, want)
+	}
+	if got, want := token.Data.Attributes["expires_in"], float64(3600); got != want {
+		t.Errorf("expires_in = %v, want %v", got, want)
+	}
+	expiresAt, _ := token.Data.Attributes["expires_at"].(string)
+	if _, err := time.Parse(time.RFC3339, expiresAt); err != nil {
+		t.Errorf("expires_at = %q, want RFC3339: %v", expiresAt, err)
+	}
+
+	rec = doRequest(t, router, http.MethodGet, "/api/auth/me", "", accessToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("me status = %d, want %d (body %s)", rec.Code, http.StatusOK, rec.Body)
+	}
+	me := decodeResource(t, rec)
+	if me.Data.Type != "users" || me.Data.ID != registered.Data.ID {
+		t.Errorf("me = %+v, want the registered user %q", me.Data, registered.Data.ID)
+	}
+	if got, want := me.Data.Attributes["email"], "ada@example.com"; got != want {
+		t.Errorf("email = %v, want %q", got, want)
+	}
+}
+
+func TestLoginRejectsInvalidCredentials(t *testing.T) {
+	router := newTestRouter(t)
+	if rec := doRequest(t, router, http.MethodPost, "/api/auth/register",
+		registerDocument("ada@example.com", "Ada", "supersecret"), ""); rec.Code != http.StatusCreated {
+		t.Fatalf("register status = %d, want %d", rec.Code, http.StatusCreated)
+	}
+
+	tests := []struct {
+		name  string
+		email string
+		pass  string
+	}{
+		{name: "unknown email", email: "nobody@example.com", pass: "supersecret"},
+		{name: "wrong password", email: "ada@example.com", pass: "wrong-password"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := doRequest(t, router, http.MethodPost, "/api/auth/login", loginDocument(tt.email, tt.pass), "")
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusUnauthorized, rec.Body)
+			}
+			document := decodeErrors(t, rec)
+			if len(document.Errors) != 1 || document.Errors[0].Code != "invalid_credentials" {
+				t.Fatalf("errors = %+v, want invalid_credentials", document.Errors)
+			}
+		})
+	}
+}
+
+func TestLoginRejectsInvalidDocument(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/login", "", "")
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "invalid_document" {
+		t.Fatalf("errors = %+v, want invalid_document", document.Errors)
+	}
+}
+
+func TestMeRejectsMissingInvalidAndExpiredTokens(t *testing.T) {
+	router := newTestRouter(t)
+
+	expiredTokens := NewTokenService(TokenConfig{
+		Secret: testSecret,
+		Issuer: testIssuer,
+		TTL:    time.Hour,
+	})
+	expiredTokens.now = func() time.Time { return time.Now().Add(-2 * time.Hour) }
+	expired, err := expiredTokens.Issue(domain.User{ID: "user-1"})
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	tests := []struct {
+		name  string
+		token string
+		code  string
+	}{
+		{name: "missing token", code: "unauthorized"},
+		{name: "malformed token", token: "not-a-jwt", code: "unauthorized"},
+		{name: "expired token", token: expired.Value, code: "token_expired"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := doRequest(t, router, http.MethodGet, "/api/auth/me", "", tt.token)
+			if rec.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+			}
+			if rec.Header().Get("WWW-Authenticate") == "" {
+				t.Error("WWW-Authenticate header is empty")
+			}
+			document := decodeErrors(t, rec)
+			if len(document.Errors) != 1 || document.Errors[0].Code != tt.code {
+				t.Fatalf("errors = %+v, want %q", document.Errors, tt.code)
+			}
+		})
+	}
+}

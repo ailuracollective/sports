@@ -39,16 +39,24 @@ of falling back to a default.
 | Variable          | Default                     | Meaning                          |
 | ----------------- | --------------------------- | -------------------------------- |
 | `ALLOWED_ORIGIN`  | `*`                         | CORS origins, comma-separated    |
-| `ALLOWED_METHODS` | `GET, POST, OPTIONS`        | CORS methods, comma-separated    |
+| `ALLOWED_METHODS` | `GET, POST, PATCH, DELETE, OPTIONS` | CORS methods, comma-separated |
 | `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
 | `DATABASE_URL`    | `file:sports.db?...`        | SQLite DSN (Bun)                 |
 | `DB_MAX_OPEN_CONNS` | `1`                       | Max open DB connections (pool)   |
+| `JWT_SECRET`      | development-only value      | HS256 signing secret, 32+ bytes  |
+| `JWT_ISSUER`      | `sports-api`                | `iss` claim of issued tokens     |
+| `JWT_TTL`         | `1h`                        | Access-token lifetime            |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
 With `*` the API responds `Access-Control-Allow-Origin: *` without credentials.
 With explicit origins it sends `Access-Control-Allow-Credentials: true` and
 caches the preflight for 12 hours.
+
+`JWT_SECRET` has a development-only default so `make dev` and the tests run
+without configuration. Set a random value of at least 32 bytes in every deployed
+environment (`openssl rand -base64 32`); the API refuses to start with a shorter
+secret, an empty issuer or a non-positive TTL.
 
 ## Database
 
@@ -74,10 +82,50 @@ database before deploying.
 | Method | Path                | Response                                  |
 | ------ | ------------------- | ----------------------------------------- |
 | GET    | `/api/health`       | JSON:API document (see [Responses](#responses)) |
+| POST   | `/api/auth/register` | 201 created account (`users` resource)   |
+| POST   | `/api/auth/login`   | 200 access token (`tokens` resource)      |
+| GET    | `/api/auth/me`      | 200 authenticated account; Bearer token required |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
 Open `/api/docs` in a browser for the interactive reference.
+
+## Authentication
+
+Accounts live in the `users` table and passwords are hashed with bcrypt (cost
+12). `POST /api/auth/login` returns a signed HS256 JSON Web Token; send it as
+`Authorization: Bearer <token>` on protected routes. The only protected route
+today is `GET /api/auth/me`.
+
+```bash
+# Create an account (email, name and password are attributes).
+curl -s -X POST localhost:8080/api/auth/register \
+  -H 'Content-Type: application/vnd.api+json' \
+  -d '{"data":{"type":"users","attributes":{"email":"ada@example.com","name":"Ada Lovelace","password":"supersecret"}}}'
+
+# Exchange the credentials for a token.
+curl -s -X POST localhost:8080/api/auth/login \
+  -H 'Content-Type: application/vnd.api+json' \
+  -d '{"data":{"type":"sessions","attributes":{"email":"ada@example.com","password":"supersecret"}}}'
+
+# Read the account behind the token.
+curl -s localhost:8080/api/auth/me -H "Authorization: Bearer $TOKEN"
+```
+
+Tokens are signed and verified with
+[golang-jwt/jwt v5](https://github.com/golang-jwt/jwt) (v5.3.1). The service
+pins the algorithm to HS256 with `jwt.WithValidMethods`, requires the `exp`
+claim, validates `iss` and `iat`, and allows 30 seconds of clock skew. The
+subject (`sub`) is the account id, `jti` is the token id, and the lifetime is
+`JWT_TTL`.
+
+The middleware (`web.RequireAuth`) rejects a missing or invalid token with 401
+and code `unauthorized`; an expired token uses `token_expired`. Unknown emails
+and wrong passwords return the same 401 with code `invalid_credentials`, so the
+response does not reveal which accounts exist.
+
+There is no refresh token or revocation list yet: a token is valid until it
+expires, and rotating `JWT_SECRET` invalidates every token at once.
 
 ## API reference
 
@@ -135,9 +183,14 @@ cmd/local/           local server (Functions Framework)
 internal/
   platform/
     config/          .env + environment → config.Config
-    database/        Bun + SQLite connection (database.Open)
-    web/             gin + CORS + JSON:API responses shared by all functions
+    database/        Bun + SQLite connection (database.Open) and migration runner
+    web/             gin + CORS + JSON:API responses + Bearer auth middleware
   health/            feature slice: registers GET /api/health
+  auth/              feature slice: accounts, login and JWT access tokens
+    domain/          User entity and registration rules
+    usecase/         Register, Login and GetUser + their ports
+    adapter/         Bun repository, bcrypt hasher, JWT service, HTTP handlers
+    migrations/      users table migration
   docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
 
@@ -150,15 +203,19 @@ internal/<domain>/
   adapter/    implementations: HTTP handlers, repositories, clients
 ```
 
-`adapter` may import `usecase`; `usecase` imports `domain`; `domain` imports
-nothing. Nothing imports the composition root: `function.go` builds the router
-(`web.New(config.Load())`), registers each slice (`health.Register(r)`) and
+`adapter` may import `usecase`; `usecase` imports `domain`; `domain` has no
+infrastructure imports (it uses the shared `apperr` vocabulary for validation
+errors). Nothing imports the composition root: `function.go` builds the router
+(`web.New(config.Load())`), opens the database once, runs the slice migrations,
+registers each slice (`health.Register(r)`, `auth.Register(r, cfg, db)`) and
 publishes the Cloud Run functions.
 
 ## Tests
 
 `go test ./...`. Handlers are tested through the assembled router with
-`httptest`; `config` and `web` have their own unit tests.
+`httptest`; `config` and `web` have their own unit tests. The auth slice adds
+unit tests for validation, use cases and the JWT service, plus HTTP tests over
+an isolated in-memory SQLite database.
 
 ## Deploy
 

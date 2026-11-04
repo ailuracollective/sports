@@ -76,6 +76,20 @@ func TestDocsRoutes(t *testing.T) {
 	}
 }
 
+// TestAuthMeRequiresToken covers the protected route wiring in the composition
+// root: the middleware rejects the request before any database lookup.
+func TestAuthMeRequiresToken(t *testing.T) {
+	rec := httptest.NewRecorder()
+	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/auth/me", nil))
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+	if got := rec.Header().Get("WWW-Authenticate"); got == "" {
+		t.Error("WWW-Authenticate header is empty")
+	}
+}
+
 // TestSpecCoversRoutes keeps the hand-maintained OpenAPI document in sync with
 // the routes the app actually serves. The documentation routes are tooling, not
 // part of the contract, so they are excluded.
