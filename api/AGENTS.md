@@ -23,6 +23,12 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   [api2go](https://github.com/manyminds/api2go). A resource implements
   `jsonapi.MarshalIdentifier` (`GetID`) and, if needed, `EntityNamer`
   (`GetName`); handlers call `web.JSONAPI(c, status, resource)`.
+- The API contract is hand-maintained in `internal/docs/openapi.yaml`, embedded
+  and served at `GET /api/openapi.yaml`; `GET /api/docs` renders it with Scalar.
+  Update the document in the same change as the endpoint and keep `paths` in
+  sync with the routes registered in `function.go`. It is not generated.
+- Scalar is loaded from jsDelivr and pinned by `scalarVersion` in
+  `internal/docs/docs.go`; bump it deliberately and re-check `/api/docs`.
 - Persistence uses [Bun](https://bun.uptrace.dev) on SQLite
   (`modernc.org/sqlite`, pure Go). Get a connection with
   `database.Open(cfg.DatabaseURL, cfg.DBMaxOpenConns)`; models are Bun structs

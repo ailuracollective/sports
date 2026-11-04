@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"github.com/ailuracollective/sports/api/internal/docs"
 )
 
 // TestHealth covers the assembled app: composition root, middleware and route.
@@ -46,5 +49,34 @@ func TestHealthNotFound(t *testing.T) {
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+	}
+}
+
+// TestDocsRoutes covers the documentation slice wiring in the composition root.
+func TestDocsRoutes(t *testing.T) {
+	for _, path := range []string{"/api/docs", "/api/openapi.yaml"} {
+		rec := httptest.NewRecorder()
+		router().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status = %d, want %d", path, rec.Code, http.StatusOK)
+		}
+	}
+}
+
+// TestSpecCoversRoutes keeps the hand-maintained OpenAPI document in sync with
+// the routes the app actually serves. The documentation routes are tooling, not
+// part of the contract, so they are excluded.
+func TestSpecCoversRoutes(t *testing.T) {
+	spec := string(docs.Spec())
+	tooling := map[string]bool{"/api/docs": true, "/api/openapi.yaml": true}
+
+	for _, route := range router().Routes() {
+		if !strings.HasPrefix(route.Path, "/api/") || tooling[route.Path] {
+			continue
+		}
+		if !strings.Contains(spec, "\n  "+route.Path+":\n") {
+			t.Errorf("%s %s is missing from internal/docs/openapi.yaml", route.Method, route.Path)
+		}
 	}
 }

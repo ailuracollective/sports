@@ -1,0 +1,117 @@
+openapi: 3.1.0
+info:
+  title: Sports API
+  version: 0.1.0
+  summary: HTTP API for the Sports monorepo.
+  description: |
+    Go API deployed as Cloud Run functions. Every success response is a
+    [JSON:API](https://jsonapi.org/) document served with
+    `application/vnd.api+json`; errors use the JSON:API `errors` member.
+
+    This document is the source of truth for the API contract and is rendered
+    by Scalar at `GET /api/docs`. Update it in the same change that adds or
+    modifies an endpoint.
+tags:
+  - name: Health
+    description: Liveness of the API process.
+paths:
+  /api/health:
+    get:
+      tags:
+        - Health
+      operationId: getHealth
+      summary: Report API health
+      description: Returns `ok` once the HTTP layer is serving requests.
+      responses:
+        "200":
+          description: The API is up.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/HealthDocument"
+              example:
+                data:
+                  type: health
+                  id: status
+                  attributes:
+                    status: ok
+        "500":
+          description: The JSON:API document could not be serialized.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+              example:
+                errors:
+                  - status: "500"
+                    title: Internal Server Error
+components:
+  schemas:
+    HealthDocument:
+      type: object
+      description: JSON:API document wrapping the health resource.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Health"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Health:
+      type: object
+      description: Health resource.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: health
+        id:
+          type: string
+          const: status
+        attributes:
+          type: object
+          required:
+            - status
+          properties:
+            status:
+              type: string
+              const: ok
+    Links:
+      type: object
+      description: JSON:API links object.
+      additionalProperties:
+        oneOf:
+          - type: string
+          - type: object
+            additionalProperties: true
+    ErrorDocument:
+      type: object
+      description: JSON:API error document.
+      required:
+        - errors
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Error"
+    Error:
+      type: object
+      required:
+        - status
+        - title
+      properties:
+        status:
+          type: string
+          description: HTTP status code as a string.
+          example: "500"
+        title:
+          type: string
+          example: Internal Server Error
+        detail:
+          type: string

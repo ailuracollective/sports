@@ -23,8 +23,8 @@ make format    # gofmt -l -w .
 They also work from the repo root: `make dev-api`, `make -C api test`, etc.
 
 `make dev` runs [Air](https://github.com/air-verse/air) with `.air.toml`: it
-rebuilds and restarts the server when a `.go` or `.env` file changes. Air is a
-dev-only tool; `build`, `test`, `lint` and CI do not need it.
+rebuilds and restarts the server when a `.go`, `.env` or `.yaml` file changes.
+Air is a dev-only tool; `build`, `test`, `lint` and CI do not need it.
 
 ## Configuration
 
@@ -67,9 +67,30 @@ database before deploying.
 
 ## Endpoints
 
-| Method | Path          | Response                                  |
-| ------ | ------------- | ----------------------------------------- |
-| GET    | `/api/health` | JSON:API document (see [Responses](#responses)) |
+| Method | Path                | Response                                  |
+| ------ | ------------------- | ----------------------------------------- |
+| GET    | `/api/health`       | JSON:API document (see [Responses](#responses)) |
+| GET    | `/api/docs`         | Scalar API reference (HTML)               |
+| GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
+
+Open `/api/docs` in a browser for the interactive reference.
+
+## API reference
+
+The contract lives in `internal/docs/openapi.yaml` and is embedded in the binary
+with `go:embed`; nothing is generated or copied at deploy time. Edit that file
+in the same change that adds or changes an endpoint, then keep `paths` in sync
+with the routes registered in `function.go`.
+
+`GET /api/docs` renders it with [Scalar](https://scalar.com). The page loads the
+Scalar bundle from jsDelivr, pinned by `scalarVersion` in
+`internal/docs/docs.go`; bump that constant deliberately and re-check the page.
+The browser needs access to jsDelivr — the document itself is served by the API.
+For a quick check without a browser:
+
+```bash
+curl -s localhost:8080/api/openapi.yaml
+```
 
 ## Responses
 
@@ -107,6 +128,7 @@ internal/
     database/        Bun + SQLite connection (database.Open)
     web/             gin + CORS + JSON:API responses shared by all functions
   health/            feature slice: registers GET /api/health
+  docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
 
 A new domain goes in `internal/<domain>/` with the layers it needs:
