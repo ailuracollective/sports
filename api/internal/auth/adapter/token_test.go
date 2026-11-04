@@ -17,6 +17,20 @@ var (
 	testIssuer = "sports-test"
 )
 
+type fakeRevocationChecker struct {
+	revoked map[string]bool
+	err     error
+	checked []string
+}
+
+func (f *fakeRevocationChecker) IsRevoked(_ context.Context, tokenID string) (bool, error) {
+	f.checked = append(f.checked, tokenID)
+	if f.err != nil {
+		return false, f.err
+	}
+	return f.revoked[tokenID], nil
+}
+
 func newTestTokenService(now time.Time) *TokenService {
 	service := NewTokenService(TokenConfig{
 		Secret: testSecret,
@@ -76,6 +90,12 @@ func TestIssueAndAuthenticate(t *testing.T) {
 	}
 	if subject.ID != "user-1" {
 		t.Errorf("subject = %+v, want user-1", subject)
+	}
+	if subject.TokenID != token.ID {
+		t.Errorf("subject.TokenID = %q, want %q", subject.TokenID, token.ID)
+	}
+	if !subject.ExpiresAt.Equal(now.Add(time.Hour)) {
+		t.Errorf("subject.ExpiresAt = %v, want %v", subject.ExpiresAt, now.Add(time.Hour))
 	}
 }
 
@@ -237,6 +257,74 @@ func TestAuthenticateRejectsTamperedToken(t *testing.T) {
 	tampered := token.Value[:position] + string(replacement) + token.Value[position+1:]
 
 	if _, err := service.Authenticate(context.Background(), tampered); !errors.Is(err, web.ErrUnauthenticated) {
+		t.Fatalf("Authenticate() error = %v, want web.ErrUnauthenticated", err)
+	}
+}
+
+func TestAuthenticateRejectsRevokedToken(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	checker := &fakeRevocationChecker{revoked: map[string]bool{}}
+	service := NewTokenService(TokenConfig{
+		Secret:      testSecret,
+		Issuer:      testIssuer,
+		TTL:         time.Hour,
+		Leeway:      30 * time.Second,
+		Revocations: checker,
+	})
+	service.now = func() time.Time { return now }
+
+	token, err := service.Issue(domain.User{ID: "user-1"})
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+	checker.revoked[token.ID] = true
+
+	if _, err := service.Authenticate(context.Background(), token.Value); !errors.Is(err, web.ErrTokenRevoked) {
+		t.Fatalf("Authenticate() error = %v, want web.ErrTokenRevoked", err)
+	}
+	if len(checker.checked) != 1 || checker.checked[0] != token.ID {
+		t.Errorf("checked = %v, want [%s]", checker.checked, token.ID)
+	}
+}
+
+func TestAuthenticateReportsRevocationStoreFailure(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	checker := &fakeRevocationChecker{err: errors.New("database down")}
+	service := NewTokenService(TokenConfig{
+		Secret:      testSecret,
+		Issuer:      testIssuer,
+		TTL:         time.Hour,
+		Leeway:      30 * time.Second,
+		Revocations: checker,
+	})
+	service.now = func() time.Time { return now }
+
+	token, err := service.Issue(domain.User{ID: "user-1"})
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	if _, err := service.Authenticate(context.Background(), token.Value); !errors.Is(err, web.ErrAuthenticationUnavailable) {
+		t.Fatalf("Authenticate() error = %v, want web.ErrAuthenticationUnavailable", err)
+	}
+}
+
+func TestAuthenticateRequiresTokenID(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	service := newTestTokenService(now)
+
+	claims := jwt.RegisteredClaims{
+		Issuer:    testIssuer,
+		Subject:   "user-1",
+		ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
+		IssuedAt:  jwt.NewNumericDate(now),
+	}
+	raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(testSecret)
+	if err != nil {
+		t.Fatalf("signing token: %v", err)
+	}
+
+	if _, err := service.Authenticate(context.Background(), raw); !errors.Is(err, web.ErrUnauthenticated) {
 		t.Fatalf("Authenticate() error = %v, want web.ErrUnauthenticated", err)
 	}
 }

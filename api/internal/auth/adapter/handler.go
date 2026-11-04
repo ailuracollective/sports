@@ -16,13 +16,14 @@ type Handler struct {
 	register *usecase.Register
 	login    *usecase.Login
 	getUser  *usecase.GetUser
+	logout   *usecase.Logout
 	limiter  *web.Limiter
 }
 
 // NewHandler wires the HTTP handlers with their use cases. limiter caps login
 // attempts per email; nil disables that extra check.
-func NewHandler(register *usecase.Register, login *usecase.Login, getUser *usecase.GetUser, limiter *web.Limiter) *Handler {
-	return &Handler{register: register, login: login, getUser: getUser, limiter: limiter}
+func NewHandler(register *usecase.Register, login *usecase.Login, getUser *usecase.GetUser, logout *usecase.Logout, limiter *web.Limiter) *Handler {
+	return &Handler{register: register, login: login, getUser: getUser, logout: logout, limiter: limiter}
 }
 
 // registerRequest is the JSON:API document that creates an account. The id is
@@ -108,4 +109,20 @@ func (h *Handler) Me(c *gin.Context) {
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toUserResource(user))
+}
+
+// Logout handles POST /api/auth/logout. The token was already validated by
+// RequireAuth, which stored its id and expiry in the subject.
+func (h *Handler) Logout(c *gin.Context) {
+	subject, ok := web.SubjectFrom(c)
+	if !ok {
+		web.Error(c, http.StatusUnauthorized, "A Bearer access token is required.", "unauthorized")
+		return
+	}
+
+	if err := h.logout.Execute(c.Request.Context(), subject.TokenID, subject.ID, subject.ExpiresAt); err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

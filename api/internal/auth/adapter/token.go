@@ -24,26 +24,36 @@ type TokenConfig struct {
 	TTL time.Duration
 	// Leeway tolerates clock skew when validating exp, nbf and iat.
 	Leeway time.Duration
+	// Revocations checks whether a token was revoked. Nil disables the check;
+	// production always wires it.
+	Revocations RevocationChecker
+}
+
+// RevocationChecker reports whether an access token id has been revoked.
+type RevocationChecker interface {
+	IsRevoked(ctx context.Context, tokenID string) (bool, error)
 }
 
 // TokenService issues and verifies HS256 access tokens with golang-jwt/jwt v5.
 // It implements both usecase.TokenIssuer and web.Authenticator.
 type TokenService struct {
-	secret []byte
-	issuer string
-	ttl    time.Duration
-	leeway time.Duration
-	now    func() time.Time
+	secret      []byte
+	issuer      string
+	ttl         time.Duration
+	leeway      time.Duration
+	revocations RevocationChecker
+	now         func() time.Time
 }
 
 // NewTokenService returns the access-token service.
 func NewTokenService(cfg TokenConfig) *TokenService {
 	return &TokenService{
-		secret: cfg.Secret,
-		issuer: cfg.Issuer,
-		ttl:    cfg.TTL,
-		leeway: cfg.Leeway,
-		now:    time.Now,
+		secret:      cfg.Secret,
+		issuer:      cfg.Issuer,
+		ttl:         cfg.TTL,
+		leeway:      cfg.Leeway,
+		revocations: cfg.Revocations,
+		now:         time.Now,
 	}
 }
 
@@ -77,9 +87,10 @@ func (s *TokenService) Issue(user domain.User) (usecase.Token, error) {
 }
 
 // Authenticate verifies an access token and returns its subject. The accepted
-// algorithm is pinned to HS256, exp is required, and iss and iat are validated;
-// this prevents algorithm-confusion and token-confusion attacks.
-func (s *TokenService) Authenticate(_ context.Context, raw string) (web.Subject, error) {
+// algorithm is pinned to HS256, exp is required, iss and iat are validated, and
+// revoked token ids are rejected; this prevents algorithm-confusion,
+// token-confusion and replay after logout.
+func (s *TokenService) Authenticate(ctx context.Context, raw string) (web.Subject, error) {
 	claims := &jwt.RegisteredClaims{}
 	token, err := jwt.ParseWithClaims(raw, claims, s.keyFunc,
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
@@ -101,8 +112,25 @@ func (s *TokenService) Authenticate(_ context.Context, raw string) (web.Subject,
 	if claims.Subject == "" {
 		return web.Subject{}, fmt.Errorf("%w: token has no subject", web.ErrUnauthenticated)
 	}
+	if claims.ID == "" {
+		return web.Subject{}, fmt.Errorf("%w: token has no id", web.ErrUnauthenticated)
+	}
 
-	return web.Subject{ID: claims.Subject}, nil
+	if s.revocations != nil {
+		revoked, err := s.revocations.IsRevoked(ctx, claims.ID)
+		if err != nil {
+			return web.Subject{}, fmt.Errorf("%w: %w", web.ErrAuthenticationUnavailable, err)
+		}
+		if revoked {
+			return web.Subject{}, web.ErrTokenRevoked
+		}
+	}
+
+	var expiresAt time.Time
+	if claims.ExpiresAt != nil {
+		expiresAt = claims.ExpiresAt.Time
+	}
+	return web.Subject{ID: claims.Subject, TokenID: claims.ID, ExpiresAt: expiresAt}, nil
 }
 
 // keyFunc returns the HMAC key after re-checking the algorithm, so a token can

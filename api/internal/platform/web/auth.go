@@ -3,8 +3,10 @@ package web
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -14,11 +16,18 @@ var (
 	ErrUnauthenticated = errors.New("unauthenticated")
 	// ErrTokenExpired reports an access token that was valid but has expired.
 	ErrTokenExpired = errors.New("token expired")
+	// ErrTokenRevoked reports an access token that was revoked by logout.
+	ErrTokenRevoked = errors.New("token revoked")
+	// ErrAuthenticationUnavailable reports that the credential check could not
+	// be completed, for example because the revocation store is down.
+	ErrAuthenticationUnavailable = errors.New("authentication unavailable")
 )
 
 // Subject is the authenticated principal of a request.
 type Subject struct {
-	ID string
+	ID        string
+	TokenID   string
+	ExpiresAt time.Time
 }
 
 // Authenticator verifies a bearer access token and returns its subject.
@@ -43,11 +52,18 @@ func RequireAuth(authenticator Authenticator) gin.HandlerFunc {
 
 		subject, err := authenticator.Authenticate(c.Request.Context(), raw)
 		if err != nil {
-			if errors.Is(err, ErrTokenExpired) {
+			switch {
+			case errors.Is(err, ErrTokenExpired):
 				unauthorized(c, "token_expired", "The access token has expired.")
-				return
+			case errors.Is(err, ErrTokenRevoked):
+				unauthorized(c, "token_revoked", "The access token has been revoked.")
+			case errors.Is(err, ErrAuthenticationUnavailable):
+				log.Printf("api: authentication unavailable: %v", err)
+				Error(c, http.StatusInternalServerError, "Authentication is temporarily unavailable.", "internal_error")
+				c.Abort()
+			default:
+				unauthorized(c, "unauthorized", "The access token is invalid.")
 			}
-			unauthorized(c, "unauthorized", "The access token is invalid.")
 			return
 		}
 

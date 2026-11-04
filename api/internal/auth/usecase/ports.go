@@ -35,3 +35,10 @@ type Token struct {
 type TokenIssuer interface {
 	Issue(user domain.User) (Token, error)
 }
+
+// RevocationRepository records revoked access tokens until they expire and
+// reports whether a token id has been revoked.
+type RevocationRepository interface {
+	Revoke(ctx context.Context, tokenID, userID string, expiresAt time.Time) error
+	IsRevoked(ctx context.Context, tokenID string) (bool, error)
+}

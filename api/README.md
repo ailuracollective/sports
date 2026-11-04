@@ -96,6 +96,7 @@ database before deploying.
 | POST   | `/api/auth/register` | 201 created account (`users` resource)   |
 | POST   | `/api/auth/login`   | 200 access token (`tokens` resource)      |
 | GET    | `/api/auth/me`      | 200 authenticated account; Bearer token required |
+| POST   | `/api/auth/logout`  | 204; revokes the presented Bearer token   |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
@@ -151,8 +152,18 @@ never returns before hashing, and the tests assert that invariant, so response
 time does not reveal whether an account exists. Token responses are sent with
 `Cache-Control: no-store`.
 
-There is no refresh token or revocation list yet: a token is valid until it
-expires, and rotating `JWT_SECRET` invalidates every token at once.
+`POST /api/auth/logout` (Bearer) records the token's `jti` in the
+`revoked_tokens` table until its `exp`. Every protected request checks that
+table, so the token is rejected with 401 `token_revoked` immediately. Logout
+revokes only the presented token: other sessions stay valid. Expired rows are
+pruned on each logout. Logging out twice returns 401 because the token is
+already revoked.
+
+Revocation lives in the database, so every API instance must share it. The
+default SQLite file is per instance: with several Cloud Run instances a logout
+only affects the instance that served it. Point `DATABASE_URL` at a shared
+server database before relying on logout in a scaled deployment. There is no
+refresh token yet; rotating `JWT_SECRET` invalidates every token at once.
 
 ## API reference
 

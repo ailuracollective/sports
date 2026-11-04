@@ -8,13 +8,18 @@ import (
 	"github.com/uptrace/bun/migrate"
 )
 
-// Migrations returns the auth migrations. Registering from this file is
-// deliberate: Bun derives the migration name from the caller's file name, so
-// the timestamp prefix here is the migration order.
+// Migrations returns the auth migrations. Registration happens in the file that
+// defines each migration because Bun derives the migration name from the
+// caller's file name.
 func Migrations() *migrate.Migrations {
 	m := migrate.NewMigrations()
-	m.MustRegister(createUsers, dropUsers)
+	registerUsers(m)
+	registerRevokedTokens(m)
 	return m
+}
+
+func registerUsers(m *migrate.Migrations) {
+	m.MustRegister(createUsers, dropUsers)
 }
 
 func createUsers(ctx context.Context, db *bun.DB) error {

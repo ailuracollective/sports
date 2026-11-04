@@ -29,11 +29,13 @@ func Migrations() *migrate.Migrations {
 func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
+	revocations := adapter.NewRevocationRepository(db)
 	tokens := adapter.NewTokenService(adapter.TokenConfig{
-		Secret: []byte(cfg.JWTSecret),
-		Issuer: cfg.JWTIssuer,
-		TTL:    cfg.JWTTTL,
-		Leeway: tokenLeeway,
+		Secret:      []byte(cfg.JWTSecret),
+		Issuer:      cfg.JWTIssuer,
+		TTL:         cfg.JWTTTL,
+		Leeway:      tokenLeeway,
+		Revocations: revocations,
 	})
 
 	login, err := usecase.NewLogin(users, hasher, tokens)
@@ -50,6 +52,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		usecase.NewRegister(users, hasher),
 		login,
 		usecase.NewGetUser(users),
+		usecase.NewLogout(revocations),
 		limiter,
 	)
 
@@ -61,5 +64,6 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
+	protected.POST("/logout", handler.Logout)
 	return nil
 }

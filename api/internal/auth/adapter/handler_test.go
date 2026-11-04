@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
@@ -50,9 +51,9 @@ func newTestRouter(t *testing.T) *gin.Engine {
 	return newTestRouterWithLimit(t, testRateLimitRequests)
 }
 
-func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
+// newTestDB opens an isolated in-memory database with the auth migrations.
+func newTestDB(t *testing.T) *bun.DB {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
 
 	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
@@ -62,14 +63,24 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
+	return db
+}
+
+func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+
+	db := newTestDB(t)
 
 	users := NewUserRepository(db)
 	hasher := NewBcryptHasher(bcrypt.MinCost)
+	revocations := NewRevocationRepository(db)
 	tokens := NewTokenService(TokenConfig{
-		Secret: testSecret,
-		Issuer: testIssuer,
-		TTL:    time.Hour,
-		Leeway: time.Minute,
+		Secret:      testSecret,
+		Issuer:      testIssuer,
+		TTL:         time.Hour,
+		Leeway:      time.Minute,
+		Revocations: revocations,
 	})
 	login, err := usecase.NewLogin(users, hasher, tokens)
 	if err != nil {
@@ -80,6 +91,7 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 		usecase.NewRegister(users, hasher),
 		login,
 		usecase.NewGetUser(users),
+		usecase.NewLogout(revocations),
 		limiter,
 	)
 
@@ -90,6 +102,7 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
+	protected.POST("/logout", handler.Logout)
 	return r
 }
 
@@ -477,5 +490,63 @@ func TestLoginRateLimitsPerIP(t *testing.T) {
 	}
 	if rec.Header().Get("Retry-After") == "" {
 		t.Error("Retry-After header is empty")
+	}
+}
+
+func loginAccessToken(t *testing.T, router http.Handler, email, password string) string {
+	t.Helper()
+
+	rec := doRequest(t, router, http.MethodPost, "/api/auth/login", loginDocument(email, password), "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login status = %d, want %d (body %s)", rec.Code, http.StatusOK, rec.Body)
+	}
+	token, _ := decodeResource(t, rec).Data.Attributes["access_token"].(string)
+	if token == "" {
+		t.Fatal("login response has no access_token")
+	}
+	return token
+}
+
+func TestLogoutRevokesTheAccessToken(t *testing.T) {
+	router := newTestRouter(t)
+	if rec := doRequest(t, router, http.MethodPost, "/api/auth/register",
+		registerDocument("ada@example.com", "Ada", "supersecret"), ""); rec.Code != http.StatusCreated {
+		t.Fatalf("register status = %d, want %d", rec.Code, http.StatusCreated)
+	}
+
+	access := loginAccessToken(t, router, "ada@example.com", "supersecret")
+	if rec := doRequest(t, router, http.MethodGet, "/api/auth/me", "", access); rec.Code != http.StatusOK {
+		t.Fatalf("me status = %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	rec := doRequest(t, router, http.MethodPost, "/api/auth/logout", "", access)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("logout status = %d, want %d (body %s)", rec.Code, http.StatusNoContent, rec.Body)
+	}
+
+	rec = doRequest(t, router, http.MethodGet, "/api/auth/me", "", access)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("me after logout status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "token_revoked" {
+		t.Fatalf("errors = %+v, want token_revoked", document.Errors)
+	}
+
+	// A new login is a new session and is not affected by the revocation.
+	access = loginAccessToken(t, router, "ada@example.com", "supersecret")
+	if rec := doRequest(t, router, http.MethodGet, "/api/auth/me", "", access); rec.Code != http.StatusOK {
+		t.Fatalf("new session me status = %d, want %d", rec.Code, http.StatusOK)
+	}
+}
+
+func TestLogoutRequiresToken(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodPost, "/api/auth/logout", "", "")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "unauthorized" {
+		t.Fatalf("errors = %+v, want unauthorized", document.Errors)
 	}
 }

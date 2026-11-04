@@ -220,9 +220,9 @@ paths:
                 $ref: "#/components/schemas/UserDocument"
         "401":
           description: |
-            Missing, malformed, expired or invalid access token. The response
-            carries a `WWW-Authenticate: Bearer` header and the error code is
-            `unauthorized` or `token_expired`.
+            Missing, malformed, expired, revoked or invalid access token. The
+            response carries a `WWW-Authenticate: Bearer` header and the error
+            code is `unauthorized`, `token_expired` or `token_revoked`.
           headers:
             WWW-Authenticate:
               description: Bearer challenge.
@@ -240,6 +240,41 @@ paths:
                 $ref: "#/components/schemas/ErrorDocument"
         "500":
           description: Unexpected server failure.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      operationId: logout
+      summary: Revoke the current access token
+      description: |
+        Adds the presented token's `jti` to the revocation list until the token
+        expires, so it cannot be used again. Logout affects only this token;
+        other sessions stay valid. Logging out twice returns 401 because the
+        token is already revoked.
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: The access token was revoked.
+        "401":
+          description: |
+            Missing, malformed, expired, revoked or invalid access token. The
+            error code is `unauthorized`, `token_expired` or `token_revoked`.
+          headers:
+            WWW-Authenticate:
+              description: Bearer challenge.
+              schema:
+                type: string
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: The revocation store failed.
           content:
             application/vnd.api+json:
               schema:

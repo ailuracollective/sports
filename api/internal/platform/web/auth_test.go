@@ -92,6 +92,7 @@ func TestRequireAuthRejects(t *testing.T) {
 		{name: "empty credentials", header: "Bearer ", code: "unauthorized"},
 		{name: "invalid token", header: "Bearer bad", err: errors.New("bad signature"), code: "unauthorized"},
 		{name: "expired token", header: "Bearer old", err: ErrTokenExpired, code: "token_expired"},
+		{name: "revoked token", header: "Bearer revoked", err: ErrTokenRevoked, code: "token_revoked"},
 	}
 
 	for _, tt := range tests {
@@ -126,5 +127,28 @@ func TestRequireAuthRejects(t *testing.T) {
 				t.Fatalf("errors = %+v, want code %q", body.Errors, tt.code)
 			}
 		})
+	}
+}
+
+func TestRequireAuthReturns500WhenAuthenticationIsUnavailable(t *testing.T) {
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/private", nil)
+	req.Header.Set("Authorization", "Bearer any")
+
+	newAuthRouter(&fakeAuthenticator{err: ErrAuthenticationUnavailable}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	var body struct {
+		Errors []struct {
+			Code string `json:"code"`
+		} `json:"errors"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(body.Errors) != 1 || body.Errors[0].Code != "internal_error" {
+		t.Fatalf("errors = %+v, want internal_error", body.Errors)
 	}
 }
