@@ -26,6 +26,10 @@ type Config struct {
 	JWTSecret string        `env:"JWT_SECRET" envDefault:"dev-only-insecure-secret-change-me"`
 	JWTIssuer string        `env:"JWT_ISSUER" envDefault:"sports-api"`
 	JWTTTL    time.Duration `env:"JWT_TTL" envDefault:"1h"`
+	// Rate limiting for the auth endpoints: requests allowed per key and
+	// window. The window uses Go duration syntax, for example 1m.
+	RateLimitRequests int           `env:"RATE_LIMIT_REQUESTS" envDefault:"10"`
+	RateLimitWindow   time.Duration `env:"RATE_LIMIT_WINDOW" envDefault:"1m"`
 }
 
 // Load reads .env (if present) and the environment, applying defaults. It
@@ -50,6 +54,12 @@ func Load() (Config, error) {
 	}
 	if cfg.JWTTTL <= 0 {
 		return Config{}, fmt.Errorf("JWT_TTL must be positive, got %s", cfg.JWTTTL)
+	}
+	if cfg.RateLimitRequests <= 0 {
+		return Config{}, fmt.Errorf("RATE_LIMIT_REQUESTS must be positive, got %d", cfg.RateLimitRequests)
+	}
+	if cfg.RateLimitWindow <= 0 {
+		return Config{}, fmt.Errorf("RATE_LIMIT_WINDOW must be positive, got %s", cfg.RateLimitWindow)
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)

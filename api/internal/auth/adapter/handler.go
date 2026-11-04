@@ -16,11 +16,13 @@ type Handler struct {
 	register *usecase.Register
 	login    *usecase.Login
 	getUser  *usecase.GetUser
+	limiter  *web.Limiter
 }
 
-// NewHandler wires the HTTP handlers with their use cases.
-func NewHandler(register *usecase.Register, login *usecase.Login, getUser *usecase.GetUser) *Handler {
-	return &Handler{register: register, login: login, getUser: getUser}
+// NewHandler wires the HTTP handlers with their use cases. limiter caps login
+// attempts per email; nil disables that extra check.
+func NewHandler(register *usecase.Register, login *usecase.Login, getUser *usecase.GetUser, limiter *web.Limiter) *Handler {
+	return &Handler{register: register, login: login, getUser: getUser, limiter: limiter}
 }
 
 // registerRequest is the JSON:API document that creates an account. The id is
@@ -61,10 +63,23 @@ func (h *Handler) Register(c *gin.Context) {
 
 // Login handles POST /api/auth/login.
 func (h *Handler) Login(c *gin.Context) {
+	// RFC 6749 §5.1: a token response must not be stored by caches.
+	c.Header("Cache-Control", "no-store")
+
 	var document loginRequest
 	if err := web.Decode(c, &document); err != nil {
 		web.DecodeError(c, err)
 		return
+	}
+
+	// Limit attempts per account as well as per address. This key is derived
+	// from the submitted email, not from a proxy header, so it also protects
+	// an account when client addresses are spoofed.
+	if h.limiter != nil {
+		if allowed, retryAfter := h.limiter.Allow("email:" + domain.NormalizeEmail(document.Email)); !allowed {
+			web.TooManyRequests(c, retryAfter)
+			return
+		}
 	}
 
 	token, err := h.login.Execute(c.Request.Context(), document.Email, document.Password)

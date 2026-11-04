@@ -26,7 +26,7 @@ func Migrations() *migrate.Migrations {
 }
 
 // Register mounts the authentication routes on r.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB) {
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	tokens := adapter.NewTokenService(adapter.TokenConfig{
@@ -36,15 +36,30 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) {
 		Leeway: tokenLeeway,
 	})
 
+	login, err := usecase.NewLogin(users, hasher, tokens)
+	if err != nil {
+		return err
+	}
+
+	limiter := web.NewLimiter(web.RateLimitConfig{
+		Requests: cfg.RateLimitRequests,
+		Window:   cfg.RateLimitWindow,
+	})
+
 	handler := adapter.NewHandler(
 		usecase.NewRegister(users, hasher),
-		usecase.NewLogin(users, hasher, tokens),
+		login,
 		usecase.NewGetUser(users),
+		limiter,
 	)
 
-	r.POST("/api/auth/register", handler.Register)
-	r.POST("/api/auth/login", handler.Login)
+	// Registration and login share a per-address budget; login also has its
+	// own per-email budget inside the handler.
+	authLimit := web.RateLimit(limiter, web.ClientIPKey)
+	r.POST("/api/auth/register", authLimit, handler.Register)
+	r.POST("/api/auth/login", authLimit, handler.Login)
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
+	return nil
 }

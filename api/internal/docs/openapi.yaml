@@ -106,6 +106,19 @@ paths:
             application/vnd.api+json:
               schema:
                 $ref: "#/components/schemas/ErrorDocument"
+        "429":
+          description: |
+            Too many registration attempts from this client address. The
+            limiter is in-memory and per API instance.
+          headers:
+            Retry-After:
+              description: Seconds until the window resets.
+              schema:
+                type: integer
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "500":
           description: Unexpected server failure.
           content:
@@ -121,7 +134,9 @@ paths:
       description: |
         Returns an HS256 JWT signed with `JWT_SECRET`. The token subject is the
         account id and its lifetime is `JWT_TTL`. Unknown emails and wrong
-        passwords return the same 401 response.
+        passwords return the same 401 response, and every credential failure
+        performs the same bcrypt work. Attempts are rate limited per email and
+        per client address. The response must not be cached.
       requestBody:
         required: true
         content:
@@ -137,6 +152,12 @@ paths:
       responses:
         "200":
           description: Credentials accepted.
+          headers:
+            Cache-Control:
+              description: Always `no-store`; token responses must not be cached.
+              schema:
+                type: string
+                const: no-store
           content:
             application/vnd.api+json:
               schema:
@@ -158,6 +179,19 @@ paths:
                 $ref: "#/components/schemas/ErrorDocument"
         "401":
           description: Invalid email or password.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "429":
+          description: |
+            Too many login attempts for this email or client address. The
+            limiter is in-memory and per API instance.
+          headers:
+            Retry-After:
+              description: Seconds until the window resets.
+              schema:
+                type: integer
           content:
             application/vnd.api+json:
               schema:

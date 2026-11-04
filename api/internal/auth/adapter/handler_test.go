@@ -41,8 +41,16 @@ type resourceDocument struct {
 	} `json:"data"`
 }
 
+// testRateLimitRequests is high enough that unrelated tests never hit the
+// limiter; rate-limit tests build their own router with a low limit.
+const testRateLimitRequests = 1000
+
 // newTestRouter assembles the auth slice over an isolated in-memory database.
 func newTestRouter(t *testing.T) *gin.Engine {
+	return newTestRouterWithLimit(t, testRateLimitRequests)
+}
+
+func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
@@ -63,15 +71,22 @@ func newTestRouter(t *testing.T) *gin.Engine {
 		TTL:    time.Hour,
 		Leeway: time.Minute,
 	})
+	login, err := usecase.NewLogin(users, hasher, tokens)
+	if err != nil {
+		t.Fatalf("NewLogin() error = %v", err)
+	}
+	limiter := web.NewLimiter(web.RateLimitConfig{Requests: requests, Window: time.Minute})
 	handler := NewHandler(
 		usecase.NewRegister(users, hasher),
-		usecase.NewLogin(users, hasher, tokens),
+		login,
 		usecase.NewGetUser(users),
+		limiter,
 	)
 
 	r := gin.New()
-	r.POST("/api/auth/register", handler.Register)
-	r.POST("/api/auth/login", handler.Login)
+	limit := web.RateLimit(limiter, web.ClientIPKey)
+	r.POST("/api/auth/register", limit, handler.Register)
+	r.POST("/api/auth/login", limit, handler.Login)
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
@@ -80,12 +95,18 @@ func newTestRouter(t *testing.T) *gin.Engine {
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
 	t.Helper()
+	return doRequestFrom(t, handler, method, path, body, token, "192.0.2.1:1234")
+}
+
+func doRequestFrom(t *testing.T, handler http.Handler, method, path, body, token, remoteAddr string) *httptest.ResponseRecorder {
+	t.Helper()
 
 	var reader io.Reader
 	if body != "" {
 		reader = strings.NewReader(body)
 	}
 	req := httptest.NewRequest(method, path, reader)
+	req.RemoteAddr = remoteAddr
 	req.Header.Set("Content-Type", web.MediaType)
 	req.Header.Set("Accept", web.MediaType)
 	if token != "" {
@@ -373,5 +394,88 @@ func TestMeRejectsMissingInvalidAndExpiredTokens(t *testing.T) {
 				t.Fatalf("errors = %+v, want %q", document.Errors, tt.code)
 			}
 		})
+	}
+}
+
+func TestLoginResponsesAreNotCacheable(t *testing.T) {
+	router := newTestRouter(t)
+	if rec := doRequest(t, router, http.MethodPost, "/api/auth/register",
+		registerDocument("ada@example.com", "Ada", "supersecret"), ""); rec.Code != http.StatusCreated {
+		t.Fatalf("register status = %d, want %d", rec.Code, http.StatusCreated)
+	}
+
+	tests := []struct {
+		name     string
+		password string
+		status   int
+	}{
+		{name: "success", password: "supersecret", status: http.StatusOK},
+		{name: "invalid credentials", password: "wrong", status: http.StatusUnauthorized},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := doRequest(t, router, http.MethodPost, "/api/auth/login",
+				loginDocument("ada@example.com", tt.password), "")
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+			if got, want := rec.Header().Get("Cache-Control"), "no-store"; got != want {
+				t.Errorf("Cache-Control = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestLoginRateLimitsPerEmail(t *testing.T) {
+	router := newTestRouterWithLimit(t, 2)
+
+	for i := 0; i < 2; i++ {
+		rec := doRequestFrom(t, router, http.MethodPost, "/api/auth/login",
+			loginDocument("target@example.com", "wrong"), "", fmt.Sprintf("198.51.100.%d:1234", 10+i))
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d status = %d, want %d", i+1, rec.Code, http.StatusUnauthorized)
+		}
+	}
+
+	rec := doRequestFrom(t, router, http.MethodPost, "/api/auth/login",
+		loginDocument("target@example.com", "wrong"), "", "198.51.100.12:1234")
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusTooManyRequests, rec.Body)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Error("Retry-After header is empty")
+	}
+	document := decodeErrors(t, rec)
+	if len(document.Errors) != 1 || document.Errors[0].Code != "rate_limited" {
+		t.Fatalf("errors = %+v, want rate_limited", document.Errors)
+	}
+
+	// A different account has its own budget.
+	rec = doRequestFrom(t, router, http.MethodPost, "/api/auth/login",
+		loginDocument("other@example.com", "wrong"), "", "198.51.100.13:1234")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("other email status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestLoginRateLimitsPerIP(t *testing.T) {
+	router := newTestRouterWithLimit(t, 2)
+
+	for i, email := range []string{"first@example.com", "second@example.com"} {
+		rec := doRequestFrom(t, router, http.MethodPost, "/api/auth/login",
+			loginDocument(email, "wrong"), "", "203.0.113.5:1234")
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("request %d status = %d, want %d", i+1, rec.Code, http.StatusUnauthorized)
+		}
+	}
+
+	rec := doRequestFrom(t, router, http.MethodPost, "/api/auth/login",
+		loginDocument("third@example.com", "wrong"), "", "203.0.113.5:1234")
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want %d (body %s)", rec.Code, http.StatusTooManyRequests, rec.Body)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Error("Retry-After header is empty")
 	}
 }

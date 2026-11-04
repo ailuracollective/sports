@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
@@ -19,10 +20,14 @@ type Login struct {
 }
 
 // NewLogin wires the login use case. It hashes the timing-equalizer password
-// once, at construction.
-func NewLogin(users UserRepository, hasher PasswordHasher, tokens TokenIssuer) *Login {
-	dummy, _ := hasher.Hash("sports-timing-equalizer")
-	return &Login{users: users, hasher: hasher, tokens: tokens, dummy: dummy}
+// once at construction with the same hasher (and cost) used for stored
+// passwords. Every credential failure then performs exactly one comparison.
+func NewLogin(users UserRepository, hasher PasswordHasher, tokens TokenIssuer) (*Login, error) {
+	dummy, err := hasher.Hash("sports-timing-equalizer")
+	if err != nil {
+		return nil, fmt.Errorf("hash timing equalizer: %w", err)
+	}
+	return &Login{users: users, hasher: hasher, tokens: tokens, dummy: dummy}, nil
 }
 
 // Execute checks the credentials and returns a signed access token. Every

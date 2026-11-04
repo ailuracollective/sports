@@ -46,6 +46,8 @@ of falling back to a default.
 | `JWT_SECRET`      | development-only value      | HS256 signing secret, 32+ bytes  |
 | `JWT_ISSUER`      | `sports-api`                | `iss` claim of issued tokens     |
 | `JWT_TTL`         | `1h`                        | Access-token lifetime            |
+| `RATE_LIMIT_REQUESTS` | `10`                    | Auth attempts allowed per key and window |
+| `RATE_LIMIT_WINDOW` | `1m`                      | Fixed rate-limit window          |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
@@ -123,6 +125,22 @@ The middleware (`web.RequireAuth`) rejects a missing or invalid token with 401
 and code `unauthorized`; an expired token uses `token_expired`. Unknown emails
 and wrong passwords return the same 401 with code `invalid_credentials`, so the
 response does not reveal which accounts exist.
+
+Login and registration use a fixed-window rate limiter
+(`RATE_LIMIT_REQUESTS` per `RATE_LIMIT_WINDOW`). Registration is limited by
+client address; login has a second budget per email, so a spoofed
+`X-Forwarded-For` cannot bypass the per-account limit. The address key follows
+Gin's `X-Forwarded-For` handling, so it is only as trustworthy as the proxy in
+front of the API; the email key does not depend on it. Over-limit requests get
+429 with `Retry-After` and code `rate_limited`. The limiter is in memory and per
+process: with several Cloud Run instances the effective budget is multiplied,
+so use a shared store or a front-end limiter for strict global limits.
+
+Every failed login performs exactly one bcrypt comparison: a stored hash for a
+known email and a dummy hash (same hasher and cost) for an unknown one. The code
+never returns before hashing, and the tests assert that invariant, so response
+time does not reveal whether an account exists. Token responses are sent with
+`Cache-Control: no-store`.
 
 There is no refresh token or revocation list yet: a token is valid until it
 expires, and rotating `JWT_SECRET` invalidates every token at once.

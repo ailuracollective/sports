@@ -29,13 +29,20 @@ func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, err
 	return f.byID, f.idErr
 }
 
+// passwordCheck records one Verify call so tests can assert which hash an
+// attempt was checked against.
+type passwordCheck struct {
+	hash     string
+	password string
+}
+
 // fakePasswordHasher uses a reversible "hash:<password>" format, which is enough
 // to assert the wiring without bcrypt's cost.
 type fakePasswordHasher struct {
 	hashErr   error
 	verifyErr error
 	hashed    []string
-	verified  []string
+	checks    []passwordCheck
 }
 
 func (f *fakePasswordHasher) Hash(password string) (string, error) {
@@ -47,7 +54,7 @@ func (f *fakePasswordHasher) Hash(password string) (string, error) {
 }
 
 func (f *fakePasswordHasher) Verify(hash, password string) error {
-	f.verified = append(f.verified, password)
+	f.checks = append(f.checks, passwordCheck{hash: hash, password: password})
 	if f.verifyErr != nil {
 		return f.verifyErr
 	}

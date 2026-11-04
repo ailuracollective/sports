@@ -105,7 +105,38 @@ func TestLoadJWTDefaults(t *testing.T) {
 	}
 }
 
-func TestLoadRejectsInvalidJWTSettings(t *testing.T) {
+func TestLoadRateLimitSettings(t *testing.T) {
+	t.Setenv("RATE_LIMIT_REQUESTS", "3")
+	t.Setenv("RATE_LIMIT_WINDOW", "30s")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.RateLimitRequests, 3; got != want {
+		t.Errorf("RateLimitRequests = %d, want %d", got, want)
+	}
+	if got, want := cfg.RateLimitWindow, 30*time.Second; got != want {
+		t.Errorf("RateLimitWindow = %s, want %s", got, want)
+	}
+}
+
+func TestLoadRateLimitDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.RateLimitRequests, 10; got != want {
+		t.Errorf("RateLimitRequests = %d, want %d", got, want)
+	}
+	if got, want := cfg.RateLimitWindow, time.Minute; got != want {
+		t.Errorf("RateLimitWindow = %s, want %s", got, want)
+	}
+}
+
+func TestLoadRejectsInvalidSettings(t *testing.T) {
 	tests := []struct {
 		name string
 		env  map[string]string
@@ -114,6 +145,10 @@ func TestLoadRejectsInvalidJWTSettings(t *testing.T) {
 		{name: "empty issuer", env: map[string]string{"JWT_ISSUER": " "}},
 		{name: "invalid TTL", env: map[string]string{"JWT_TTL": "soon"}},
 		{name: "negative TTL", env: map[string]string{"JWT_TTL": "-1h"}},
+		{name: "zero rate limit", env: map[string]string{"RATE_LIMIT_REQUESTS": "0"}},
+		{name: "negative rate limit", env: map[string]string{"RATE_LIMIT_REQUESTS": "-1"}},
+		{name: "invalid rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "soon"}},
+		{name: "zero rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "0s"}},
 	}
 
 	for _, tt := range tests {
