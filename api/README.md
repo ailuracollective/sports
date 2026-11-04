@@ -50,6 +50,14 @@ of falling back to a default.
 | `REFRESH_TTL`     | `720h`                      | Refresh-token/session lifetime   |
 | `RATE_LIMIT_REQUESTS` | `10`                    | Auth attempts allowed per key and window |
 | `RATE_LIMIT_WINDOW` | `1m`                      | Fixed rate-limit window          |
+| `PASSWORD_RESET_TTL` | `30m`                    | Lifetime of an emailed reset token |
+| `WEB_URL`         | `http://localhost:3000`     | Web app URL used in reset links  |
+| `SMTP_HOST`       | empty                       | SMTP server; empty logs the reset link |
+| `SMTP_PORT`       | `587`                       | SMTP port                        |
+| `SMTP_USERNAME`   | empty                       | SMTP user; empty disables SMTP auth |
+| `SMTP_PASSWORD`   | empty                       | SMTP password                    |
+| `SMTP_FROM`       | `no-reply@sports.local`     | Sender address                   |
+| `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
@@ -69,6 +77,16 @@ budget is unaffected).
 without configuration. Set a random value of at least 32 bytes in every deployed
 environment (`openssl rand -base64 32`); the API refuses to start with a shorter
 secret, an empty issuer or a non-positive TTL.
+
+`SMTP_HOST` is empty by default: password reset emails are not sent, and the API
+logs the reset link instead so local development works without a mail server.
+Set the `SMTP_*` variables in every deployed environment; from then on the token
+is never logged. `SMTP_TLS=true` requires STARTTLS (port 587 by default); disable
+it only for a local mail catcher such as Mailpit. The API refuses to start with
+an invalid port or sender when `SMTP_HOST` is set.
+
+`WEB_URL` is only used to build the reset link
+(`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
 
 ## Database
 
@@ -99,6 +117,9 @@ database before deploying.
 | POST   | `/api/auth/refresh` | 200 rotated token pair                    |
 | GET    | `/api/auth/me`      | 200 authenticated account; Bearer token required |
 | POST   | `/api/auth/logout`  | 204; revokes the presented Bearer token   |
+| POST   | `/api/auth/password/forgot` | 204; emails a reset link when the account exists |
+| POST   | `/api/auth/password/reset` | 204; sets a new password from the emailed token |
+| POST   | `/api/auth/password/change` | 204; changes the password; Bearer token required |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
@@ -142,8 +163,8 @@ Tokens are signed and verified with
 [golang-jwt/jwt v5](https://github.com/golang-jwt/jwt) (v5.3.1). The service
 pins the algorithm to HS256 with `jwt.WithValidMethods`, requires the `exp`
 claim, validates `iss` and `iat`, and allows 30 seconds of clock skew. The
-subject (`sub`) is the account id, `jti` is the token id, and the lifetime is
-`JWT_TTL`.
+subject (`sub`) is the account id, `jti` is the token id, `ver` is the account's
+token version and the lifetime is `JWT_TTL`.
 
 The middleware (`web.RequireAuth`) rejects a missing or invalid token with 401
 and code `unauthorized`; an expired token uses `token_expired`. Unknown emails
@@ -172,6 +193,53 @@ session. The access token is then rejected with 401 `token_revoked` and the
 refresh token with 401 `invalid_refresh_token`. Logout affects only that
 session; other sessions stay valid. Expired rows are pruned on each logout.
 Logging out twice returns 401 because the access token is already revoked.
+
+### Password recovery and change
+
+`POST /api/auth/password/forgot` accepts the account email and always answers
+`204`, including for unknown addresses and mail delivery failures, so it cannot
+be used to enumerate accounts. Delivery failures are logged. For a known account
+it stores a 256-bit opaque token as a SHA-256 hash in `password_reset_tokens`,
+invalidates that account's older tokens and emails a link built from `WEB_URL`.
+Tokens are single use and expire after `PASSWORD_RESET_TTL` (30 minutes).
+
+`POST /api/auth/password/reset` exchanges the token for a new password. The
+policy is the same as registration; a weak password is rejected without
+consuming the token. A completed reset revokes every refresh session and bumps
+the account's `token_version`, so access tokens issued before the reset fail with
+401 `token_revoked`.
+
+`POST /api/auth/password/change` (Bearer) requires `current_password` and
+`new_password`, rejects reusing the current password and, on success, revokes
+every session, including the one that sent the request: log in again with the
+new password.
+
+```bash
+# Request the reset email.
+curl -s -X POST localhost:8080/api/auth/password/forgot \
+  -H 'Content-Type: application/vnd.api+json' \
+  -d '{"data":{"type":"password-resets","attributes":{"email":"ada@example.com"}}}'
+
+# Use the token from the email (or from the API log in development).
+curl -s -X POST localhost:8080/api/auth/password/reset \
+  -H 'Content-Type: application/vnd.api+json' \
+  -d '{"data":{"type":"password-resets","attributes":{"token":"'"$RESET_TOKEN"'","password":"brandnewsecret"}}}'
+
+# Change the password while authenticated.
+curl -s -X POST localhost:8080/api/auth/password/change \
+  -H 'Content-Type: application/vnd.api+json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"data":{"type":"password-changes","attributes":{"current_password":"supersecret","new_password":"brandnewsecret"}}}'
+```
+
+Reset emails are delivered with
+[wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1), which is
+actively maintained and supports SMTP auth and STARTTLS. The development
+fallback logs the link: search the API output for `reset-password?token=`.
+
+Password recovery shares the auth rate limiter: requests are limited by client
+address, and `forgot` adds a per-email budget so a spoofed forwarding header
+cannot flood one inbox.
 
 Revocation and refresh tokens live in the database, so every API instance must
 share it. The default SQLite file is per instance: with several Cloud Run

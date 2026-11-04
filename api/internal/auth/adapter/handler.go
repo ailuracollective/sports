@@ -2,12 +2,14 @@ package adapter
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -18,6 +20,9 @@ type Handler struct {
 	refresh  *usecase.Refresh
 	getUser  *usecase.GetUser
 	logout   *usecase.Logout
+	forgot   *usecase.RequestPasswordReset
+	reset    *usecase.ResetPassword
+	change   *usecase.ChangePassword
 	limiter  *web.Limiter
 }
 
@@ -28,7 +33,10 @@ type Dependencies struct {
 	Refresh  *usecase.Refresh
 	GetUser  *usecase.GetUser
 	Logout   *usecase.Logout
-	// Limiter caps login attempts per email; nil disables that extra check.
+	Forgot   *usecase.RequestPasswordReset
+	Reset    *usecase.ResetPassword
+	Change   *usecase.ChangePassword
+	// Limiter caps attempts per email; nil disables that extra check.
 	Limiter *web.Limiter
 }
 
@@ -40,6 +48,9 @@ func NewHandler(deps Dependencies) *Handler {
 		refresh:  deps.Refresh,
 		getUser:  deps.GetUser,
 		logout:   deps.Logout,
+		forgot:   deps.Forgot,
+		reset:    deps.Reset,
+		change:   deps.Change,
 		limiter:  deps.Limiter,
 	}
 }
@@ -65,6 +76,26 @@ type loginRequest struct {
 type refreshRequest struct {
 	ID           string `jsonapi:"primary,sessions"`
 	RefreshToken string `jsonapi:"attribute" json:"refresh_token"`
+}
+
+// forgotPasswordRequest asks for a password reset email.
+type forgotPasswordRequest struct {
+	ID    string `jsonapi:"primary,password-resets"`
+	Email string `jsonapi:"attribute" json:"email"`
+}
+
+// resetPasswordRequest exchanges a reset token for a new password.
+type resetPasswordRequest struct {
+	ID       string `jsonapi:"primary,password-resets"`
+	Token    string `jsonapi:"attribute" json:"token"`
+	Password string `jsonapi:"attribute" json:"password"`
+}
+
+// changePasswordRequest replaces the password of the authenticated account.
+type changePasswordRequest struct {
+	ID              string `jsonapi:"primary,password-changes"`
+	CurrentPassword string `jsonapi:"attribute" json:"current_password"`
+	NewPassword     string `jsonapi:"attribute" json:"new_password"`
 }
 
 // Register handles POST /api/auth/register.
@@ -176,4 +207,85 @@ func (h *Handler) Logout(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+// ForgotPassword handles POST /api/auth/password/forgot. It answers 204 for
+// every valid address, whether the account exists or the email could be sent,
+// so the endpoint cannot be used to enumerate accounts. Internal failures are
+// logged instead of returned.
+func (h *Handler) ForgotPassword(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+
+	var document forgotPasswordRequest
+	if err := web.Decode(c, &document); err != nil {
+		web.DecodeError(c, err)
+		return
+	}
+
+	// A second budget keyed by the submitted address limits reset emails sent
+	// to one account even when client addresses are spoofed.
+	if h.limiter != nil {
+		if allowed, retryAfter := h.limiter.Allow("password-reset:" + domain.NormalizeEmail(document.Email)); !allowed {
+			web.TooManyRequests(c, retryAfter)
+			return
+		}
+	}
+
+	if err := h.forgot.Execute(c.Request.Context(), document.Email); err != nil {
+		var invalid *apperr.ValidationError
+		if errors.As(err, &invalid) {
+			web.ServiceError(c, err, nil)
+			return
+		}
+		log.Printf("api: password reset request: %v", err)
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// ResetPassword handles POST /api/auth/password/reset.
+func (h *Handler) ResetPassword(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+
+	var document resetPasswordRequest
+	if err := web.Decode(c, &document); err != nil {
+		web.DecodeError(c, err)
+		return
+	}
+
+	err := h.reset.Execute(c.Request.Context(), document.Token, document.Password)
+	switch {
+	case errors.Is(err, domain.ErrInvalidResetToken):
+		web.Error(c, http.StatusBadRequest, "The reset token is invalid or has expired.", "invalid_reset_token")
+	case err != nil:
+		web.ServiceError(c, err, nil)
+	default:
+		c.Status(http.StatusNoContent)
+	}
+}
+
+// ChangePassword handles POST /api/auth/password/change for the authenticated
+// account. Success ends every session, so the client must log in again.
+func (h *Handler) ChangePassword(c *gin.Context) {
+	subject, ok := web.SubjectFrom(c)
+	if !ok {
+		web.Error(c, http.StatusUnauthorized, "A Bearer access token is required.", "unauthorized")
+		return
+	}
+
+	var document changePasswordRequest
+	if err := web.Decode(c, &document); err != nil {
+		web.DecodeError(c, err)
+		return
+	}
+
+	err := h.change.Execute(c.Request.Context(), subject.ID, subject.TokenID, subject.ExpiresAt,
+		document.CurrentPassword, document.NewPassword)
+	switch {
+	case errors.Is(err, domain.ErrInvalidCurrentPassword):
+		web.Error(c, http.StatusBadRequest, "The current password is incorrect.", "invalid_current_password")
+	case err != nil:
+		web.ServiceError(c, err, nil)
+	default:
+		c.Status(http.StatusNoContent)
+	}
 }

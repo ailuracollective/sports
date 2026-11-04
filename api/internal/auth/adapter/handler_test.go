@@ -46,8 +46,33 @@ type resourceDocument struct {
 // limiter; rate-limit tests build their own router with a low limit.
 const testRateLimitRequests = 1000
 
+// testServer is the assembled auth router plus the password reset notifier, so
+// tests can read the token that would be emailed.
+type testServer struct {
+	*gin.Engine
+	notifier *fakeNotifier
+}
+
+// fakeNotifier records password reset emails instead of sending them.
+type fakeNotifier struct {
+	sent []sentReset
+	err  error
+}
+
+type sentReset struct {
+	to        string
+	name      string
+	token     string
+	expiresAt time.Time
+}
+
+func (f *fakeNotifier) SendPasswordReset(_ context.Context, to, name, token string, expiresAt time.Time) error {
+	f.sent = append(f.sent, sentReset{to: to, name: name, token: token, expiresAt: expiresAt})
+	return f.err
+}
+
 // newTestRouter assembles the auth slice over an isolated in-memory database.
-func newTestRouter(t *testing.T) *gin.Engine {
+func newTestRouter(t *testing.T) *testServer {
 	return newTestRouterWithLimit(t, testRateLimitRequests)
 }
 
@@ -66,7 +91,7 @@ func newTestDB(t *testing.T) *bun.DB {
 	return db
 }
 
-func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
+func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
@@ -76,12 +101,15 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 	hasher := NewBcryptHasher(bcrypt.MinCost)
 	revocations := NewRevocationRepository(db)
 	sessions := NewSessionRepository(db, time.Hour)
+	resets := NewPasswordResetRepository(db)
+	notifier := &fakeNotifier{}
 	tokens := NewTokenService(TokenConfig{
-		Secret:      testSecret,
-		Issuer:      testIssuer,
-		TTL:         time.Hour,
-		Leeway:      time.Minute,
-		Revocations: revocations,
+		Secret:        testSecret,
+		Issuer:        testIssuer,
+		TTL:           time.Hour,
+		Leeway:        time.Minute,
+		Revocations:   revocations,
+		TokenVersions: users,
 	})
 	login, err := usecase.NewLogin(users, hasher, tokens, sessions)
 	if err != nil {
@@ -91,9 +119,12 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 	handler := NewHandler(Dependencies{
 		Register: usecase.NewRegister(users, hasher),
 		Login:    login,
-		Refresh:  usecase.NewRefresh(sessions, tokens),
+		Refresh:  usecase.NewRefresh(sessions, tokens, users),
 		GetUser:  usecase.NewGetUser(users),
 		Logout:   usecase.NewLogout(revocations, sessions),
+		Forgot:   usecase.NewRequestPasswordReset(users, resets, notifier, 30*time.Minute),
+		Reset:    usecase.NewResetPassword(users, resets, sessions, hasher),
+		Change:   usecase.NewChangePassword(users, sessions, revocations, hasher),
 		Limiter:  limiter,
 	})
 
@@ -102,11 +133,14 @@ func newTestRouterWithLimit(t *testing.T, requests int) *gin.Engine {
 	r.POST("/api/auth/register", limit, handler.Register)
 	r.POST("/api/auth/login", limit, handler.Login)
 	r.POST("/api/auth/refresh", limit, handler.Refresh)
+	r.POST("/api/auth/password/forgot", limit, handler.ForgotPassword)
+	r.POST("/api/auth/password/reset", limit, handler.ResetPassword)
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
-	return r
+	protected.POST("/password/change", handler.ChangePassword)
+	return &testServer{Engine: r, notifier: notifier}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body, token string) *httptest.ResponseRecorder {

@@ -31,14 +31,29 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
 	tokens := adapter.NewTokenService(adapter.TokenConfig{
-		Secret:      []byte(cfg.JWTSecret),
-		Issuer:      cfg.JWTIssuer,
-		TTL:         cfg.JWTTTL,
-		Leeway:      tokenLeeway,
-		Revocations: revocations,
+		Secret:        []byte(cfg.JWTSecret),
+		Issuer:        cfg.JWTIssuer,
+		TTL:           cfg.JWTTTL,
+		Leeway:        tokenLeeway,
+		Revocations:   revocations,
+		TokenVersions: users,
 	})
 
+	mailer, err := adapter.NewMailer(adapter.MailerConfig{
+		Host:     cfg.SMTPHost,
+		Port:     cfg.SMTPPort,
+		Username: cfg.SMTPUsername,
+		Password: cfg.SMTPPassword,
+		From:     cfg.SMTPFrom,
+		WebURL:   cfg.WebURL,
+		TLS:      cfg.SMTPTLS,
+	})
+	if err != nil {
+		return err
+	}
+
 	sessions := adapter.NewSessionRepository(db, cfg.RefreshTTL)
+	resets := adapter.NewPasswordResetRepository(db)
 	login, err := usecase.NewLogin(users, hasher, tokens, sessions)
 	if err != nil {
 		return err
@@ -52,21 +67,28 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	handler := adapter.NewHandler(adapter.Dependencies{
 		Register: usecase.NewRegister(users, hasher),
 		Login:    login,
-		Refresh:  usecase.NewRefresh(sessions, tokens),
+		Refresh:  usecase.NewRefresh(sessions, tokens, users),
 		GetUser:  usecase.NewGetUser(users),
 		Logout:   usecase.NewLogout(revocations, sessions),
+		Forgot:   usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
+		Reset:    usecase.NewResetPassword(users, resets, sessions, hasher),
+		Change:   usecase.NewChangePassword(users, sessions, revocations, hasher),
 		Limiter:  limiter,
 	})
 
-	// Registration, login and refresh share a per-address budget; login also
-	// has its own per-email budget inside the handler.
+	// Registration, login, refresh and password recovery share a per-address
+	// budget; login and recovery also have their own per-email budgets inside
+	// the handler.
 	authLimit := web.RateLimit(limiter, web.ClientIPKey)
 	r.POST("/api/auth/register", authLimit, handler.Register)
 	r.POST("/api/auth/login", authLimit, handler.Login)
 	r.POST("/api/auth/refresh", authLimit, handler.Refresh)
+	r.POST("/api/auth/password/forgot", authLimit, handler.ForgotPassword)
+	r.POST("/api/auth/password/reset", authLimit, handler.ResetPassword)
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
+	protected.POST("/password/change", handler.ChangePassword)
 	return nil
 }

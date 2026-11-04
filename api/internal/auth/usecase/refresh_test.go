@@ -6,15 +6,17 @@ import (
 	"testing"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 func TestRefreshRotatesTheSessionAndIssuesAToken(t *testing.T) {
 	sessions := &fakeSessionRepository{session: Session{
 		ID: "session-1", UserID: "user-1", RefreshToken: "new-refresh",
 	}}
+	users := &fakeUserRepository{byID: domain.User{ID: "user-1", TokenVersion: 3}}
 	want := Token{ID: "access-2", Value: "signed-2"}
 	tokens := &fakeTokenIssuer{token: want}
-	refresh := NewRefresh(sessions, tokens)
+	refresh := NewRefresh(sessions, tokens, users)
 
 	pair, err := refresh.Execute(context.Background(), "old-refresh")
 	if err != nil {
@@ -29,11 +31,14 @@ func TestRefreshRotatesTheSessionAndIssuesAToken(t *testing.T) {
 	if len(tokens.issued) != 1 || tokens.issued[0].sessionID != "session-1" || tokens.issued[0].user.ID != "user-1" {
 		t.Fatalf("issued = %+v, want user-1 in session-1", tokens.issued)
 	}
+	if got, want := tokens.issued[0].user.TokenVersion, 3; got != want {
+		t.Errorf("issued token version = %d, want the account version %d", got, want)
+	}
 }
 
 func TestRefreshRejectsAnEmptyToken(t *testing.T) {
 	sessions := &fakeSessionRepository{}
-	refresh := NewRefresh(sessions, &fakeTokenIssuer{})
+	refresh := NewRefresh(sessions, &fakeTokenIssuer{}, &fakeUserRepository{})
 
 	if _, err := refresh.Execute(context.Background(), ""); !errors.Is(err, domain.ErrInvalidRefreshToken) {
 		t.Fatalf("Execute() error = %v, want domain.ErrInvalidRefreshToken", err)
@@ -45,9 +50,19 @@ func TestRefreshRejectsAnEmptyToken(t *testing.T) {
 
 func TestRefreshPropagatesRotationFailure(t *testing.T) {
 	sessions := &fakeSessionRepository{rotateErr: domain.ErrInvalidRefreshToken}
-	refresh := NewRefresh(sessions, &fakeTokenIssuer{})
+	refresh := NewRefresh(sessions, &fakeTokenIssuer{}, &fakeUserRepository{})
 
 	if _, err := refresh.Execute(context.Background(), "replayed"); !errors.Is(err, domain.ErrInvalidRefreshToken) {
+		t.Fatalf("Execute() error = %v, want domain.ErrInvalidRefreshToken", err)
+	}
+}
+
+func TestRefreshRejectsADeletedAccount(t *testing.T) {
+	sessions := &fakeSessionRepository{session: Session{ID: "session-1", UserID: "user-1"}}
+	users := &fakeUserRepository{idErr: apperr.ErrNotFound}
+	refresh := NewRefresh(sessions, &fakeTokenIssuer{}, users)
+
+	if _, err := refresh.Execute(context.Background(), "refresh"); !errors.Is(err, domain.ErrInvalidRefreshToken) {
 		t.Fatalf("Execute() error = %v, want domain.ErrInvalidRefreshToken", err)
 	}
 }
@@ -55,7 +70,8 @@ func TestRefreshPropagatesRotationFailure(t *testing.T) {
 func TestRefreshPropagatesTokenIssuingFailure(t *testing.T) {
 	failure := errors.New("cannot sign")
 	sessions := &fakeSessionRepository{session: Session{ID: "session-1", UserID: "user-1"}}
-	refresh := NewRefresh(sessions, &fakeTokenIssuer{err: failure})
+	users := &fakeUserRepository{byID: domain.User{ID: "user-1"}}
+	refresh := NewRefresh(sessions, &fakeTokenIssuer{err: failure}, users)
 
 	if _, err := refresh.Execute(context.Background(), "refresh"); !errors.Is(err, failure) {
 		t.Fatalf("Execute() error = %v, want the signing failure", err)

@@ -334,3 +334,82 @@ func TestAuthenticateRequiresTokenID(t *testing.T) {
 		t.Fatalf("Authenticate() error = %v, want web.ErrUnauthenticated", err)
 	}
 }
+
+type fakeTokenVersionChecker struct {
+	version int
+	err     error
+	checked []string
+}
+
+func (f *fakeTokenVersionChecker) TokenVersion(_ context.Context, userID string) (int, error) {
+	f.checked = append(f.checked, userID)
+	return f.version, f.err
+}
+
+func TestAuthenticateRejectsTokenWithAStaleVersion(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	checker := &fakeTokenVersionChecker{version: 1}
+	service := NewTokenService(TokenConfig{
+		Secret:        testSecret,
+		Issuer:        testIssuer,
+		TTL:           time.Hour,
+		Leeway:        30 * time.Second,
+		TokenVersions: checker,
+	})
+	service.now = func() time.Time { return now }
+
+	token, err := service.Issue(domain.User{ID: "user-1", TokenVersion: 0}, "session-1")
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	if _, err := service.Authenticate(context.Background(), token.Value); !errors.Is(err, web.ErrTokenRevoked) {
+		t.Fatalf("Authenticate() error = %v, want web.ErrTokenRevoked", err)
+	}
+	if len(checker.checked) != 1 || checker.checked[0] != "user-1" {
+		t.Errorf("checked = %v, want [user-1]", checker.checked)
+	}
+}
+
+func TestAuthenticateAcceptsTheCurrentVersion(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	checker := &fakeTokenVersionChecker{version: 2}
+	service := NewTokenService(TokenConfig{
+		Secret:        testSecret,
+		Issuer:        testIssuer,
+		TTL:           time.Hour,
+		Leeway:        30 * time.Second,
+		TokenVersions: checker,
+	})
+	service.now = func() time.Time { return now }
+
+	token, err := service.Issue(domain.User{ID: "user-1", TokenVersion: 2}, "session-1")
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+	if _, err := service.Authenticate(context.Background(), token.Value); err != nil {
+		t.Fatalf("Authenticate() error = %v", err)
+	}
+}
+
+func TestAuthenticateReportsTokenVersionStoreFailure(t *testing.T) {
+	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
+	checker := &fakeTokenVersionChecker{err: errors.New("database down")}
+	service := NewTokenService(TokenConfig{
+		Secret:        testSecret,
+		Issuer:        testIssuer,
+		TTL:           time.Hour,
+		Leeway:        30 * time.Second,
+		TokenVersions: checker,
+	})
+	service.now = func() time.Time { return now }
+
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
+	if err != nil {
+		t.Fatalf("Issue() error = %v", err)
+	}
+
+	if _, err := service.Authenticate(context.Background(), token.Value); !errors.Is(err, web.ErrAuthenticationUnavailable) {
+		t.Fatalf("Authenticate() error = %v, want web.ErrAuthenticationUnavailable", err)
+	}
+}

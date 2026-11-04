@@ -11,6 +11,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -27,6 +28,9 @@ type TokenConfig struct {
 	// Revocations checks whether a token was revoked. Nil disables the check;
 	// production always wires it.
 	Revocations RevocationChecker
+	// TokenVersions returns the account's current token version, which must
+	// match the ver claim. Nil disables the check.
+	TokenVersions TokenVersionChecker
 }
 
 // RevocationChecker reports whether an access token id has been revoked.
@@ -34,9 +38,17 @@ type RevocationChecker interface {
 	IsRevoked(ctx context.Context, tokenID string) (bool, error)
 }
 
-// accessClaims adds the login session id to the registered JWT claims.
+// TokenVersionChecker returns the latest token version of an account. A
+// password change bumps it, invalidating tokens issued with an older one.
+type TokenVersionChecker interface {
+	TokenVersion(ctx context.Context, userID string) (int, error)
+}
+
+// accessClaims adds the login session id and the account token version to the
+// registered JWT claims.
 type accessClaims struct {
 	SessionID string `json:"sid,omitempty"`
+	Version   int    `json:"ver"`
 	jwt.RegisteredClaims
 }
 
@@ -48,6 +60,7 @@ type TokenService struct {
 	ttl         time.Duration
 	leeway      time.Duration
 	revocations RevocationChecker
+	versions    TokenVersionChecker
 	now         func() time.Time
 }
 
@@ -59,6 +72,7 @@ func NewTokenService(cfg TokenConfig) *TokenService {
 		ttl:         cfg.TTL,
 		leeway:      cfg.Leeway,
 		revocations: cfg.Revocations,
+		versions:    cfg.TokenVersions,
 		now:         time.Now,
 	}
 }
@@ -73,6 +87,7 @@ func (s *TokenService) Issue(user domain.User, sessionID string) (usecase.Token,
 
 	claims := accessClaims{
 		SessionID: sessionID,
+		Version:   user.TokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    s.issuer,
 			Subject:   user.ID,
@@ -132,6 +147,20 @@ func (s *TokenService) Authenticate(ctx context.Context, raw string) (web.Subjec
 			return web.Subject{}, fmt.Errorf("%w: %w", web.ErrAuthenticationUnavailable, err)
 		}
 		if revoked {
+			return web.Subject{}, web.ErrTokenRevoked
+		}
+	}
+
+	if s.versions != nil {
+		version, err := s.versions.TokenVersion(ctx, claims.Subject)
+		switch {
+		case errors.Is(err, apperr.ErrNotFound):
+			// The account no longer exists, so the token has no subject.
+			return web.Subject{}, web.ErrTokenRevoked
+		case err != nil:
+			return web.Subject{}, fmt.Errorf("%w: %w", web.ErrAuthenticationUnavailable, err)
+		}
+		if version != claims.Version {
 			return web.Subject{}, web.ErrTokenRevoked
 		}
 	}
