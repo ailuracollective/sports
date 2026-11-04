@@ -198,6 +198,84 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 	}
 }
 
+func TestLoadPasswordResetDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.PasswordResetTTL, 30*time.Minute; got != want {
+		t.Errorf("PasswordResetTTL = %s, want %s", got, want)
+	}
+	if got, want := cfg.WebURL, "http://localhost:3000"; got != want {
+		t.Errorf("WebURL = %q, want %q", got, want)
+	}
+	if cfg.SMTPHost != "" {
+		t.Errorf("SMTPHost = %q, want empty so development logs the link", cfg.SMTPHost)
+	}
+	if got, want := cfg.SMTPPort, 587; got != want {
+		t.Errorf("SMTPPort = %d, want %d", got, want)
+	}
+	if !cfg.SMTPTLS {
+		t.Error("SMTPTLS = false, want STARTTLS required by default")
+	}
+}
+
+func TestLoadSMTP(t *testing.T) {
+	t.Setenv("SMTP_HOST", "smtp.example.com")
+	t.Setenv("SMTP_PORT", "2525")
+	t.Setenv("SMTP_USERNAME", "mailer")
+	t.Setenv("SMTP_PASSWORD", "secret")
+	t.Setenv("SMTP_FROM", "Sports <no-reply@example.com>")
+	t.Setenv("SMTP_TLS", "false")
+	t.Setenv("WEB_URL", "https://sports.example/")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.SMTPHost, "smtp.example.com"; got != want {
+		t.Errorf("SMTPHost = %q, want %q", got, want)
+	}
+	if got, want := cfg.SMTPPort, 2525; got != want {
+		t.Errorf("SMTPPort = %d, want %d", got, want)
+	}
+	if got, want := cfg.SMTPFrom, "Sports <no-reply@example.com>"; got != want {
+		t.Errorf("SMTPFrom = %q, want %q", got, want)
+	}
+	if cfg.SMTPTLS {
+		t.Error("SMTPTLS = true, want the configured false")
+	}
+	if got, want := cfg.WebURL, "https://sports.example/"; got != want {
+		t.Errorf("WebURL = %q, want %q", got, want)
+	}
+}
+
+func TestLoadRejectsInvalidPasswordResetSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{name: "invalid reset TTL", env: map[string]string{"PASSWORD_RESET_TTL": "soon"}},
+		{name: "zero reset TTL", env: map[string]string{"PASSWORD_RESET_TTL": "0s"}},
+		{name: "empty web URL", env: map[string]string{"WEB_URL": " "}},
+		{name: "invalid SMTP port", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "0"}},
+		{name: "invalid SMTP from", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_FROM": "nope"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for key, value := range tt.env {
+				t.Setenv(key, value)
+			}
+			if _, err := Load(); err == nil {
+				t.Fatal("Load() error = nil, want an error")
+			}
+		})
+	}
+}
+
 func TestLoadEnv(t *testing.T) {
 	dir := t.TempDir()
 	content := "# comment\n\nENGTEST_A=\"x y\"\nENGTEST_B='q'\nexport ENGTEST_C=1\nENGTEST_D=\nENGTEST_E=keep\n"

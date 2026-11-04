@@ -12,6 +12,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/uptrace/bun v1.3.0
 	github.com/uptrace/bun/dialect/sqlitedialect v1.3.0
+	github.com/wneessen/go-mail v0.8.1
 	golang.org/x/crypto v0.55.0
 	modernc.org/sqlite v1.59.0
 )

@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -37,6 +38,21 @@ type Config struct {
 	// window. The window uses Go duration syntax, for example 1m.
 	RateLimitRequests int           `env:"RATE_LIMIT_REQUESTS" envDefault:"10"`
 	RateLimitWindow   time.Duration `env:"RATE_LIMIT_WINDOW" envDefault:"1m"`
+	// PasswordResetTTL is the lifetime of an emailed password reset token.
+	PasswordResetTTL time.Duration `env:"PASSWORD_RESET_TTL" envDefault:"30m"`
+	// WebURL is the public URL of the web app. Password reset emails link to
+	// <WebURL>/reset-password with the token in the query string.
+	WebURL string `env:"WEB_URL" envDefault:"http://localhost:3000"`
+	// SMTP delivery for password reset emails. An empty SMTPHost keeps local
+	// development self-contained: the API logs the reset link instead of
+	// sending it.
+	SMTPHost     string `env:"SMTP_HOST"`
+	SMTPPort     int    `env:"SMTP_PORT" envDefault:"587"`
+	SMTPUsername string `env:"SMTP_USERNAME"`
+	SMTPPassword string `env:"SMTP_PASSWORD"`
+	SMTPFrom     string `env:"SMTP_FROM" envDefault:"no-reply@sports.local"`
+	// SMTPTLS requires STARTTLS. Disable it only for a local mail catcher.
+	SMTPTLS bool `env:"SMTP_TLS" envDefault:"true"`
 }
 
 // Load reads .env (if present) and the environment, applying defaults. It
@@ -70,6 +86,20 @@ func Load() (Config, error) {
 	}
 	if cfg.RateLimitWindow <= 0 {
 		return Config{}, fmt.Errorf("RATE_LIMIT_WINDOW must be positive, got %s", cfg.RateLimitWindow)
+	}
+	if cfg.PasswordResetTTL <= 0 {
+		return Config{}, fmt.Errorf("PASSWORD_RESET_TTL must be positive, got %s", cfg.PasswordResetTTL)
+	}
+	if strings.TrimSpace(cfg.WebURL) == "" {
+		return Config{}, fmt.Errorf("WEB_URL must not be empty")
+	}
+	if cfg.SMTPHost != "" {
+		if cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 {
+			return Config{}, fmt.Errorf("SMTP_PORT must be between 1 and 65535, got %d", cfg.SMTPPort)
+		}
+		if _, err := mail.ParseAddress(cfg.SMTPFrom); err != nil {
+			return Config{}, fmt.Errorf("SMTP_FROM must be a valid email address: %w", err)
+		}
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)

@@ -14,6 +14,10 @@ type UserRepository interface {
 	Create(ctx context.Context, user domain.User) error
 	ByEmail(ctx context.Context, email string) (domain.User, error)
 	ByID(ctx context.Context, id string) (domain.User, error)
+	// UpdatePassword stores a new password hash and bumps the token version.
+	UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
+	// TokenVersion returns the version access tokens must carry to be valid.
+	TokenVersion(ctx context.Context, userID string) (int, error)
 }
 
 // PasswordHasher hashes passwords and verifies them. Verify returns nil only
@@ -50,6 +54,8 @@ type SessionRepository interface {
 	Start(ctx context.Context, userID string) (Session, error)
 	Rotate(ctx context.Context, refreshToken string) (Session, error)
 	Revoke(ctx context.Context, sessionID string) error
+	// RevokeAllForUser invalidates every live session of an account.
+	RevokeAllForUser(ctx context.Context, userID string) error
 }
 
 // TokenPair is an access token plus the session that can renew it.
@@ -63,4 +69,17 @@ type TokenPair struct {
 type RevocationRepository interface {
 	Revoke(ctx context.Context, tokenID, userID string, expiresAt time.Time) error
 	IsRevoked(ctx context.Context, tokenID string) (bool, error)
+}
+
+// PasswordResetRepository stores single-use password reset tokens. Create
+// invalidates the account's outstanding tokens and Consume returns
+// apperr.ErrNotFound for a missing, expired or already used token.
+type PasswordResetRepository interface {
+	Create(ctx context.Context, userID, token string, expiresAt time.Time) error
+	Consume(ctx context.Context, token string) (string, error)
+}
+
+// PasswordResetNotifier delivers a password reset token to an account.
+type PasswordResetNotifier interface {
+	SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error
 }

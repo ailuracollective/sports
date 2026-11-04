@@ -3,6 +3,7 @@ package adapter
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -49,6 +50,45 @@ func (r *UserRepository) ByID(ctx context.Context, id string) (domain.User, erro
 		return domain.User{}, userLookupError("id", err)
 	}
 	return toUserDomain(model), nil
+}
+
+// UpdatePassword stores a new password hash and bumps the account's token
+// version, which invalidates access tokens issued with the previous version.
+func (r *UserRepository) UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error {
+	result, err := r.db.NewUpdate().
+		Model((*userModel)(nil)).
+		Set("password_hash = ?", passwordHash).
+		Set("token_version = token_version + 1").
+		Set("updated_at = ?", changedAt.UTC()).
+		Where("usr.id = ?", userID).
+		Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("update password: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("update password: %w", err)
+	}
+	if affected == 0 {
+		return fmt.Errorf("update password: %w", apperr.ErrNotFound)
+	}
+	return nil
+}
+
+// TokenVersion returns the account's current token version.
+func (r *UserRepository) TokenVersion(ctx context.Context, userID string) (int, error) {
+	var version int
+	if err := r.db.NewSelect().
+		Model((*userModel)(nil)).
+		Column("usr.token_version").
+		Where("usr.id = ?", userID).
+		Scan(ctx, &version); err != nil {
+		if database.IsNotFound(err) {
+			return 0, fmt.Errorf("find token version: %w", apperr.ErrNotFound)
+		}
+		return 0, fmt.Errorf("find token version: %w", err)
+	}
+	return version, nil
 }
 
 // userLookupError maps a missing row to apperr.ErrNotFound and keeps every

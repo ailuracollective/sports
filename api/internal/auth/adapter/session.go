@@ -17,8 +17,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 )
 
-// refreshTokenBytes is the entropy of an opaque refresh token.
-const refreshTokenBytes = 32
+// opaqueTokenBytes is the entropy of an opaque token (refresh or reset).
+const opaqueTokenBytes = 32
 
 // refreshTokenModel is one refresh token of a login session. Only the SHA-256
 // hash of the token is stored, and rotated tokens stay as revoked rows until
@@ -50,7 +50,7 @@ func NewSessionRepository(db *bun.DB, ttl time.Duration) *SessionRepository {
 // Start creates a session and returns its first refresh token.
 func (r *SessionRepository) Start(ctx context.Context, userID string) (usecase.Session, error) {
 	now := r.now().UTC()
-	raw, hash, err := newRefreshToken()
+	raw, hash, err := newOpaqueToken()
 	if err != nil {
 		return usecase.Session{}, err
 	}
@@ -85,7 +85,7 @@ func (r *SessionRepository) Rotate(ctx context.Context, refreshToken string) (us
 	if refreshToken == "" {
 		return usecase.Session{}, domain.ErrInvalidRefreshToken
 	}
-	hash := hashRefreshToken(refreshToken)
+	hash := hashToken(refreshToken)
 	now := r.now().UTC()
 
 	var session usecase.Session
@@ -132,7 +132,7 @@ func (r *SessionRepository) Rotate(ctx context.Context, refreshToken string) (us
 			return domain.ErrInvalidRefreshToken
 		}
 
-		raw, newHash, err := newRefreshToken()
+		raw, newHash, err := newOpaqueToken()
 		if err != nil {
 			return err
 		}
@@ -186,6 +186,25 @@ func (r *SessionRepository) Revoke(ctx context.Context, sessionID string) error 
 	return nil
 }
 
+// RevokeAllForUser invalidates every live refresh token of an account, which
+// ends all login sessions.
+func (r *SessionRepository) RevokeAllForUser(ctx context.Context, userID string) error {
+	if userID == "" {
+		return nil
+	}
+	now := r.now().UTC()
+	if _, err := r.db.NewUpdate().
+		Model((*refreshTokenModel)(nil)).
+		Set("revoked_at = ?", now).
+		Where("user_id = ? AND revoked_at IS NULL", userID).
+		Exec(ctx); err != nil {
+		return fmt.Errorf("revoke user sessions: %w", err)
+	}
+
+	r.prune(ctx, now)
+	return nil
+}
+
 // prune drops rows that can no longer be used or replayed.
 func (r *SessionRepository) prune(ctx context.Context, now time.Time) {
 	_, _ = r.db.NewDelete().
@@ -194,19 +213,19 @@ func (r *SessionRepository) prune(ctx context.Context, now time.Time) {
 		Exec(ctx)
 }
 
-// newRefreshToken returns a random opaque token and its storage hash.
-func newRefreshToken() (string, string, error) {
-	buf := make([]byte, refreshTokenBytes)
+// newOpaqueToken returns a random opaque token and its storage hash.
+func newOpaqueToken() (string, string, error) {
+	buf := make([]byte, opaqueTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
-		return "", "", fmt.Errorf("generate refresh token: %w", err)
+		return "", "", fmt.Errorf("generate opaque token: %w", err)
 	}
 	raw := base64.RawURLEncoding.EncodeToString(buf)
-	return raw, hashRefreshToken(raw), nil
+	return raw, hashToken(raw), nil
 }
 
-// hashRefreshToken hashes a high-entropy token for storage. A plain SHA-256 is
+// hashToken hashes a high-entropy token for storage. A plain SHA-256 is
 // enough: the input is 256 random bits, so it is not guessable offline.
-func hashRefreshToken(raw string) string {
+func hashToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
 }

@@ -14,6 +14,7 @@ func toUserModel(user domain.User) userModel {
 		Email:        user.Email,
 		Name:         user.Name,
 		PasswordHash: user.PasswordHash,
+		TokenVersion: user.TokenVersion,
 		CreatedAt:    user.CreatedAt,
 		UpdatedAt:    user.UpdatedAt,
 	}
@@ -25,6 +26,7 @@ func toUserDomain(model userModel) domain.User {
 		Email:        model.Email,
 		Name:         model.Name,
 		PasswordHash: model.PasswordHash,
+		TokenVersion: model.TokenVersion,
 		CreatedAt:    model.CreatedAt,
 		UpdatedAt:    model.UpdatedAt,
 	}

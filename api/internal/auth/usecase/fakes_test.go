@@ -3,9 +3,16 @@ package usecase
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 )
+
+type passwordUpdate struct {
+	userID    string
+	hash      string
+	changedAt time.Time
+}
 
 type fakeUserRepository struct {
 	byEmail   domain.User
@@ -14,6 +21,11 @@ type fakeUserRepository struct {
 	idErr     error
 	createErr error
 	created   []domain.User
+
+	passwordUpdates []passwordUpdate
+	updateErr       error
+	tokenVersion    int
+	tokenVersionErr error
 }
 
 func (f *fakeUserRepository) Create(_ context.Context, user domain.User) error {
@@ -27,6 +39,15 @@ func (f *fakeUserRepository) ByEmail(_ context.Context, _ string) (domain.User, 
 
 func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, error) {
 	return f.byID, f.idErr
+}
+
+func (f *fakeUserRepository) UpdatePassword(_ context.Context, userID, hash string, changedAt time.Time) error {
+	f.passwordUpdates = append(f.passwordUpdates, passwordUpdate{userID: userID, hash: hash, changedAt: changedAt})
+	return f.updateErr
+}
+
+func (f *fakeUserRepository) TokenVersion(_ context.Context, _ string) (int, error) {
+	return f.tokenVersion, f.tokenVersionErr
 }
 
 // passwordCheck records one Verify call so tests can assert which hash an
@@ -81,13 +102,15 @@ func (f *fakeTokenIssuer) Issue(user domain.User, sessionID string) (Token, erro
 }
 
 type fakeSessionRepository struct {
-	session   Session
-	started   []string
-	rotated   []string
-	revoked   []string
-	startErr  error
-	rotateErr error
-	revokeErr error
+	session      Session
+	started      []string
+	rotated      []string
+	revoked      []string
+	revokedUsers []string
+	startErr     error
+	rotateErr    error
+	revokeErr    error
+	revokeAllErr error
 }
 
 func (f *fakeSessionRepository) Start(_ context.Context, userID string) (Session, error) {
@@ -103,4 +126,50 @@ func (f *fakeSessionRepository) Rotate(_ context.Context, refreshToken string) (
 func (f *fakeSessionRepository) Revoke(_ context.Context, sessionID string) error {
 	f.revoked = append(f.revoked, sessionID)
 	return f.revokeErr
+}
+
+func (f *fakeSessionRepository) RevokeAllForUser(_ context.Context, userID string) error {
+	f.revokedUsers = append(f.revokedUsers, userID)
+	return f.revokeAllErr
+}
+
+type createdReset struct {
+	userID    string
+	token     string
+	expiresAt time.Time
+}
+
+type fakePasswordResetRepository struct {
+	created    []createdReset
+	userID     string
+	consumeErr error
+	createErr  error
+	consumed   []string
+}
+
+func (f *fakePasswordResetRepository) Create(_ context.Context, userID, token string, expiresAt time.Time) error {
+	f.created = append(f.created, createdReset{userID: userID, token: token, expiresAt: expiresAt})
+	return f.createErr
+}
+
+func (f *fakePasswordResetRepository) Consume(_ context.Context, token string) (string, error) {
+	f.consumed = append(f.consumed, token)
+	return f.userID, f.consumeErr
+}
+
+type sentReset struct {
+	to        string
+	name      string
+	token     string
+	expiresAt time.Time
+}
+
+type fakeNotifier struct {
+	sent []sentReset
+	err  error
+}
+
+func (f *fakeNotifier) SendPasswordReset(_ context.Context, to, name, token string, expiresAt time.Time) error {
+	f.sent = append(f.sent, sentReset{to: to, name: name, token: token, expiresAt: expiresAt})
+	return f.err
 }

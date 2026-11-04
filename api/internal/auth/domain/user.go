@@ -18,6 +18,14 @@ var ErrInvalidCredentials = errors.New("invalid credentials")
 // refresh token.
 var ErrInvalidRefreshToken = errors.New("invalid refresh token")
 
+// ErrInvalidResetToken reports a missing, expired or already used password
+// reset token.
+var ErrInvalidResetToken = errors.New("invalid password reset token")
+
+// ErrInvalidCurrentPassword reports a password change whose current password
+// does not match the stored one.
+var ErrInvalidCurrentPassword = errors.New("invalid current password")
+
 const (
 	// MinPasswordLength is the shortest password a new account may use.
 	MinPasswordLength = 8
@@ -37,6 +45,9 @@ type User struct {
 	Email        string
 	Name         string
 	PasswordHash string
+	// TokenVersion is bumped whenever the password changes. Access tokens carry
+	// the version they were issued with, so older ones stop authenticating.
+	TokenVersion int
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
@@ -55,34 +66,55 @@ func NormalizeName(name string) string {
 // ValidateRegistration returns every invalid field of a new account as a 422
 // validation error. It expects already normalized values.
 func ValidateRegistration(email, name, password string) error {
-	var fields []apperr.FieldError
+	fields := emailFields("email", email)
+	fields = append(fields, nameFields(name)...)
+	fields = append(fields, passwordFields("password", password)...)
+	return apperr.Validation(fields...)
+}
 
+// ValidateEmail returns the format violations of email in a 422 error. It
+// expects an already normalized address.
+func ValidateEmail(field, email string) error {
+	return apperr.Validation(emailFields(field, email)...)
+}
+
+// ValidatePassword returns the password policy violations in a 422 error.
+func ValidatePassword(field, password string) error {
+	return apperr.Validation(passwordFields(field, password)...)
+}
+
+func emailFields(field, email string) []apperr.FieldError {
 	switch {
 	case email == "":
-		fields = append(fields, apperr.FieldError{Field: "email", Detail: "is required"})
+		return []apperr.FieldError{{Field: field, Detail: "is required"}}
 	case len(email) > MaxEmailLength:
-		fields = append(fields, apperr.FieldError{Field: "email", Detail: "must be at most 254 characters"})
+		return []apperr.FieldError{{Field: field, Detail: "must be at most 254 characters"}}
 	case !validEmail(email):
-		fields = append(fields, apperr.FieldError{Field: "email", Detail: "must be a valid email address"})
+		return []apperr.FieldError{{Field: field, Detail: "must be a valid email address"}}
 	}
+	return nil
+}
 
+func nameFields(name string) []apperr.FieldError {
 	switch {
 	case name == "":
-		fields = append(fields, apperr.FieldError{Field: "name", Detail: "is required"})
+		return []apperr.FieldError{{Field: "name", Detail: "is required"}}
 	case utf8.RuneCountInString(name) > MaxNameLength:
-		fields = append(fields, apperr.FieldError{Field: "name", Detail: "must be at most 120 characters"})
+		return []apperr.FieldError{{Field: "name", Detail: "must be at most 120 characters"}}
 	}
+	return nil
+}
 
+func passwordFields(field, password string) []apperr.FieldError {
 	switch {
 	case password == "":
-		fields = append(fields, apperr.FieldError{Field: "password", Detail: "is required"})
+		return []apperr.FieldError{{Field: field, Detail: "is required"}}
 	case len(password) < MinPasswordLength:
-		fields = append(fields, apperr.FieldError{Field: "password", Detail: "must be at least 8 characters"})
+		return []apperr.FieldError{{Field: field, Detail: "must be at least 8 characters"}}
 	case len(password) > MaxPasswordLength:
-		fields = append(fields, apperr.FieldError{Field: "password", Detail: "must be at most 72 bytes"})
+		return []apperr.FieldError{{Field: field, Detail: "must be at most 72 bytes"}}
 	}
-
-	return apperr.Validation(fields...)
+	return nil
 }
 
 // validEmail reports whether email is a bare address, without a display name or

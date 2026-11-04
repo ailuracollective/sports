@@ -16,6 +16,7 @@ func Migrations() *migrate.Migrations {
 	registerUsers(m)
 	registerRevokedTokens(m)
 	registerRefreshTokens(m)
+	registerPasswordResets(m)
 	return m
 }
 
