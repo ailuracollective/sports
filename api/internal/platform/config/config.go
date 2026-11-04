@@ -12,7 +12,7 @@ import (
 // trimmed lists, with defaults applied. The tags are read by caarlos0/env.
 type Config struct {
 	AllowedOrigins []string `env:"ALLOWED_ORIGIN" envDefault:"*"`
-	AllowedMethods []string `env:"ALLOWED_METHODS" envDefault:"GET, POST, OPTIONS"`
+	AllowedMethods []string `env:"ALLOWED_METHODS" envDefault:"GET, POST, PATCH, DELETE, OPTIONS"`
 	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization"`
 	DatabaseURL    string   `env:"DATABASE_URL" envDefault:"file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"`
 	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`

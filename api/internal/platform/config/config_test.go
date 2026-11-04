@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -22,8 +23,8 @@ func TestLoad(t *testing.T) {
 	if got := cfg.AllowedOrigins[1]; got != "https://other.example" {
 		t.Errorf("AllowedOrigins[1] = %q, want trimmed value", got)
 	}
-	if got := cfg.AllowedMethods; len(got) != 3 || got[0] != "GET" {
-		t.Errorf("AllowedMethods = %v, want the default list", got)
+	if got, want := cfg.AllowedMethods, []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"}; !slices.Equal(got, want) {
+		t.Errorf("AllowedMethods = %v, want %v", got, want)
 	}
 	if got := cfg.AllowedHeaders; len(got) != 2 || got[1] != "Authorization" {
 		t.Errorf("AllowedHeaders = %v, want the default list", got)
