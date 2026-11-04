@@ -38,7 +38,8 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		Revocations: revocations,
 	})
 
-	login, err := usecase.NewLogin(users, hasher, tokens)
+	sessions := adapter.NewSessionRepository(db, cfg.RefreshTTL)
+	login, err := usecase.NewLogin(users, hasher, tokens, sessions)
 	if err != nil {
 		return err
 	}
@@ -48,19 +49,21 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		Window:   cfg.RateLimitWindow,
 	})
 
-	handler := adapter.NewHandler(
-		usecase.NewRegister(users, hasher),
-		login,
-		usecase.NewGetUser(users),
-		usecase.NewLogout(revocations),
-		limiter,
-	)
+	handler := adapter.NewHandler(adapter.Dependencies{
+		Register: usecase.NewRegister(users, hasher),
+		Login:    login,
+		Refresh:  usecase.NewRefresh(sessions, tokens),
+		GetUser:  usecase.NewGetUser(users),
+		Logout:   usecase.NewLogout(revocations, sessions),
+		Limiter:  limiter,
+	})
 
-	// Registration and login share a per-address budget; login also has its
-	// own per-email budget inside the handler.
+	// Registration, login and refresh share a per-address budget; login also
+	// has its own per-email budget inside the handler.
 	authLimit := web.RateLimit(limiter, web.ClientIPKey)
 	r.POST("/api/auth/register", authLimit, handler.Register)
 	r.POST("/api/auth/login", authLimit, handler.Login)
+	r.POST("/api/auth/refresh", authLimit, handler.Refresh)
 
 	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)

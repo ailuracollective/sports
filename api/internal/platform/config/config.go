@@ -30,6 +30,9 @@ type Config struct {
 	JWTSecret string        `env:"JWT_SECRET" envDefault:"dev-only-insecure-secret-change-me"`
 	JWTIssuer string        `env:"JWT_ISSUER" envDefault:"sports-api"`
 	JWTTTL    time.Duration `env:"JWT_TTL" envDefault:"1h"`
+	// RefreshTTL is the lifetime of a refresh token, which is also the maximum
+	// age of a login session.
+	RefreshTTL time.Duration `env:"REFRESH_TTL" envDefault:"720h"`
 	// Rate limiting for the auth endpoints: requests allowed per key and
 	// window. The window uses Go duration syntax, for example 1m.
 	RateLimitRequests int           `env:"RATE_LIMIT_REQUESTS" envDefault:"10"`
@@ -58,6 +61,9 @@ func Load() (Config, error) {
 	}
 	if cfg.JWTTTL <= 0 {
 		return Config{}, fmt.Errorf("JWT_TTL must be positive, got %s", cfg.JWTTTL)
+	}
+	if cfg.RefreshTTL <= 0 {
+		return Config{}, fmt.Errorf("REFRESH_TTL must be positive, got %s", cfg.RefreshTTL)
 	}
 	if cfg.RateLimitRequests <= 0 {
 		return Config{}, fmt.Errorf("RATE_LIMIT_REQUESTS must be positive, got %d", cfg.RateLimitRequests)

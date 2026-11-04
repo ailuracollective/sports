@@ -5,20 +5,26 @@ import (
 	"time"
 )
 
-// Logout revokes the access token of the current session.
+// Logout revokes the access token and the session of the current login.
 type Logout struct {
 	revocations RevocationRepository
+	sessions    SessionRepository
 }
 
 // NewLogout wires the token-revocation use case.
-func NewLogout(revocations RevocationRepository) *Logout {
-	return &Logout{revocations: revocations}
+func NewLogout(revocations RevocationRepository, sessions SessionRepository) *Logout {
+	return &Logout{revocations: revocations, sessions: sessions}
 }
 
-// Execute revokes tokenID until expiresAt. A token without an id has nothing to
-// revoke and is a no-op; the authenticator rejects such tokens before this use
-// case runs.
-func (l *Logout) Execute(ctx context.Context, tokenID, userID string, expiresAt time.Time) error {
+// Execute revokes the refreshable session first and then the access token. The
+// order matters: if the session revocation fails, the access token is still
+// valid and the client can retry the logout.
+func (l *Logout) Execute(ctx context.Context, tokenID, sessionID, userID string, expiresAt time.Time) error {
+	if sessionID != "" {
+		if err := l.sessions.Revoke(ctx, sessionID); err != nil {
+			return err
+		}
+	}
 	if tokenID == "" || userID == "" {
 		return nil
 	}

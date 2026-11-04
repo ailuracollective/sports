@@ -120,6 +120,21 @@ func TestLoadJWTDefaults(t *testing.T) {
 	if got, want := cfg.JWTTTL, time.Hour; got != want {
 		t.Errorf("JWTTTL = %s, want %s", got, want)
 	}
+	if got, want := cfg.RefreshTTL, 720*time.Hour; got != want {
+		t.Errorf("RefreshTTL = %s, want %s", got, want)
+	}
+}
+
+func TestLoadRefreshTTL(t *testing.T) {
+	t.Setenv("REFRESH_TTL", "48h")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got, want := cfg.RefreshTTL, 48*time.Hour; got != want {
+		t.Errorf("RefreshTTL = %s, want %s", got, want)
+	}
 }
 
 func TestLoadRateLimitSettings(t *testing.T) {
@@ -162,6 +177,8 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{name: "empty issuer", env: map[string]string{"JWT_ISSUER": " "}},
 		{name: "invalid TTL", env: map[string]string{"JWT_TTL": "soon"}},
 		{name: "negative TTL", env: map[string]string{"JWT_TTL": "-1h"}},
+		{name: "invalid refresh TTL", env: map[string]string{"REFRESH_TTL": "soon"}},
+		{name: "zero refresh TTL", env: map[string]string{"REFRESH_TTL": "0s"}},
 		{name: "zero rate limit", env: map[string]string{"RATE_LIMIT_REQUESTS": "0"}},
 		{name: "negative rate limit", env: map[string]string{"RATE_LIMIT_REQUESTS": "-1"}},
 		{name: "invalid rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "soon"}},

@@ -130,13 +130,15 @@ paths:
       tags:
         - Auth
       operationId: login
-      summary: Exchange credentials for an access token
+      summary: Exchange credentials for a token pair
       description: |
-        Returns an HS256 JWT signed with `JWT_SECRET`. The token subject is the
-        account id and its lifetime is `JWT_TTL`. Unknown emails and wrong
-        passwords return the same 401 response, and every credential failure
-        performs the same bcrypt work. Attempts are rate limited per email and
-        per client address. The response must not be cached.
+        Returns an HS256 JWT signed with `JWT_SECRET` and a refresh token that
+        renews it. The access token subject is the account id, its lifetime is
+        `JWT_TTL` and the refresh token lifetime is `REFRESH_TTL`. Unknown
+        emails and wrong passwords return the same 401 response, and every
+        credential failure performs the same bcrypt work. Attempts are rate
+        limited per email and per client address. The response must not be
+        cached.
       requestBody:
         required: true
         content:
@@ -171,6 +173,9 @@ paths:
                     token_type: Bearer
                     expires_in: 3600
                     expires_at: "2026-02-01T11:00:00Z"
+                    refresh_token: 8f14e45fceea167a5a36dedd4bea2543
+                    refresh_expires_in: 2592000
+                    refresh_expires_at: "2026-03-03T10:00:00Z"
         "400":
           description: Invalid JSON:API document.
           content:
@@ -187,6 +192,78 @@ paths:
           description: |
             Too many login attempts for this email or client address. The
             limiter is in-memory and per API instance.
+          headers:
+            Retry-After:
+              description: Seconds until the window resets.
+              schema:
+                type: integer
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: Unexpected server failure.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+  /api/auth/refresh:
+    post:
+      tags:
+        - Auth
+      operationId: refreshToken
+      summary: Rotate a refresh token
+      description: |
+        Consumes the refresh token and returns a new access token and a new
+        refresh token. Each refresh token can be used once; replaying a
+        consumed token revokes the whole session. The response must not be
+        cached.
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RefreshDocument"
+            example:
+              data:
+                type: sessions
+                attributes:
+                  refresh_token: 8f14e45fceea167a5a36dedd4bea2543
+      responses:
+        "200":
+          description: The session was refreshed.
+          headers:
+            Cache-Control:
+              description: Always `no-store`; token responses must not be cached.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TokenDocument"
+        "400":
+          description: Invalid JSON:API document.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "401":
+          description: |
+            Invalid, expired, revoked or replayed refresh token. The error code
+            is `invalid_refresh_token`.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "422":
+          description: The refresh_token attribute is missing.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "429":
+          description: Too many refresh attempts from this client address.
           headers:
             Retry-After:
               description: Seconds until the window resets.
@@ -252,9 +329,9 @@ paths:
       summary: Revoke the current access token
       description: |
         Adds the presented token's `jti` to the revocation list until the token
-        expires, so it cannot be used again. Logout affects only this token;
-        other sessions stay valid. Logging out twice returns 401 because the
-        token is already revoked.
+        expires, and revokes the session's refresh tokens, so the session cannot
+        be renewed. Logout affects only this session; other sessions stay valid.
+        Logging out twice returns 401 because the token is already revoked.
       security:
         - bearerAuth: []
       responses:
@@ -438,9 +515,32 @@ components:
                   type: string
                   format: password
                   writeOnly: true
+    RefreshDocument:
+      type: object
+      description: JSON:API document that rotates a refresh token.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: sessions
+            attributes:
+              type: object
+              required:
+                - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  writeOnly: true
     TokenDocument:
       type: object
-      description: JSON:API document wrapping an issued access token.
+      description: JSON:API document wrapping an access token and its session.
       required:
         - data
       properties:
@@ -453,7 +553,7 @@ components:
           additionalProperties: true
     Token:
       type: object
-      description: Access token returned by login.
+      description: Access token and refreshable session returned by login or refresh.
       required:
         - type
         - id
@@ -473,6 +573,9 @@ components:
             - token_type
             - expires_in
             - expires_at
+            - refresh_token
+            - refresh_expires_in
+            - refresh_expires_at
           properties:
             access_token:
               type: string
@@ -485,6 +588,18 @@ components:
               description: Remaining lifetime in seconds.
               example: 3600
             expires_at:
+              type: string
+              format: date-time
+            refresh_token:
+              type: string
+              description: |
+                Opaque token that can be exchanged once for a new token pair.
+                Only its hash is stored.
+            refresh_expires_in:
+              type: integer
+              description: Refresh-token lifetime in seconds.
+              example: 2592000
+            refresh_expires_at:
               type: string
               format: date-time
     Links:

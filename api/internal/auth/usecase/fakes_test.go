@@ -64,13 +64,43 @@ func (f *fakePasswordHasher) Verify(hash, password string) error {
 	return nil
 }
 
+type issuedToken struct {
+	user      domain.User
+	sessionID string
+}
+
 type fakeTokenIssuer struct {
 	token  Token
 	err    error
-	issued []domain.User
+	issued []issuedToken
 }
 
-func (f *fakeTokenIssuer) Issue(user domain.User) (Token, error) {
-	f.issued = append(f.issued, user)
+func (f *fakeTokenIssuer) Issue(user domain.User, sessionID string) (Token, error) {
+	f.issued = append(f.issued, issuedToken{user: user, sessionID: sessionID})
 	return f.token, f.err
+}
+
+type fakeSessionRepository struct {
+	session   Session
+	started   []string
+	rotated   []string
+	revoked   []string
+	startErr  error
+	rotateErr error
+	revokeErr error
+}
+
+func (f *fakeSessionRepository) Start(_ context.Context, userID string) (Session, error) {
+	f.started = append(f.started, userID)
+	return f.session, f.startErr
+}
+
+func (f *fakeSessionRepository) Rotate(_ context.Context, refreshToken string) (Session, error) {
+	f.rotated = append(f.rotated, refreshToken)
+	return f.session, f.rotateErr
+}
+
+func (f *fakeSessionRepository) Revoke(_ context.Context, sessionID string) error {
+	f.revoked = append(f.revoked, sessionID)
+	return f.revokeErr
 }

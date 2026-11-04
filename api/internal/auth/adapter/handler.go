@@ -15,15 +15,33 @@ import (
 type Handler struct {
 	register *usecase.Register
 	login    *usecase.Login
+	refresh  *usecase.Refresh
 	getUser  *usecase.GetUser
 	logout   *usecase.Logout
 	limiter  *web.Limiter
 }
 
-// NewHandler wires the HTTP handlers with their use cases. limiter caps login
-// attempts per email; nil disables that extra check.
-func NewHandler(register *usecase.Register, login *usecase.Login, getUser *usecase.GetUser, logout *usecase.Logout, limiter *web.Limiter) *Handler {
-	return &Handler{register: register, login: login, getUser: getUser, logout: logout, limiter: limiter}
+// Dependencies are the use cases and helpers behind the HTTP handlers.
+type Dependencies struct {
+	Register *usecase.Register
+	Login    *usecase.Login
+	Refresh  *usecase.Refresh
+	GetUser  *usecase.GetUser
+	Logout   *usecase.Logout
+	// Limiter caps login attempts per email; nil disables that extra check.
+	Limiter *web.Limiter
+}
+
+// NewHandler wires the HTTP handlers with their use cases.
+func NewHandler(deps Dependencies) *Handler {
+	return &Handler{
+		register: deps.Register,
+		login:    deps.Login,
+		refresh:  deps.Refresh,
+		getUser:  deps.GetUser,
+		logout:   deps.Logout,
+		limiter:  deps.Limiter,
+	}
 }
 
 // registerRequest is the JSON:API document that creates an account. The id is
@@ -36,11 +54,17 @@ type registerRequest struct {
 }
 
 // loginRequest is the JSON:API document that exchanges credentials for an
-// access token.
+// access token and a refreshable session.
 type loginRequest struct {
 	ID       string `jsonapi:"primary,sessions"`
 	Email    string `jsonapi:"attribute" json:"email"`
 	Password string `jsonapi:"attribute" json:"password"`
+}
+
+// refreshRequest is the JSON:API document that rotates a refresh token.
+type refreshRequest struct {
+	ID           string `jsonapi:"primary,sessions"`
+	RefreshToken string `jsonapi:"attribute" json:"refresh_token"`
 }
 
 // Register handles POST /api/auth/register.
@@ -83,7 +107,7 @@ func (h *Handler) Login(c *gin.Context) {
 		}
 	}
 
-	token, err := h.login.Execute(c.Request.Context(), document.Email, document.Password)
+	pair, err := h.login.Execute(c.Request.Context(), document.Email, document.Password)
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidCredentials) {
 			web.Error(c, http.StatusUnauthorized, "Invalid email or password.", "invalid_credentials")
@@ -92,7 +116,34 @@ func (h *Handler) Login(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTokenResource(token))
+	web.JSONAPI(c, http.StatusOK, toTokenResource(pair))
+}
+
+// Refresh handles POST /api/auth/refresh.
+func (h *Handler) Refresh(c *gin.Context) {
+	// RFC 6749 §5.1: a token response must not be stored by caches.
+	c.Header("Cache-Control", "no-store")
+
+	var document refreshRequest
+	if err := web.Decode(c, &document); err != nil {
+		web.DecodeError(c, err)
+		return
+	}
+	if document.RefreshToken == "" {
+		web.FieldError(c, "refresh_token", "is required", nil)
+		return
+	}
+
+	pair, err := h.refresh.Execute(c.Request.Context(), document.RefreshToken)
+	if err != nil {
+		if errors.Is(err, domain.ErrInvalidRefreshToken) {
+			web.Error(c, http.StatusUnauthorized, "Invalid or expired refresh token.", "invalid_refresh_token")
+			return
+		}
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, toTokenResource(pair))
 }
 
 // Me handles GET /api/auth/me for the authenticated subject.
@@ -120,7 +171,7 @@ func (h *Handler) Logout(c *gin.Context) {
 		return
 	}
 
-	if err := h.logout.Execute(c.Request.Context(), subject.TokenID, subject.ID, subject.ExpiresAt); err != nil {
+	if err := h.logout.Execute(c.Request.Context(), subject.TokenID, subject.SessionID, subject.ID, subject.ExpiresAt); err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}

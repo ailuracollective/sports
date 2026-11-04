@@ -31,9 +31,31 @@ type Token struct {
 	ExpiresIn time.Duration
 }
 
-// TokenIssuer issues access tokens for an authenticated account.
+// TokenIssuer issues access tokens for an authenticated account and session.
 type TokenIssuer interface {
-	Issue(user domain.User) (Token, error)
+	Issue(user domain.User, sessionID string) (Token, error)
+}
+
+// Session is a refreshable login session.
+type Session struct {
+	ID               string
+	UserID           string
+	RefreshToken     string
+	RefreshExpiresAt time.Time
+	RefreshExpiresIn time.Duration
+}
+
+// SessionRepository creates, rotates and revokes refreshable sessions.
+type SessionRepository interface {
+	Start(ctx context.Context, userID string) (Session, error)
+	Rotate(ctx context.Context, refreshToken string) (Session, error)
+	Revoke(ctx context.Context, sessionID string) error
+}
+
+// TokenPair is an access token plus the session that can renew it.
+type TokenPair struct {
+	Access  Token
+	Session Session
 }
 
 // RevocationRepository records revoked access tokens until they expire and

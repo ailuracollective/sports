@@ -27,6 +27,7 @@ var (
 type Subject struct {
 	ID        string
 	TokenID   string
+	SessionID string
 	ExpiresAt time.Time
 }
 

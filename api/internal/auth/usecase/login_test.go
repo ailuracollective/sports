@@ -14,7 +14,8 @@ import (
 // equalizer cannot be hashed.
 func newTestLogin(t *testing.T, users UserRepository, hasher PasswordHasher, tokens TokenIssuer) *Login {
 	t.Helper()
-	login, err := NewLogin(users, hasher, tokens)
+	sessions := &fakeSessionRepository{session: Session{ID: "session-1", UserID: "user-1"}}
+	login, err := NewLogin(users, hasher, tokens, sessions)
 	if err != nil {
 		t.Fatalf("NewLogin() error = %v", err)
 	}
@@ -24,7 +25,7 @@ func newTestLogin(t *testing.T, users UserRepository, hasher PasswordHasher, tok
 func TestNewLoginRejectsHasherFailure(t *testing.T) {
 	hasher := &fakePasswordHasher{hashErr: errors.New("bcrypt unavailable")}
 
-	if _, err := NewLogin(&fakeUserRepository{}, hasher, &fakeTokenIssuer{}); err == nil {
+	if _, err := NewLogin(&fakeUserRepository{}, hasher, &fakeTokenIssuer{}, &fakeSessionRepository{}); err == nil {
 		t.Fatal("NewLogin() error = nil, want an error so the dummy hash is never empty")
 	}
 }
@@ -36,17 +37,27 @@ func TestLoginIssuesToken(t *testing.T) {
 	hasher := &fakePasswordHasher{}
 	want := Token{ID: "token-1", Value: "signed", ExpiresIn: time.Hour}
 	tokens := &fakeTokenIssuer{token: want}
-	login := newTestLogin(t, users, hasher, tokens)
+	sessions := &fakeSessionRepository{session: Session{ID: "session-1", UserID: "user-1"}}
+	login, err := NewLogin(users, hasher, tokens, sessions)
+	if err != nil {
+		t.Fatalf("NewLogin() error = %v", err)
+	}
 
-	got, err := login.Execute(context.Background(), "  Ada@Example.COM ", "supersecret")
+	pair, err := login.Execute(context.Background(), "  Ada@Example.COM ", "supersecret")
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
-	if got != want {
-		t.Errorf("token = %+v, want %+v", got, want)
+	if pair.Access != want {
+		t.Errorf("access = %+v, want %+v", pair.Access, want)
 	}
-	if len(tokens.issued) != 1 || tokens.issued[0].ID != "user-1" {
-		t.Fatalf("issued = %+v, want the authenticated account", tokens.issued)
+	if pair.Session.ID != "session-1" {
+		t.Errorf("session = %+v, want session-1", pair.Session)
+	}
+	if len(tokens.issued) != 1 || tokens.issued[0].user.ID != "user-1" || tokens.issued[0].sessionID != "session-1" {
+		t.Fatalf("issued = %+v, want user-1 in session-1", tokens.issued)
+	}
+	if len(sessions.started) != 1 || sessions.started[0] != "user-1" {
+		t.Errorf("sessions started = %v, want [user-1]", sessions.started)
 	}
 }
 
@@ -135,5 +146,41 @@ func TestLoginPropagatesRepositoryFailure(t *testing.T) {
 	_, err := login.Execute(context.Background(), "ada@example.com", "supersecret")
 	if !errors.Is(err, failure) {
 		t.Fatalf("Execute() error = %v, want the repository failure", err)
+	}
+}
+
+func TestLoginFailsWhenSessionCannotStart(t *testing.T) {
+	failure := errors.New("database unavailable")
+	users := &fakeUserRepository{byEmail: domain.User{ID: "user-1", PasswordHash: "hash:supersecret"}}
+	sessions := &fakeSessionRepository{startErr: failure}
+	tokens := &fakeTokenIssuer{}
+	login, err := NewLogin(users, &fakePasswordHasher{}, tokens, sessions)
+	if err != nil {
+		t.Fatalf("NewLogin() error = %v", err)
+	}
+
+	if _, err := login.Execute(context.Background(), "ada@example.com", "supersecret"); !errors.Is(err, failure) {
+		t.Fatalf("Execute() error = %v, want the session failure", err)
+	}
+	if len(tokens.issued) != 0 {
+		t.Error("an access token was issued without a session")
+	}
+}
+
+func TestLoginRevokesTheSessionWhenTokenIssuingFails(t *testing.T) {
+	failure := errors.New("cannot sign")
+	users := &fakeUserRepository{byEmail: domain.User{ID: "user-1", PasswordHash: "hash:supersecret"}}
+	sessions := &fakeSessionRepository{session: Session{ID: "session-1", UserID: "user-1"}}
+	tokens := &fakeTokenIssuer{err: failure}
+	login, err := NewLogin(users, &fakePasswordHasher{}, tokens, sessions)
+	if err != nil {
+		t.Fatalf("NewLogin() error = %v", err)
+	}
+
+	if _, err := login.Execute(context.Background(), "ada@example.com", "supersecret"); !errors.Is(err, failure) {
+		t.Fatalf("Execute() error = %v, want the signing failure", err)
+	}
+	if len(sessions.revoked) != 1 || sessions.revoked[0] != "session-1" {
+		t.Errorf("revoked sessions = %v, want [session-1]", sessions.revoked)
 	}
 }

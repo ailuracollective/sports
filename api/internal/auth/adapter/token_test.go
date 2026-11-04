@@ -46,7 +46,7 @@ func TestIssueAndAuthenticate(t *testing.T) {
 	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
 	service := newTestTokenService(now)
 
-	token, err := service.Issue(domain.User{ID: "user-1"})
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
 	if err != nil {
 		t.Fatalf("Issue() error = %v", err)
 	}
@@ -60,13 +60,16 @@ func TestIssueAndAuthenticate(t *testing.T) {
 		t.Errorf("ExpiresAt = %v, want %v", token.ExpiresAt, now.Add(time.Hour))
 	}
 
-	parsed, _, err := jwt.NewParser().ParseUnverified(token.Value, &jwt.RegisteredClaims{})
+	parsed, _, err := jwt.NewParser().ParseUnverified(token.Value, &accessClaims{})
 	if err != nil {
 		t.Fatalf("ParseUnverified() error = %v", err)
 	}
-	claims, ok := parsed.Claims.(*jwt.RegisteredClaims)
+	claims, ok := parsed.Claims.(*accessClaims)
 	if !ok {
-		t.Fatalf("claims = %T, want *jwt.RegisteredClaims", parsed.Claims)
+		t.Fatalf("claims = %T, want *accessClaims", parsed.Claims)
+	}
+	if claims.SessionID != "session-1" {
+		t.Errorf("sid = %q, want session-1", claims.SessionID)
 	}
 	if claims.Issuer != testIssuer {
 		t.Errorf("iss = %q, want %q", claims.Issuer, testIssuer)
@@ -94,6 +97,9 @@ func TestIssueAndAuthenticate(t *testing.T) {
 	if subject.TokenID != token.ID {
 		t.Errorf("subject.TokenID = %q, want %q", subject.TokenID, token.ID)
 	}
+	if subject.SessionID != "session-1" {
+		t.Errorf("subject.SessionID = %q, want session-1", subject.SessionID)
+	}
 	if !subject.ExpiresAt.Equal(now.Add(time.Hour)) {
 		t.Errorf("subject.ExpiresAt = %v, want %v", subject.ExpiresAt, now.Add(time.Hour))
 	}
@@ -102,7 +108,7 @@ func TestIssueAndAuthenticate(t *testing.T) {
 func TestAuthenticateExpiredToken(t *testing.T) {
 	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
 	service := newTestTokenService(now)
-	token, err := service.Issue(domain.User{ID: "user-1"})
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
 	if err != nil {
 		t.Fatalf("Issue() error = %v", err)
 	}
@@ -151,7 +157,7 @@ func TestAuthenticateRejectsForeignSignatureOrIssuer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			foreign := NewTokenService(tt.config)
 			foreign.now = service.now
-			token, err := foreign.Issue(domain.User{ID: "user-1"})
+			token, err := foreign.Issue(domain.User{ID: "user-1"}, "session-1")
 			if err != nil {
 				t.Fatalf("Issue() error = %v", err)
 			}
@@ -242,7 +248,7 @@ func TestAuthenticateRequiresExpirationAndSubject(t *testing.T) {
 func TestAuthenticateRejectsTamperedToken(t *testing.T) {
 	now := time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)
 	service := newTestTokenService(now)
-	token, err := service.Issue(domain.User{ID: "user-1"})
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
 	if err != nil {
 		t.Fatalf("Issue() error = %v", err)
 	}
@@ -273,7 +279,7 @@ func TestAuthenticateRejectsRevokedToken(t *testing.T) {
 	})
 	service.now = func() time.Time { return now }
 
-	token, err := service.Issue(domain.User{ID: "user-1"})
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
 	if err != nil {
 		t.Fatalf("Issue() error = %v", err)
 	}
@@ -299,7 +305,7 @@ func TestAuthenticateReportsRevocationStoreFailure(t *testing.T) {
 	})
 	service.now = func() time.Time { return now }
 
-	token, err := service.Issue(domain.User{ID: "user-1"})
+	token, err := service.Issue(domain.User{ID: "user-1"}, "session-1")
 	if err != nil {
 		t.Fatalf("Issue() error = %v", err)
 	}

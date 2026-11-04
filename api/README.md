@@ -47,6 +47,7 @@ of falling back to a default.
 | `JWT_SECRET`      | development-only value      | HS256 signing secret, 32+ bytes  |
 | `JWT_ISSUER`      | `sports-api`                | `iss` claim of issued tokens     |
 | `JWT_TTL`         | `1h`                        | Access-token lifetime            |
+| `REFRESH_TTL`     | `720h`                      | Refresh-token/session lifetime   |
 | `RATE_LIMIT_REQUESTS` | `10`                    | Auth attempts allowed per key and window |
 | `RATE_LIMIT_WINDOW` | `1m`                      | Fixed rate-limit window          |
 | `PORT`            | `8080`                      | Local server port                |
@@ -94,7 +95,8 @@ database before deploying.
 | ------ | ------------------- | ----------------------------------------- |
 | GET    | `/api/health`       | JSON:API document (see [Responses](#responses)) |
 | POST   | `/api/auth/register` | 201 created account (`users` resource)   |
-| POST   | `/api/auth/login`   | 200 access token (`tokens` resource)      |
+| POST   | `/api/auth/login`   | 200 access + refresh tokens (`tokens` resource) |
+| POST   | `/api/auth/refresh` | 200 rotated token pair                    |
 | GET    | `/api/auth/me`      | 200 authenticated account; Bearer token required |
 | POST   | `/api/auth/logout`  | 204; revokes the presented Bearer token   |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
@@ -105,9 +107,9 @@ Open `/api/docs` in a browser for the interactive reference.
 ## Authentication
 
 Accounts live in the `users` table and passwords are hashed with bcrypt (cost
-12). `POST /api/auth/login` returns a signed HS256 JSON Web Token; send it as
-`Authorization: Bearer <token>` on protected routes. The only protected route
-today is `GET /api/auth/me`.
+12). `POST /api/auth/login` returns a signed HS256 access token and an opaque
+refresh token. Send the access token as `Authorization: Bearer <token>` on
+protected routes: `GET /api/auth/me` and `POST /api/auth/logout`.
 
 ```bash
 # Create an account (email, name and password are attributes).
@@ -122,7 +124,19 @@ curl -s -X POST localhost:8080/api/auth/login \
 
 # Read the account behind the token.
 curl -s localhost:8080/api/auth/me -H "Authorization: Bearer $TOKEN"
+
+# Renew the pair. The refresh token rotates on every use.
+curl -s -X POST localhost:8080/api/auth/refresh \
+  -H 'Content-Type: application/vnd.api+json' \
+  -d "{\"data\":{\"type\":\"sessions\",\"attributes\":{\"refresh_token\":\"$REFRESH_TOKEN\"}}}"
 ```
+
+Refresh tokens are 256-bit opaque values; only their SHA-256 hash is stored in
+`refresh_tokens`. `POST /api/auth/refresh` consumes one and returns a new access
+token plus a new refresh token. Replaying an already consumed token revokes the
+whole session. Each rotation renews the refresh lifetime (`REFRESH_TTL`, 30 days
+by default), so a session stays alive while the client rotates before it
+expires. Treat the refresh token as a bearer secret and store it accordingly.
 
 Tokens are signed and verified with
 [golang-jwt/jwt v5](https://github.com/golang-jwt/jwt) (v5.3.1). The service
@@ -152,18 +166,20 @@ never returns before hashing, and the tests assert that invariant, so response
 time does not reveal whether an account exists. Token responses are sent with
 `Cache-Control: no-store`.
 
-`POST /api/auth/logout` (Bearer) records the token's `jti` in the
-`revoked_tokens` table until its `exp`. Every protected request checks that
-table, so the token is rejected with 401 `token_revoked` immediately. Logout
-revokes only the presented token: other sessions stay valid. Expired rows are
-pruned on each logout. Logging out twice returns 401 because the token is
-already revoked.
+`POST /api/auth/logout` (Bearer) records the access token's `jti` in the
+`revoked_tokens` table until its `exp` and revokes every refresh token of its
+session. The access token is then rejected with 401 `token_revoked` and the
+refresh token with 401 `invalid_refresh_token`. Logout affects only that
+session; other sessions stay valid. Expired rows are pruned on each logout.
+Logging out twice returns 401 because the access token is already revoked.
 
-Revocation lives in the database, so every API instance must share it. The
-default SQLite file is per instance: with several Cloud Run instances a logout
-only affects the instance that served it. Point `DATABASE_URL` at a shared
-server database before relying on logout in a scaled deployment. There is no
-refresh token yet; rotating `JWT_SECRET` invalidates every token at once.
+Revocation and refresh tokens live in the database, so every API instance must
+share it. The default SQLite file is per instance: with several Cloud Run
+instances a logout or rotation only affects the instance that served it. Point
+`DATABASE_URL` at a shared server database before relying on sessions in a
+scaled deployment. Rotating `JWT_SECRET` invalidates outstanding access tokens
+but not stored refresh tokens; revoke the sessions too if the secret was
+compromised.
 
 ## API reference
 

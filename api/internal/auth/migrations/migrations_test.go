@@ -5,7 +5,7 @@ import "testing"
 func TestMigrationsAreOrdered(t *testing.T) {
 	migrations := Migrations().Sorted()
 
-	want := []string{"20260101000000", "20260102000000"}
+	want := []string{"20260101000000", "20260102000000", "20260103000000"}
 	if len(migrations) != len(want) {
 		t.Fatalf("migrations = %d, want %d", len(migrations), len(want))
 	}

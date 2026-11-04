@@ -27,15 +27,19 @@ func (f *fakeRevocationRepository) IsRevoked(context.Context, string) (bool, err
 	return false, nil
 }
 
-func TestLogoutRevokesTheToken(t *testing.T) {
+func TestLogoutRevokesSessionAndToken(t *testing.T) {
 	repo := &fakeRevocationRepository{}
-	logout := NewLogout(repo)
+	sessions := &fakeSessionRepository{}
+	logout := NewLogout(repo, sessions)
 	expiresAt := time.Now().Add(time.Hour)
 
-	if err := logout.Execute(context.Background(), "jti-1", "user-1", expiresAt); err != nil {
+	if err := logout.Execute(context.Background(), "jti-1", "session-1", "user-1", expiresAt); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
 
+	if len(sessions.revoked) != 1 || sessions.revoked[0] != "session-1" {
+		t.Errorf("revoked sessions = %v, want [session-1]", sessions.revoked)
+	}
 	if len(repo.calls) != 1 {
 		t.Fatalf("Revoke calls = %d, want 1", len(repo.calls))
 	}
@@ -45,23 +49,58 @@ func TestLogoutRevokesTheToken(t *testing.T) {
 	}
 }
 
-func TestLogoutWithoutTokenIDIsANoop(t *testing.T) {
+func TestLogoutWithoutIdentifiersIsANoop(t *testing.T) {
 	repo := &fakeRevocationRepository{}
-	logout := NewLogout(repo)
+	sessions := &fakeSessionRepository{}
+	logout := NewLogout(repo, sessions)
 
-	if err := logout.Execute(context.Background(), "", "user-1", time.Now()); err != nil {
+	if err := logout.Execute(context.Background(), "", "", "user-1", time.Now()); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
+	if len(repo.calls) != 0 || len(sessions.revoked) != 0 {
+		t.Errorf("calls = %d sessions = %v, want none", len(repo.calls), sessions.revoked)
+	}
+}
+
+func TestLogoutWithoutSessionRevokesOnlyTheToken(t *testing.T) {
+	repo := &fakeRevocationRepository{}
+	sessions := &fakeSessionRepository{}
+	logout := NewLogout(repo, sessions)
+
+	if err := logout.Execute(context.Background(), "jti-1", "", "user-1", time.Now()); err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if len(sessions.revoked) != 0 {
+		t.Errorf("revoked sessions = %v, want none", sessions.revoked)
+	}
+	if len(repo.calls) != 1 {
+		t.Errorf("Revoke calls = %d, want 1", len(repo.calls))
+	}
+}
+
+func TestLogoutStopsWhenSessionRevocationFails(t *testing.T) {
+	failure := errors.New("database unavailable")
+	repo := &fakeRevocationRepository{}
+	sessions := &fakeSessionRepository{revokeErr: failure}
+	logout := NewLogout(repo, sessions)
+
+	if err := logout.Execute(context.Background(), "jti-1", "session-1", "user-1", time.Now()); !errors.Is(err, failure) {
+		t.Fatalf("Execute() error = %v, want the session failure", err)
+	}
 	if len(repo.calls) != 0 {
-		t.Errorf("Revoke calls = %d, want 0", len(repo.calls))
+		t.Error("the access token was revoked before the session failure")
 	}
 }
 
 func TestLogoutPropagatesRevocationFailure(t *testing.T) {
 	failure := errors.New("database unavailable")
-	logout := NewLogout(&fakeRevocationRepository{err: failure})
+	sessions := &fakeSessionRepository{}
+	logout := NewLogout(&fakeRevocationRepository{err: failure}, sessions)
 
-	if err := logout.Execute(context.Background(), "jti-1", "user-1", time.Now()); !errors.Is(err, failure) {
+	if err := logout.Execute(context.Background(), "jti-1", "session-1", "user-1", time.Now()); !errors.Is(err, failure) {
 		t.Fatalf("Execute() error = %v, want the revocation failure", err)
+	}
+	if len(sessions.revoked) != 1 {
+		t.Errorf("revoked sessions = %v, want [session-1]", sessions.revoked)
 	}
 }

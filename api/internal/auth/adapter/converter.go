@@ -40,13 +40,15 @@ func toUserResource(user domain.User) *userResource {
 	}
 }
 
-func toTokenResource(token usecase.Token) *tokenResource {
-	expiresIn := int(token.ExpiresIn / time.Second)
+func toTokenResource(pair usecase.TokenPair) *tokenResource {
 	return &tokenResource{
-		ID:          token.ID,
-		AccessToken: token.Value,
-		TokenType:   "Bearer",
-		ExpiresIn:   expiresIn,
-		ExpiresAt:   mapping.TimeRFC3339(token.ExpiresAt),
+		ID:               pair.Access.ID,
+		AccessToken:      pair.Access.Value,
+		TokenType:        "Bearer",
+		ExpiresIn:        int(pair.Access.ExpiresIn / time.Second),
+		ExpiresAt:        mapping.TimeRFC3339(pair.Access.ExpiresAt),
+		RefreshToken:     pair.Session.RefreshToken,
+		RefreshExpiresIn: int(pair.Session.RefreshExpiresIn / time.Second),
+		RefreshExpiresAt: mapping.TimeRFC3339(pair.Session.RefreshExpiresAt),
 	}
 }

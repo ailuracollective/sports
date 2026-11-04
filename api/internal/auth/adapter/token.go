@@ -34,6 +34,12 @@ type RevocationChecker interface {
 	IsRevoked(ctx context.Context, tokenID string) (bool, error)
 }
 
+// accessClaims adds the login session id to the registered JWT claims.
+type accessClaims struct {
+	SessionID string `json:"sid,omitempty"`
+	jwt.RegisteredClaims
+}
+
 // TokenService issues and verifies HS256 access tokens with golang-jwt/jwt v5.
 // It implements both usecase.TokenIssuer and web.Authenticator.
 type TokenService struct {
@@ -57,20 +63,24 @@ func NewTokenService(cfg TokenConfig) *TokenService {
 	}
 }
 
-// Issue returns a signed access token for user. The subject is the account id
-// and the JWT id is a fresh UUID.
-func (s *TokenService) Issue(user domain.User) (usecase.Token, error) {
+// Issue returns a signed access token for user and its login session. The
+// subject is the account id, the session id is the sid claim and the JWT id is
+// a fresh UUID.
+func (s *TokenService) Issue(user domain.User, sessionID string) (usecase.Token, error) {
 	now := s.now().UTC().Truncate(time.Second)
 	expiresAt := now.Add(s.ttl)
 	id := uuid.NewString()
 
-	claims := jwt.RegisteredClaims{
-		Issuer:    s.issuer,
-		Subject:   user.ID,
-		ExpiresAt: jwt.NewNumericDate(expiresAt),
-		IssuedAt:  jwt.NewNumericDate(now),
-		NotBefore: jwt.NewNumericDate(now),
-		ID:        id,
+	claims := accessClaims{
+		SessionID: sessionID,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    s.issuer,
+			Subject:   user.ID,
+			ExpiresAt: jwt.NewNumericDate(expiresAt),
+			IssuedAt:  jwt.NewNumericDate(now),
+			NotBefore: jwt.NewNumericDate(now),
+			ID:        id,
+		},
 	}
 
 	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
@@ -91,7 +101,7 @@ func (s *TokenService) Issue(user domain.User) (usecase.Token, error) {
 // revoked token ids are rejected; this prevents algorithm-confusion,
 // token-confusion and replay after logout.
 func (s *TokenService) Authenticate(ctx context.Context, raw string) (web.Subject, error) {
-	claims := &jwt.RegisteredClaims{}
+	claims := &accessClaims{}
 	token, err := jwt.ParseWithClaims(raw, claims, s.keyFunc,
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer(s.issuer),
@@ -130,7 +140,12 @@ func (s *TokenService) Authenticate(ctx context.Context, raw string) (web.Subjec
 	if claims.ExpiresAt != nil {
 		expiresAt = claims.ExpiresAt.Time
 	}
-	return web.Subject{ID: claims.Subject, TokenID: claims.ID, ExpiresAt: expiresAt}, nil
+	return web.Subject{
+		ID:        claims.Subject,
+		TokenID:   claims.ID,
+		SessionID: claims.SessionID,
+		ExpiresAt: expiresAt,
+	}, nil
 }
 
 // keyFunc returns the HMAC key after re-checking the algorithm, so a token can

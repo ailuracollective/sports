@@ -14,6 +14,10 @@ import (
 // ErrInvalidCredentials reports an email and password that do not match.
 var ErrInvalidCredentials = errors.New("invalid credentials")
 
+// ErrInvalidRefreshToken reports a missing, expired, revoked or replayed
+// refresh token.
+var ErrInvalidRefreshToken = errors.New("invalid refresh token")
+
 const (
 	// MinPasswordLength is the shortest password a new account may use.
 	MinPasswordLength = 8
