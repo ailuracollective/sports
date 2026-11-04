@@ -4,7 +4,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoad(t *testing.T) {
@@ -62,6 +64,67 @@ func TestLoadNegativeDBMaxOpenConns(t *testing.T) {
 
 	if _, err := Load(); err == nil {
 		t.Fatal("Load() error = nil, want an error for a negative pool size")
+	}
+}
+
+func TestLoadJWTSettings(t *testing.T) {
+	t.Setenv("JWT_SECRET", strings.Repeat("s", MinJWTSecretLength))
+	t.Setenv("JWT_ISSUER", "sports-test")
+	t.Setenv("JWT_TTL", "15m")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.JWTSecret, strings.Repeat("s", MinJWTSecretLength); got != want {
+		t.Errorf("JWTSecret = %q, want %q", got, want)
+	}
+	if got, want := cfg.JWTIssuer, "sports-test"; got != want {
+		t.Errorf("JWTIssuer = %q, want %q", got, want)
+	}
+	if got, want := cfg.JWTTTL, 15*time.Minute; got != want {
+		t.Errorf("JWTTTL = %s, want %s", got, want)
+	}
+}
+
+func TestLoadJWTDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if len(cfg.JWTSecret) < MinJWTSecretLength {
+		t.Errorf("JWTSecret length = %d, want at least %d", len(cfg.JWTSecret), MinJWTSecretLength)
+	}
+	if got, want := cfg.JWTIssuer, "sports-api"; got != want {
+		t.Errorf("JWTIssuer = %q, want %q", got, want)
+	}
+	if got, want := cfg.JWTTTL, time.Hour; got != want {
+		t.Errorf("JWTTTL = %s, want %s", got, want)
+	}
+}
+
+func TestLoadRejectsInvalidJWTSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{name: "short secret", env: map[string]string{"JWT_SECRET": "too-short"}},
+		{name: "empty issuer", env: map[string]string{"JWT_ISSUER": " "}},
+		{name: "invalid TTL", env: map[string]string{"JWT_TTL": "soon"}},
+		{name: "negative TTL", env: map[string]string{"JWT_TTL": "-1h"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for key, value := range tt.env {
+				t.Setenv(key, value)
+			}
+			if _, err := Load(); err == nil {
+				t.Fatal("Load() error = nil, want an error")
+			}
+		})
 	}
 }
 

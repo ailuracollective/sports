@@ -4,9 +4,14 @@ package config
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/caarlos0/env/v11"
 )
+
+// MinJWTSecretLength is the shortest accepted signing secret. HS256 keys
+// shorter than 256 bits weaken the signature.
+const MinJWTSecretLength = 32
 
 // Config is the process configuration. CORS values are already split and
 // trimmed lists, with defaults applied. The tags are read by caarlos0/env.
@@ -16,6 +21,11 @@ type Config struct {
 	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization"`
 	DatabaseURL    string   `env:"DATABASE_URL" envDefault:"file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"`
 	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`
+	// JWTSecret signs access tokens. The default is for local development only:
+	// set a random secret of at least 32 bytes in every deployed environment.
+	JWTSecret string        `env:"JWT_SECRET" envDefault:"dev-only-insecure-secret-change-me"`
+	JWTIssuer string        `env:"JWT_ISSUER" envDefault:"sports-api"`
+	JWTTTL    time.Duration `env:"JWT_TTL" envDefault:"1h"`
 }
 
 // Load reads .env (if present) and the environment, applying defaults. It
@@ -31,6 +41,15 @@ func Load() (Config, error) {
 	}
 	if cfg.DBMaxOpenConns < 0 {
 		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must not be negative, got %d", cfg.DBMaxOpenConns)
+	}
+	if len(cfg.JWTSecret) < MinJWTSecretLength {
+		return Config{}, fmt.Errorf("JWT_SECRET must be at least %d bytes, got %d", MinJWTSecretLength, len(cfg.JWTSecret))
+	}
+	if strings.TrimSpace(cfg.JWTIssuer) == "" {
+		return Config{}, fmt.Errorf("JWT_ISSUER must not be empty")
+	}
+	if cfg.JWTTTL <= 0 {
+		return Config{}, fmt.Errorf("JWT_TTL must be positive, got %s", cfg.JWTTTL)
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)
