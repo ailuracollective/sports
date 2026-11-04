@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -26,6 +27,20 @@ func TestUnknownRoute(t *testing.T) {
 	}
 }
 
+// TestRecovery checks that a panicking handler becomes a 500, as Gin's
+// Recovery middleware recommends for production.
+func TestRecovery(t *testing.T) {
+	r := New(config.Config{})
+	r.GET("/panic", func(*gin.Context) { panic("boom") })
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/panic", nil))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+}
+
 func TestCORSFromConfig(t *testing.T) {
 	cfg := config.Config{
 		AllowedOrigins: []string{"https://example.com"},
@@ -45,6 +60,7 @@ func TestCORSFromConfig(t *testing.T) {
 	want := map[string]string{
 		"Access-Control-Allow-Origin":      "https://example.com",
 		"Access-Control-Allow-Credentials": "true",
+		"Access-Control-Expose-Headers":    "Content-Length,Location",
 		"Vary":                             "Origin",
 	}
 	for header, value := range want {
@@ -110,5 +126,29 @@ func TestCORSAllowsAnyOriginByDefault(t *testing.T) {
 	}
 	if got := rec.Header().Get("Access-Control-Allow-Credentials"); got != "" {
 		t.Errorf("Access-Control-Allow-Credentials = %q, want empty with wildcard", got)
+	}
+}
+
+// TestCORSPreflightAllowsWrites checks the methods the JSON:API slice uses.
+func TestCORSPreflightAllowsWrites(t *testing.T) {
+	cfg := config.Config{
+		AllowedOrigins: []string{"https://example.com"},
+		AllowedMethods: []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders: []string{"Content-Type", "Authorization"},
+	}
+
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+		request := httptest.NewRequest(http.MethodOptions, "https://api.test/api/teams/1", nil)
+		request.Header.Set("Origin", "https://example.com")
+		request.Header.Set("Access-Control-Request-Method", method)
+		rec := httptest.NewRecorder()
+		newRouter(cfg).ServeHTTP(rec, request)
+
+		if rec.Code != http.StatusNoContent {
+			t.Fatalf("%s preflight = %d, want 204", method, rec.Code)
+		}
+		if allowed := rec.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(allowed, method) {
+			t.Errorf("Allow-Methods = %q, want %s", allowed, method)
+		}
 	}
 }

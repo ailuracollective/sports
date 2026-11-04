@@ -1,6 +1,8 @@
 package web
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 
 	"github.com/DataDog/jsonapi"
@@ -30,4 +32,45 @@ func JSONAPI(c *gin.Context, status int, v any, opts ...jsonapi.MarshalOption) {
 	}
 
 	c.Data(status, MediaType, body)
+}
+
+// JSONAPIWithIncluded writes v with the given included resources. When include
+// is true the document always has an "included" member, even when it is empty,
+// as the JSON:API specification requires for the include parameter.
+func JSONAPIWithIncluded(c *gin.Context, status int, v any, include bool, included []any, opts ...jsonapi.MarshalOption) {
+	if len(included) > 0 {
+		opts = append(opts, jsonapi.MarshalInclude(included...))
+	}
+
+	body, err := jsonapi.Marshal(v, opts...)
+	if err != nil {
+		c.Data(http.StatusInternalServerError, MediaType, internalError)
+		return
+	}
+
+	if include && len(included) == 0 {
+		body = withEmptyIncluded(body)
+	}
+	c.Data(status, MediaType, body)
+}
+
+// withEmptyIncluded adds an empty included member to a compound document whose
+// only top-level members are the ones the marshaler wrote.
+func withEmptyIncluded(body []byte) []byte {
+	body = bytes.TrimSpace(body)
+	if len(body) == 0 || body[len(body)-1] != '}' {
+		return body
+	}
+
+	var probe struct {
+		Included json.RawMessage `json:"included"`
+	}
+	if err := json.Unmarshal(body, &probe); err != nil || probe.Included != nil {
+		return body
+	}
+
+	out := make([]byte, 0, len(body)+13)
+	out = append(out, body[:len(body)-1]...)
+	out = append(out, `,"included":[]}`...)
+	return out
 }

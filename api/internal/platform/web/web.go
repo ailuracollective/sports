@@ -14,6 +14,7 @@ import (
 // New returns the Gin engine with the shared middleware installed.
 func New(cfg config.Config) *gin.Engine {
 	r := gin.New()
+	r.Use(gin.Recovery())
 	r.Use(cors.New(corsConfig(cfg)))
 	return r
 }
@@ -25,7 +26,7 @@ func corsConfig(cfg config.Config) cors.Config {
 	out := cors.Config{
 		AllowMethods:  cfg.AllowedMethods,
 		AllowHeaders:  cfg.AllowedHeaders,
-		ExposeHeaders: []string{"Content-Length"},
+		ExposeHeaders: []string{"Content-Length", "Location"},
 		MaxAge:        12 * time.Hour,
 	}
 
