@@ -11,16 +11,27 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 )
 
+// mustNew builds the shared router, failing the test on invalid configuration.
+func mustNew(t *testing.T, cfg config.Config) *gin.Engine {
+	t.Helper()
+	r, err := New(cfg)
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	return r
+}
+
 // newRouter mirrors the real app: a feature route behind the shared middleware.
-func newRouter(cfg config.Config) *gin.Engine {
-	r := New(cfg)
+func newRouter(t *testing.T, cfg config.Config) *gin.Engine {
+	t.Helper()
+	r := mustNew(t, cfg)
 	r.GET("/api/health", func(c *gin.Context) { c.Status(http.StatusOK) })
 	return r
 }
 
 func TestUnknownRoute(t *testing.T) {
 	rec := httptest.NewRecorder()
-	New(config.Config{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
+	mustNew(t, config.Config{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
 
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
@@ -30,7 +41,7 @@ func TestUnknownRoute(t *testing.T) {
 // TestRecovery checks that a panicking handler becomes a 500, as Gin's
 // Recovery middleware recommends for production.
 func TestRecovery(t *testing.T) {
-	r := New(config.Config{})
+	r := mustNew(t, config.Config{})
 	r.GET("/panic", func(*gin.Context) { panic("boom") })
 
 	rec := httptest.NewRecorder()
@@ -51,7 +62,7 @@ func TestCORSFromConfig(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://api.test/api/health", nil)
 	req.Header.Set("Origin", "https://example.com")
 	rec := httptest.NewRecorder()
-	newRouter(cfg).ServeHTTP(rec, req)
+	newRouter(t, cfg).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
@@ -81,7 +92,7 @@ func TestCORSPreflight(t *testing.T) {
 	req.Header.Set("Origin", "https://example.com")
 	req.Header.Set("Access-Control-Request-Method", "GET")
 	rec := httptest.NewRecorder()
-	newRouter(cfg).ServeHTTP(rec, req)
+	newRouter(t, cfg).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNoContent)
@@ -106,7 +117,7 @@ func TestCORSRejectsUnknownOrigin(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://api.test/api/health", nil)
 	req.Header.Set("Origin", "https://evil.example")
 	rec := httptest.NewRecorder()
-	newRouter(cfg).ServeHTTP(rec, req)
+	newRouter(t, cfg).ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusForbidden)
@@ -119,7 +130,7 @@ func TestCORSAllowsAnyOriginByDefault(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "https://api.test/api/health", nil)
 	req.Header.Set("Origin", "https://anything.example")
 	rec := httptest.NewRecorder()
-	newRouter(cfg).ServeHTTP(rec, req)
+	newRouter(t, cfg).ServeHTTP(rec, req)
 
 	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "*" {
 		t.Errorf("Access-Control-Allow-Origin = %q, want %q", got, "*")
@@ -142,7 +153,7 @@ func TestCORSPreflightAllowsWrites(t *testing.T) {
 		request.Header.Set("Origin", "https://example.com")
 		request.Header.Set("Access-Control-Request-Method", method)
 		rec := httptest.NewRecorder()
-		newRouter(cfg).ServeHTTP(rec, request)
+		newRouter(t, cfg).ServeHTTP(rec, request)
 
 		if rec.Code != http.StatusNoContent {
 			t.Fatalf("%s preflight = %d, want 204", method, rec.Code)
@@ -150,5 +161,51 @@ func TestCORSPreflightAllowsWrites(t *testing.T) {
 		if allowed := rec.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(allowed, method) {
 			t.Errorf("Allow-Methods = %q, want %s", allowed, method)
 		}
+	}
+}
+
+// TestTrustedProxies verifies that forwarding headers only set the client
+// address when the direct peer is a configured proxy.
+func TestTrustedProxies(t *testing.T) {
+	router := mustNew(t, config.Config{TrustedProxies: []string{"10.0.0.0/8"}})
+	router.GET("/ip", func(c *gin.Context) { c.String(http.StatusOK, c.ClientIP()) })
+
+	tests := []struct {
+		name      string
+		remote    string
+		forwarded string
+		want      string
+	}{
+		{
+			name: "trusted peer", remote: "10.1.2.3:1234",
+			forwarded: "203.0.113.9", want: "203.0.113.9",
+		},
+		{
+			name: "untrusted peer", remote: "192.0.2.1:1234",
+			forwarded: "203.0.113.9", want: "192.0.2.1",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/ip", nil)
+			req.RemoteAddr = tt.remote
+			req.Header.Set("X-Forwarded-For", tt.forwarded)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			if got := rec.Body.String(); got != tt.want {
+				t.Errorf("ClientIP = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestNewRejectsInvalidTrustedProxies(t *testing.T) {
+	if _, err := New(config.Config{TrustedProxies: []string{"not-a-proxy"}}); err == nil {
+		t.Fatal("New() error = nil, want an error for an invalid proxy")
 	}
 }

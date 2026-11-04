@@ -51,7 +51,10 @@ func router() (*gin.Engine, error) {
 		return nil, err
 	}
 
-	r := web.New(cfg)
+	r, err := web.New(cfg)
+	if err != nil {
+		return nil, err
+	}
 	docs.Register(r)
 	health.Register(r)
 	if err := auth.Register(r, cfg, db); err != nil {

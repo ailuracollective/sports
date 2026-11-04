@@ -116,9 +116,9 @@ func RateLimit(limiter *Limiter, key func(*gin.Context) string) gin.HandlerFunc 
 	}
 }
 
-// ClientIPKey keys a rate limit by the request's client address. Behind a proxy
-// this uses Gin's ClientIP, which trusts X-Forwarded-For by default; the
-// per-account login limit does not depend on the header.
+// ClientIPKey keys a rate limit by the client address. Gin only honors
+// forwarding headers from the configured TRUSTED_PROXIES, so the key is the
+// direct peer unless the deployment declares its proxies.
 func ClientIPKey(c *gin.Context) string {
 	return "ip:" + c.ClientIP()
 }

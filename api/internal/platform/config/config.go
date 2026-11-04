@@ -3,6 +3,7 @@ package config
 
 import (
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -19,6 +20,9 @@ type Config struct {
 	AllowedOrigins []string `env:"ALLOWED_ORIGIN" envDefault:"*"`
 	AllowedMethods []string `env:"ALLOWED_METHODS" envDefault:"GET, POST, PATCH, DELETE, OPTIONS"`
 	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization"`
+	// TrustedProxies lists the IPs and CIDRs whose forwarding headers may set
+	// the client address. Empty means the direct peer is used.
+	TrustedProxies []string `env:"TRUSTED_PROXIES"`
 	DatabaseURL    string   `env:"DATABASE_URL" envDefault:"file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"`
 	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`
 	// JWTSecret signs access tokens. The default is for local development only:
@@ -65,6 +69,16 @@ func Load() (Config, error) {
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)
 	cfg.AllowedMethods = trimList(cfg.AllowedMethods)
 	cfg.AllowedHeaders = trimList(cfg.AllowedHeaders)
+	cfg.TrustedProxies = trimList(cfg.TrustedProxies)
+
+	for _, proxy := range cfg.TrustedProxies {
+		if net.ParseIP(proxy) != nil {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(proxy); err != nil {
+			return Config{}, fmt.Errorf("TRUSTED_PROXIES entry %q is not an IP address or CIDR", proxy)
+		}
+	}
 	return cfg, nil
 }
 

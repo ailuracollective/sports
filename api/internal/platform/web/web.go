@@ -2,6 +2,7 @@
 package web
 
 import (
+	"fmt"
 	"slices"
 	"time"
 
@@ -11,12 +12,18 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 )
 
-// New returns the Gin engine with the shared middleware installed.
-func New(cfg config.Config) *gin.Engine {
+// New returns the Gin engine with the shared middleware installed. It fails
+// when a trusted proxy is not a valid IP address or CIDR.
+func New(cfg config.Config) (*gin.Engine, error) {
 	r := gin.New()
+	// An empty list disables forwarding headers: ClientIP is the direct peer.
+	// Only the configured proxies may set the client address.
+	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		return nil, fmt.Errorf("trusted proxies: %w", err)
+	}
 	r.Use(gin.Recovery())
 	r.Use(cors.New(corsConfig(cfg)))
-	return r
+	return r, nil
 }
 
 // corsConfig builds the CORS policy. A wildcard or empty origin list allows any

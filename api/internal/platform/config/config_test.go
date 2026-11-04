@@ -37,6 +37,23 @@ func TestLoad(t *testing.T) {
 	if got := cfg.DBMaxOpenConns; got != 1 {
 		t.Errorf("DBMaxOpenConns = %d, want 1", got)
 	}
+	if len(cfg.TrustedProxies) != 0 {
+		t.Errorf("TrustedProxies = %v, want empty by default", cfg.TrustedProxies)
+	}
+}
+
+func TestLoadTrustedProxies(t *testing.T) {
+	t.Setenv("TRUSTED_PROXIES", "10.0.0.0/8, 192.168.1.1, 2001:db8::/32")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	want := []string{"10.0.0.0/8", "192.168.1.1", "2001:db8::/32"}
+	if !slices.Equal(cfg.TrustedProxies, want) {
+		t.Errorf("TrustedProxies = %v, want %v", cfg.TrustedProxies, want)
+	}
 }
 
 func TestLoadDBMaxOpenConns(t *testing.T) {
@@ -149,6 +166,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{name: "negative rate limit", env: map[string]string{"RATE_LIMIT_REQUESTS": "-1"}},
 		{name: "invalid rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "soon"}},
 		{name: "zero rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "0s"}},
+		{name: "invalid trusted proxy", env: map[string]string{"TRUSTED_PROXIES": "not-a-proxy"}},
 	}
 
 	for _, tt := range tests {

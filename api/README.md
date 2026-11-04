@@ -41,6 +41,7 @@ of falling back to a default.
 | `ALLOWED_ORIGIN`  | `*`                         | CORS origins, comma-separated    |
 | `ALLOWED_METHODS` | `GET, POST, PATCH, DELETE, OPTIONS` | CORS methods, comma-separated |
 | `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
+| `TRUSTED_PROXIES` | empty                       | Proxy IPs/CIDRs allowed to set client IP headers |
 | `DATABASE_URL`    | `file:sports.db?...`        | SQLite DSN (Bun)                 |
 | `DB_MAX_OPEN_CONNS` | `1`                       | Max open DB connections (pool)   |
 | `JWT_SECRET`      | development-only value      | HS256 signing secret, 32+ bytes  |
@@ -54,6 +55,14 @@ of falling back to a default.
 With `*` the API responds `Access-Control-Allow-Origin: *` without credentials.
 With explicit origins it sends `Access-Control-Allow-Credentials: true` and
 caches the preflight for 12 hours.
+
+`TRUSTED_PROXIES` is empty by default, so Gin ignores `X-Forwarded-For` and
+`X-Real-IP`: the client address is the direct peer. Behind Cloud Run, a load
+balancer or another reverse proxy, set it to the proxy IPs/CIDRs so the rate
+limiter sees the real client. Only trust ranges you control; a forged forwarding
+header changes the address budget. With an empty list in a proxied deployment,
+every client shares the proxy address in the address budget (the per-email login
+budget is unaffected).
 
 `JWT_SECRET` has a development-only default so `make dev` and the tests run
 without configuration. Set a random value of at least 32 bytes in every deployed
@@ -129,12 +138,12 @@ response does not reveal which accounts exist.
 Login and registration use a fixed-window rate limiter
 (`RATE_LIMIT_REQUESTS` per `RATE_LIMIT_WINDOW`). Registration is limited by
 client address; login has a second budget per email, so a spoofed
-`X-Forwarded-For` cannot bypass the per-account limit. The address key follows
-Gin's `X-Forwarded-For` handling, so it is only as trustworthy as the proxy in
-front of the API; the email key does not depend on it. Over-limit requests get
-429 with `Retry-After` and code `rate_limited`. The limiter is in memory and per
-process: with several Cloud Run instances the effective budget is multiplied,
-so use a shared store or a front-end limiter for strict global limits.
+`X-Forwarded-For` cannot bypass the per-account limit. The address key uses the
+configured `TRUSTED_PROXIES`; the email key does not depend on forwarding
+headers. Over-limit requests get 429 with `Retry-After` and code
+`rate_limited`. The limiter is in memory and per process: with several Cloud Run
+instances the effective budget is multiplied, so use a shared store or a
+front-end limiter for strict global limits.
 
 Every failed login performs exactly one bcrypt comparison: a stored hash for a
 known email and a dummy hash (same hasher and cost) for an unknown one. The code
