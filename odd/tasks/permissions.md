@@ -37,17 +37,26 @@
 ## Tasks
 
 - **T1** — Migration and seeds: tables, catalog, backfill, `users.role` drop.
+  ✅ `b949eb7` (`20260107000000_add_permissions.go`).
 - **T2** — Domain: `Permission`, `Role`, name normalization and validation.
+  ✅ `b949eb7` (`domain/permission.go`).
 - **T3** — Repository: CRUD, pivot sync, effective permissions, `HasPermission`.
+  ✅ `b949eb7` (`adapter/access_repository.go`).
 - **T4** — Use cases: permissions, roles, user access, admin promotion.
-- **T5** — `web.RequirePermission` and the 401/403/500 mapping.
-- **T6** — Admin API for permissions and roles.
-- **T7** — Admin API for account roles and direct permissions.
+  ✅ `b949eb7` (`usecase/{permissions,roles,useraccess,promoteadmins}.go`).
+- **T5** — `web.RequirePermission` and the 401/403/500 mapping. ✅ `b949eb7`
+  (`platform/web/permission.go`).
+- **T6** — Admin API for permissions and roles. ✅ `b949eb7`
+  (`adapter/access_handler.go`).
+- **T7** — Admin API for account roles and direct permissions. ✅ `b949eb7`.
 - **T8** — Wire the routes and remove Casbin, `web.Authorize` and `users.role`.
-- **T9** — `ADMIN_EMAILS` assigns the admin role.
+  ✅ `b949eb7` (`auth/auth.go`).
+- **T9** — `ADMIN_EMAILS` assigns the admin role. ✅ `b949eb7`.
 - **T10** — Tests: migration, domain, repository, use cases, middleware, HTTP.
-- **T11** — OpenAPI, README, `.env.example`, `api/AGENTS.md`.
-- **T12** — ODD log, commits and RDD assessment.
+  ✅ `b949eb7` (`access_handler_test.go`, `permission_test.go`,
+  `permissions_migration_test.go` and the use case tests).
+- **T11** — OpenAPI, README, `.env.example`, `api/AGENTS.md`. ✅ `b949eb7`.
+- **T12** — ODD log, commits and RDD assessment. ✅ `b949eb7` and this document.
 
 ## Log
 
@@ -62,9 +71,14 @@
   and `go test ./...` pass. The migration seeds the 15-permission catalog,
   grants it to `admin`, backfills `user_roles` from `users.role` and drops the
   column; Casbin, `web.Authorize` and `users.role` are gone. Every admin route
-  declares `RequirePermission`. Pending: HTTP tests for the CRUD and assignment
-  endpoints (T10), README/`.env.example`/`api/AGENTS.md` (T11) and commits
-  (T12). Work paused because another agent's uncommitted logging refactor
-  (zerolog, request IDs, `LOG_LEVEL`/`LOG_FORMAT`) shares the tree; do not
-  commit until those changes are committed or separated. Snapshot of the work
-  in progress: `/tmp/permissions-wip/`.
+  declares `RequirePermission`. Work paused while another agent's uncommitted
+  logging refactor shared the tree; it was committed separately as `fe7a047`
+  and verified in a detached worktree (`go test ./...` green) before this
+  feature landed.
+- **L4** — Completion (2026-11-05): T10–T12 done. HTTP tests cover permission
+  and role CRUD, relationship sync, a live assignment that grants access
+  without a new login, 403 without a permission, 422 for unknown relationship
+  ids and 409 for the built-in roles. `go build ./...`, `go vet ./...` and
+  `go test ./...` pass. Permissions landed in `b949eb7`; the logging refactor
+  is `fe7a047`. RDD assess reported `high_risk` for both; `review start`
+  requires a negotiated contract and consent, so native review remains pending.
