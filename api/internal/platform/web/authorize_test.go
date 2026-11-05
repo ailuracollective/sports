@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 type staticRoles struct {
@@ -112,6 +114,20 @@ func TestAuthorizeReturns500WhenRoleLookupFails(t *testing.T) {
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+}
+
+func TestAuthorizeRejectsTokenForDeletedAccount(t *testing.T) {
+	r := newAuthorizeRouter(&staticRoles{err: apperr.ErrNotFound}, &staticAuthorizer{allowed: true}, &Subject{ID: "user-1"})
+
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/users", nil))
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+	if rec.Header().Get("WWW-Authenticate") == "" {
+		t.Error("WWW-Authenticate header is empty")
 	}
 }
 

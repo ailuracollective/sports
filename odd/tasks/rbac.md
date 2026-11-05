@@ -75,7 +75,8 @@
   promotions stay idempotent.
 - **L5** — Verification (2026-11-05): `make format`, `make lint` and
   `make test` pass in `api/`. Tests cover the policy table (including admin
-  inheritance and path non-prefix matching), the middleware 401/403/500 paths,
+  inheritance and path non-prefix matching), the middleware 401 (including a
+  token whose account was deleted), 403 and 500 paths,
   live role changes without re-login, the admin listing without password
   fields, migration ordering and `ADMIN_EMAILS` normalization. Runtime
   post-commit review: RDD assess reported `high_risk` for `338c977` and

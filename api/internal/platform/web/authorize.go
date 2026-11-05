@@ -2,10 +2,13 @@ package web
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 // RoleResolver returns the current role of an account. Resolving on every
@@ -26,9 +29,10 @@ const roleKey = "web.role"
 // and asks the authorizer whether the request path and HTTP method are allowed.
 // It must run after RequireAuth.
 //
-// A denied request gets a 403 JSON:API error with code "forbidden". A role
-// lookup or authorization failure is a 500, so an unavailable store never turns
-// into a silent allow or deny.
+// A denied request gets a 403 JSON:API error with code "forbidden". A token
+// whose account no longer exists is a 401, while a role lookup or authorization
+// failure is a 500, so an unavailable store never turns into a silent allow or
+// deny.
 func Authorize(roles RoleResolver, authorizer Authorizer) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		subject, ok := SubjectFrom(c)
@@ -38,6 +42,12 @@ func Authorize(roles RoleResolver, authorizer Authorizer) gin.HandlerFunc {
 		}
 
 		role, err := roles.Role(c.Request.Context(), subject.ID)
+		if errors.Is(err, apperr.ErrNotFound) {
+			// The account behind the token no longer exists: the credential is
+			// stale, not the server broken.
+			unauthorized(c, "unauthorized", "The access token is invalid.")
+			return
+		}
 		if err != nil {
 			log.Printf("api: resolve role for %s: %v", subject.ID, err)
 			Error(c, http.StatusInternalServerError, "Authorization is temporarily unavailable.", "internal_error")

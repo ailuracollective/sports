@@ -542,8 +542,9 @@ paths:
                 $ref: "#/components/schemas/UsersDocument"
         "401":
           description: |
-            Missing, malformed, expired, revoked or invalid access token. The
-            error code is `unauthorized`, `token_expired` or `token_revoked`.
+            Missing, malformed, expired, revoked or invalid access token, or a
+            token whose account no longer exists. The error code is
+            `unauthorized`, `token_expired` or `token_revoked`.
           headers:
             WWW-Authenticate:
               description: Bearer challenge.
