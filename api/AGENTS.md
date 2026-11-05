@@ -10,7 +10,8 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   - `domain/` — entities, errors and pure rules. No infrastructure imports.
   - `usecase/` — use cases. Imports `domain` only; declares the ports it consumes.
   - `adapter/` — HTTP handlers, repositories, clients. May import `usecase`.
-  - `internal/platform/` — shared `config` (env/.env) and `web` (Gin + CORS).
+  - `internal/platform/` — shared `config` (env/.env) and `web` (Gin
+    middleware, CORS and structured logging).
   - `function.go` — composition root; the only file that knows every slice.
 - A feature never imports another feature's internals.
 - Each Cloud Run function is registered in `init()` with
@@ -23,6 +24,13 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   declares `go 1.25.0`.
 - CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
   `ALLOWED_HEADERS`.
+- Logs are structured with zerolog. `web.NewLogger` configures the global
+  logger and level once from `LOG_LEVEL`/`LOG_FORMAT`; request code logs
+  through `github.com/rs/zerolog/log`, not the standard `log` package (startup
+  fatal errors are the exception). `web.RequestID` reuses or generates
+  `X-Request-ID` and `web.RequestLogger` writes one line per request, with 4xx
+  at warn and 5xx at error. Never log query strings or `Authorization`
+  headers, which can carry tokens.
 - Responses are JSON:API documents built with
   [DataDog/jsonapi](https://github.com/DataDog/jsonapi). Tag resources with
   `jsonapi:"primary,<type>"`, `jsonapi:"attribute"`, `jsonapi:"relationship"`
