@@ -28,9 +28,12 @@ type Config struct {
 	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`
 	// LogLevel is the minimum structured-log level (debug, info, warn, error).
 	// LogFormat selects json for log aggregators or console for local output.
-	// web.NewLogger validates both at startup.
+	// LogColor controls ANSI colors in console output: auto honors NO_COLOR,
+	// always colors even when it is set, and never disables colors. JSON is
+	// never colored. web.NewLogger validates all three at startup.
 	LogLevel  string `env:"LOG_LEVEL" envDefault:"info"`
 	LogFormat string `env:"LOG_FORMAT" envDefault:"json"`
+	LogColor  string `env:"LOG_COLOR" envDefault:"auto"`
 	// JWTSecret signs access tokens. The default is for local development only:
 	// set a random secret of at least 32 bytes in every deployed environment.
 	JWTSecret string        `env:"JWT_SECRET" envDefault:"dev-only-insecure-secret-change-me"`

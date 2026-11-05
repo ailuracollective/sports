@@ -240,6 +240,39 @@ func TestRecoveryLogsPanic(t *testing.T) {
 	}
 }
 
+// TestConsoleColors checks the ConsoleWriter color configuration: auto honors
+// NO_COLOR, never disables colors and always overrides NO_COLOR.
+func TestConsoleColors(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+
+	tests := []struct {
+		name      string
+		color     string
+		wantColor bool
+	}{
+		{name: "auto honors NO_COLOR", color: "auto", wantColor: false},
+		{name: "never", color: "never", wantColor: false},
+		{name: "always overrides NO_COLOR", color: "always", wantColor: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("NO_COLOR", "1")
+
+			var buf bytes.Buffer
+			logger, err := newLogger(config.Config{LogFormat: "console", LogColor: tt.color}, &buf)
+			if err != nil {
+				t.Fatalf("newLogger() error = %v", err)
+			}
+			logger.Info().Msg("hello")
+
+			if got := strings.Contains(buf.String(), "\x1b["); got != tt.wantColor {
+				t.Errorf("colorized = %v, want %v: %q", got, tt.wantColor, buf.String())
+			}
+		})
+	}
+}
+
 // TestNewLoggerValidation checks that bad configuration stops startup and that
 // empty values fall back to the documented defaults.
 func TestNewLoggerValidation(t *testing.T) {
@@ -256,6 +289,7 @@ func TestNewLoggerValidation(t *testing.T) {
 		{name: "console debug", cfg: config.Config{LogLevel: "debug", LogFormat: "console"}, level: zerolog.DebugLevel},
 		{name: "unknown level", cfg: config.Config{LogLevel: "verbose"}, wantErr: true},
 		{name: "unknown format", cfg: config.Config{LogFormat: "xml"}, wantErr: true},
+		{name: "unknown color", cfg: config.Config{LogColor: "sometimes"}, wantErr: true},
 	}
 
 	for _, tt := range tests {

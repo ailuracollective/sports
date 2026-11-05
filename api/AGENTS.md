@@ -29,8 +29,10 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   through `github.com/rs/zerolog/log`, not the standard `log` package (startup
   fatal errors are the exception). `web.RequestID` reuses or generates
   `X-Request-ID` and `web.RequestLogger` writes one line per request, with 4xx
-  at warn and 5xx at error. Never log query strings or `Authorization`
-  headers, which can carry tokens.
+  at warn and 5xx at error. Console output is colorized according to
+  `LOG_COLOR` (`auto` honors `NO_COLOR`, `always`, `never`); `make dev` forces
+  colors. Never log query strings or `Authorization` headers, which can carry
+  tokens.
 - Responses are JSON:API documents built with
   [DataDog/jsonapi](https://github.com/DataDog/jsonapi). Tag resources with
   `jsonapi:"primary,<type>"`, `jsonapi:"attribute"`, `jsonapi:"relationship"`

@@ -32,8 +32,20 @@ const maxRequestIDLength = 64
 // NewLogger builds the process logger from the environment and installs it as
 // the zerolog global, so every package logs to the same destination with the
 // same level. LOG_FORMAT=json (the default) is meant for log aggregators such
-// as Cloud Logging; console is readable output for local development.
+// as Cloud Logging; console is the human-readable, colorized output described
+// in zerolog's ConsoleWriter documentation.
 func NewLogger(cfg config.Config) (zerolog.Logger, error) {
+	logger, err := newLogger(cfg, os.Stdout)
+	if err != nil {
+		return zerolog.Logger{}, err
+	}
+	log.Logger = logger
+	return logger, nil
+}
+
+// newLogger builds the logger writing to out. NewLogger passes stdout; tests
+// capture a buffer instead.
+func newLogger(cfg config.Config, out io.Writer) (zerolog.Logger, error) {
 	level := cfg.LogLevel
 	if level == "" {
 		level = "info"
@@ -47,19 +59,35 @@ func NewLogger(cfg config.Config) (zerolog.Logger, error) {
 	if format == "" {
 		format = "json"
 	}
+	color := cfg.LogColor
+	if color == "" {
+		color = "auto"
+	}
+	switch color {
+	case "auto", "always", "never":
+	default:
+		return zerolog.Logger{}, fmt.Errorf("LOG_COLOR %q must be auto, always or never", color)
+	}
 
-	var out io.Writer = os.Stdout
+	var writer io.Writer = out
 	switch format {
 	case "json":
 	case "console":
-		out = zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339}
+		if color == "always" {
+			// zerolog disables colors whenever NO_COLOR is set, before NoColor
+			// is consulted; an explicit LOG_COLOR=always wins over it.
+			_ = os.Unsetenv("NO_COLOR")
+		}
+		writer = zerolog.ConsoleWriter{
+			Out:        out,
+			TimeFormat: time.RFC3339,
+			NoColor:    color == "never",
+		}
 	default:
 		return zerolog.Logger{}, fmt.Errorf("LOG_FORMAT %q must be json or console", format)
 	}
 
-	logger := zerolog.New(out).Level(parsed).With().Timestamp().Logger()
-	log.Logger = logger
-	return logger, nil
+	return zerolog.New(writer).Level(parsed).With().Timestamp().Logger(), nil
 }
 
 // RequestID assigns each request a correlation ID: it reuses a well-formed

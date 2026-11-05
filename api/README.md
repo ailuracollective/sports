@@ -61,6 +61,7 @@ of falling back to a default.
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
 | `LOG_LEVEL`       | `info`                      | Minimum structured log level     |
 | `LOG_FORMAT`      | `json`                      | `json` for aggregators, `console` locally |
+| `LOG_COLOR`       | `auto`                      | Console colors: `auto` honors `NO_COLOR`, `always`, `never` |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
@@ -95,8 +96,15 @@ an invalid port or sender when `SMTP_HOST` is set.
 
 Logs are structured with [zerolog](https://github.com/rs/zerolog). `LOG_FORMAT=json`
 (the default) targets log aggregators such as Cloud Logging; `console` is
-readable local output. `LOG_LEVEL` sets the minimum level (`debug`, `info`,
-`warn`, `error`); an invalid value stops startup.
+human-readable output through zerolog's colorized `ConsoleWriter`. `LOG_LEVEL`
+sets the minimum level (`debug`, `info`, `warn`, `error`). `LOG_COLOR` controls
+colors in console output: `auto` (default) honors `NO_COLOR`, `always` forces
+colors even when it is set, and `never` disables them. JSON is never colored.
+Invalid values stop startup.
+
+`make dev` runs with `LOG_FORMAT=console` and `LOG_COLOR=always`, so local
+requests are colored; override them on the command line, for example
+`make dev LOG_FORMAT=json`.
 
 Every request carries an `X-Request-ID`: a well-formed inbound header is reused
 and echoed, otherwise a random id is generated. The request logger writes one

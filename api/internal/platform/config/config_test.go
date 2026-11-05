@@ -46,11 +46,15 @@ func TestLoad(t *testing.T) {
 	if got := cfg.LogFormat; got != "json" {
 		t.Errorf("LogFormat = %q, want %q", got, "json")
 	}
+	if got := cfg.LogColor; got != "auto" {
+		t.Errorf("LogColor = %q, want %q", got, "auto")
+	}
 }
 
 func TestLoadLogSettings(t *testing.T) {
 	t.Setenv("LOG_LEVEL", "debug")
 	t.Setenv("LOG_FORMAT", "console")
+	t.Setenv("LOG_COLOR", "always")
 
 	cfg, err := Load()
 	if err != nil {
@@ -61,6 +65,9 @@ func TestLoadLogSettings(t *testing.T) {
 	}
 	if got := cfg.LogFormat; got != "console" {
 		t.Errorf("LogFormat = %q, want %q", got, "console")
+	}
+	if got := cfg.LogColor; got != "always" {
+		t.Errorf("LogColor = %q, want %q", got, "always")
 	}
 }
 
