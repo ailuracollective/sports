@@ -43,6 +43,10 @@ Setup, endpoints and configuration: see `README.md` in this folder.
 - Open the DB once per process and share the `*bun.DB` (it is the pool). Never
   open/close per request. Pool size comes from `DB_MAX_OPEN_CONNS` (default 1,
   SQLite single writer).
+- Applied migrations are immutable: Bun records them by file name and never
+  re-runs one. If a migration already ran, change the schema with a new,
+  idempotent migration instead of editing it (see `20260106000000`, which
+  repairs a column that an edited `20260104` never added).
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
 

@@ -81,3 +81,12 @@
   fields, migration ordering and `ADMIN_EMAILS` normalization. Runtime
   post-commit review: RDD assess reported `high_risk` for `338c977` and
   `38d4586`; the candidate is recorded for native review.
+- **L6** — Incident (2026-11-05): the running API returned 500 on register and
+  login. The dev database's `users` table lacked `token_version` because
+  `20260104000000` was recorded as applied at 07:34 UTC, before `5346838`
+  added the `ALTER` to that same file at 07:49 UTC; Bun never re-runs an
+  applied migration. RBAC only made the gap visible. `20260106000000` repairs
+  `token_version` (and `role`, defensively) idempotently, tests reproduce the
+  legacy table, and `api/AGENTS.md` now states that applied migrations are
+  immutable. Verified against the live dev DB: register 201, login 200,
+  `GET /api/auth/me` 200, `GET /api/admin/users` 403 for a regular user.
