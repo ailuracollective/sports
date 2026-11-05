@@ -40,6 +40,28 @@ func TestLoad(t *testing.T) {
 	if len(cfg.TrustedProxies) != 0 {
 		t.Errorf("TrustedProxies = %v, want empty by default", cfg.TrustedProxies)
 	}
+	if got := cfg.LogLevel; got != "info" {
+		t.Errorf("LogLevel = %q, want %q", got, "info")
+	}
+	if got := cfg.LogFormat; got != "json" {
+		t.Errorf("LogFormat = %q, want %q", got, "json")
+	}
+}
+
+func TestLoadLogSettings(t *testing.T) {
+	t.Setenv("LOG_LEVEL", "debug")
+	t.Setenv("LOG_FORMAT", "console")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got := cfg.LogLevel; got != "debug" {
+		t.Errorf("LogLevel = %q, want %q", got, "debug")
+	}
+	if got := cfg.LogFormat; got != "console" {
+		t.Errorf("LogFormat = %q, want %q", got, "console")
+	}
 }
 
 func TestLoadTrustedProxies(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
 
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 )
@@ -14,7 +15,7 @@ import (
 // mustNew builds the shared router, failing the test on invalid configuration.
 func mustNew(t *testing.T, cfg config.Config) *gin.Engine {
 	t.Helper()
-	r, err := New(cfg)
+	r, err := New(cfg, zerolog.Nop())
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -205,7 +206,7 @@ func TestTrustedProxies(t *testing.T) {
 }
 
 func TestNewRejectsInvalidTrustedProxies(t *testing.T) {
-	if _, err := New(config.Config{TrustedProxies: []string{"not-a-proxy"}}); err == nil {
+	if _, err := New(config.Config{TrustedProxies: []string{"not-a-proxy"}}, zerolog.Nop()); err == nil {
 		t.Fatal("New() error = nil, want an error for an invalid proxy")
 	}
 }

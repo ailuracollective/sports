@@ -4,10 +4,10 @@ package auth
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog/log"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
 
@@ -56,7 +56,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		return err
 	}
 	for _, email := range missing {
-		log.Printf("api: ADMIN_EMAILS entry %q has no account; it was not promoted", email)
+		log.Warn().Str("email", email).Msg("api: ADMIN_EMAILS entry has no account; it was not promoted")
 	}
 
 	mailer, err := adapter.NewMailer(adapter.MailerConfig{

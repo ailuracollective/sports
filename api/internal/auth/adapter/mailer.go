@@ -3,11 +3,11 @@ package adapter
 import (
 	"context"
 	"fmt"
-	"log"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/rs/zerolog/log"
 	"github.com/wneessen/go-mail"
 )
 
@@ -39,7 +39,9 @@ func NewMailer(cfg MailerConfig) (*Mailer, error) {
 	m := &Mailer{
 		from:   cfg.From,
 		webURL: strings.TrimRight(cfg.WebURL, "/"),
-		logf:   log.Printf,
+		logf: func(format string, args ...any) {
+			log.Warn().Msgf(format, args...)
+		},
 	}
 	if cfg.Host == "" {
 		return m, nil

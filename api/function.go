@@ -46,12 +46,19 @@ func router() (*gin.Engine, error) {
 		return nil, err
 	}
 
+	// The logger is process-wide: feature packages use the zerolog global it
+	// installs, and the HTTP layer logs every request through it.
+	logger, err := web.NewLogger(cfg)
+	if err != nil {
+		return nil, err
+	}
+
 	db, err := openDatabase(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	r, err := web.New(cfg)
+	r, err := web.New(cfg, logger)
 	if err != nil {
 		return nil, err
 	}

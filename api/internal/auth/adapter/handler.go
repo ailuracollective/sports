@@ -2,10 +2,10 @@ package adapter
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog/log"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
@@ -251,7 +251,7 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 			web.ServiceError(c, err, nil)
 			return
 		}
-		log.Printf("api: password reset request: %v", err)
+		log.Error().Err(err).Msg("api: password reset request")
 	}
 	c.Status(http.StatusNoContent)
 }

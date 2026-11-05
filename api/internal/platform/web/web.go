@@ -8,20 +8,29 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
 
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 )
 
 // New returns the Gin engine with the shared middleware installed. It fails
 // when a trusted proxy is not a valid IP address or CIDR.
-func New(cfg config.Config) (*gin.Engine, error) {
+//
+// The logger comes from NewLogger so the composition root builds it once; pass
+// zerolog.Nop() in tests that do not inspect output.
+func New(cfg config.Config, logger zerolog.Logger) (*gin.Engine, error) {
 	r := gin.New()
 	// An empty list disables forwarding headers: ClientIP is the direct peer.
 	// Only the configured proxies may set the client address.
 	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
 		return nil, fmt.Errorf("trusted proxies: %w", err)
 	}
-	r.Use(gin.Recovery())
+	// RequestID runs first so the logger and the panic handler can correlate
+	// every line with the same ID. Recovery stays inside the logger so a
+	// recovered panic still produces the request line, at error level.
+	r.Use(RequestID())
+	r.Use(RequestLogger(logger))
+	r.Use(Recovery(logger))
 	r.Use(cors.New(corsConfig(cfg)))
 	return r, nil
 }

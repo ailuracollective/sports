@@ -2,11 +2,11 @@ package web
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog/log"
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
@@ -55,7 +55,7 @@ func ServiceError(c *gin.Context, err error, relationships map[string]bool) {
 	case errors.Is(err, apperr.ErrConflict):
 		Error(c, http.StatusConflict, "Resource already exists.", "conflict")
 	default:
-		log.Printf("api: %v", err)
+		log.Error().Err(err).Msg("api: unhandled service error")
 		Error(c, http.StatusInternalServerError, "Internal server error.", "internal_error")
 	}
 }

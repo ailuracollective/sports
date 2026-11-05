@@ -26,6 +26,11 @@ type Config struct {
 	TrustedProxies []string `env:"TRUSTED_PROXIES"`
 	DatabaseURL    string   `env:"DATABASE_URL" envDefault:"file:sports.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"`
 	DBMaxOpenConns int      `env:"DB_MAX_OPEN_CONNS" envDefault:"1"`
+	// LogLevel is the minimum structured-log level (debug, info, warn, error).
+	// LogFormat selects json for log aggregators or console for local output.
+	// web.NewLogger validates both at startup.
+	LogLevel  string `env:"LOG_LEVEL" envDefault:"info"`
+	LogFormat string `env:"LOG_FORMAT" envDefault:"json"`
 	// JWTSecret signs access tokens. The default is for local development only:
 	// set a random secret of at least 32 bytes in every deployed environment.
 	JWTSecret string        `env:"JWT_SECRET" envDefault:"dev-only-insecure-secret-change-me"`

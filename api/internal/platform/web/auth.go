@@ -3,12 +3,12 @@ package web
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog/log"
 )
 
 var (
@@ -59,7 +59,7 @@ func RequireAuth(authenticator Authenticator) gin.HandlerFunc {
 			case errors.Is(err, ErrTokenRevoked):
 				unauthorized(c, "token_revoked", "The access token has been revoked.")
 			case errors.Is(err, ErrAuthenticationUnavailable):
-				log.Printf("api: authentication unavailable: %v", err)
+				log.Error().Err(err).Msg("api: authentication unavailable")
 				Error(c, http.StatusInternalServerError, "Authentication is temporarily unavailable.", "internal_error")
 				c.Abort()
 			default:
