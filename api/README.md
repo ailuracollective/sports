@@ -59,6 +59,8 @@ of falling back to a default.
 | `SMTP_PASSWORD`   | empty                       | SMTP password                    |
 | `SMTP_FROM`       | `no-reply@sports.local`     | Sender address                   |
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
+| `LOG_LEVEL`       | `info`                      | Minimum structured log level     |
+| `LOG_FORMAT`      | `json`                      | `json` for aggregators, `console` locally |
 | `PORT`            | `8080`                      | Local server port                |
 | `FUNCTION`        | `Health`                    | Function to serve locally        |
 
@@ -88,6 +90,20 @@ an invalid port or sender when `SMTP_HOST` is set.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
+
+## Logging
+
+Logs are structured with [zerolog](https://github.com/rs/zerolog). `LOG_FORMAT=json`
+(the default) targets log aggregators such as Cloud Logging; `console` is
+readable local output. `LOG_LEVEL` sets the minimum level (`debug`, `info`,
+`warn`, `error`); an invalid value stops startup.
+
+Every request carries an `X-Request-ID`: a well-formed inbound header is reused
+and echoed, otherwise a random id is generated. The request logger writes one
+line per request with method, path, status, latency, client IP, body size and
+the request id; 5xx logs at error and 4xx at warn. Panics are recovered and
+logged with the stack and request id. Query strings and authentication headers
+are not logged because they can carry tokens.
 
 ## Database
 
