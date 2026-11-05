@@ -1,12 +1,12 @@
 package adapter
 
 // userResource is the JSON:API representation of an account. The password hash
-// is deliberately absent.
+// is deliberately absent; roles and permissions are served by their own
+// relationship endpoints.
 type userResource struct {
 	ID        string `jsonapi:"primary,users"`
 	Email     string `jsonapi:"attribute" json:"email"`
 	Name      string `jsonapi:"attribute" json:"name"`
-	Role      string `jsonapi:"attribute" json:"role"`
 	CreatedAt string `jsonapi:"attribute" json:"created_at"`
 	UpdatedAt string `jsonapi:"attribute" json:"updated_at"`
 }

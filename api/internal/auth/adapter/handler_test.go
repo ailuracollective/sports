@@ -19,7 +19,6 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
-	"github.com/ailuracollective/sports/api/internal/platform/authz"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -53,6 +52,8 @@ type testServer struct {
 	*gin.Engine
 	notifier *fakeNotifier
 	users    *UserRepository
+	access   *UserAccessRepository
+	roles    *RoleRepository
 }
 
 // fakeNotifier records password reset emails instead of sending them.
@@ -118,11 +119,12 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 		t.Fatalf("NewLogin() error = %v", err)
 	}
 	limiter := web.NewLimiter(web.RateLimitConfig{Requests: requests, Window: time.Minute})
+	getUser := usecase.NewGetUser(users)
 	handler := NewHandler(Dependencies{
 		Register:  usecase.NewRegister(users, hasher),
 		Login:     login,
 		Refresh:   usecase.NewRefresh(sessions, tokens, users),
-		GetUser:   usecase.NewGetUser(users),
+		GetUser:   getUser,
 		Logout:    usecase.NewLogout(revocations, sessions),
 		Forgot:    usecase.NewRequestPasswordReset(users, resets, notifier, 30*time.Minute),
 		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
@@ -131,11 +133,18 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 		Limiter:   limiter,
 	})
 
-	enforcer, err := authz.New()
-	if err != nil {
-		t.Fatalf("authz.New() error = %v", err)
-	}
-	roles := NewRoleResolver(users)
+	access := NewUserAccessRepository(db)
+	permissionRepo := NewPermissionRepository(db)
+	roleRepo := NewRoleRepository(db)
+	permissions := usecase.NewPermissions(permissionRepo)
+	roles := usecase.NewRoles(roleRepo, permissionRepo)
+	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
+	accessHandler := NewAccessHandler(AccessDependencies{
+		Permissions: permissions,
+		Roles:       roles,
+		UserAccess:  userAccess,
+		GetUser:     getUser,
+	})
 
 	r := gin.New()
 	limit := web.RateLimit(limiter, web.ClientIPKey)
@@ -145,14 +154,34 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 	r.POST("/api/auth/password/forgot", limit, handler.ForgotPassword)
 	r.POST("/api/auth/password/reset", limit, handler.ResetPassword)
 
-	protected := r.Group("/api/auth", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
+	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
 	protected.POST("/password/change", handler.ChangePassword)
 
-	admin := r.Group("/api/admin", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
-	admin.GET("/users", handler.ListUsers)
-	return &testServer{Engine: r, notifier: notifier, users: users}
+	admin := r.Group("/api/admin", web.RequireAuth(tokens))
+	admin.GET("/users", web.RequirePermission(access, domain.PermissionUsersList), handler.ListUsers)
+	admin.GET("/users/:id", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.GetUser)
+	admin.GET("/users/:id/roles", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.UserRoles)
+	admin.PUT("/users/:id/roles", web.RequirePermission(access, domain.PermissionUsersRolesUpdate), accessHandler.SyncUserRoles)
+	admin.GET("/users/:id/permissions", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.UserPermissions)
+	admin.PUT("/users/:id/permissions", web.RequirePermission(access, domain.PermissionUsersPermissionsUpdate), accessHandler.SyncUserPermissions)
+
+	admin.GET("/permissions", web.RequirePermission(access, domain.PermissionPermissionsList), accessHandler.ListPermissions)
+	admin.GET("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsRead), accessHandler.GetPermission)
+	admin.POST("/permissions", web.RequirePermission(access, domain.PermissionPermissionsCreate), accessHandler.CreatePermission)
+	admin.PATCH("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsUpdate), accessHandler.UpdatePermission)
+	admin.DELETE("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsDelete), accessHandler.DeletePermission)
+
+	admin.GET("/roles", web.RequirePermission(access, domain.PermissionRolesList), accessHandler.ListRoles)
+	admin.GET("/roles/:id", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.GetRole)
+	admin.POST("/roles", web.RequirePermission(access, domain.PermissionRolesCreate), accessHandler.CreateRole)
+	admin.PATCH("/roles/:id", web.RequirePermission(access, domain.PermissionRolesUpdate), accessHandler.UpdateRole)
+	admin.DELETE("/roles/:id", web.RequirePermission(access, domain.PermissionRolesDelete), accessHandler.DeleteRole)
+	admin.GET("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.RolePermissions)
+	admin.PUT("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesPermissionsUpdate), accessHandler.SyncRolePermissions)
+
+	return &testServer{Engine: r, notifier: notifier, users: users, access: access, roles: roleRepo}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
@@ -235,9 +264,6 @@ func TestRegisterReturnsCreatedUser(t *testing.T) {
 	}
 	if got, want := document.Data.Attributes["name"], "Ada Lovelace"; got != want {
 		t.Errorf("name = %v, want %q", got, want)
-	}
-	if got, want := document.Data.Attributes["role"], "user"; got != want {
-		t.Errorf("role = %v, want %q", got, want)
 	}
 	if document.Data.Attributes["created_at"] == "" || document.Data.Attributes["updated_at"] == "" {
 		t.Error("timestamps are missing from the resource")
@@ -762,10 +788,18 @@ func TestAdminUsersEnforcesRole(t *testing.T) {
 		t.Fatalf("errors = %+v, want forbidden", document.Errors)
 	}
 
-	// Roles are read from the database on every request, so the token issued
-	// before the promotion keeps working.
-	if err := router.users.SetRoleByEmail(context.Background(), "ada@example.com", domain.RoleAdmin); err != nil {
-		t.Fatalf("SetRoleByEmail() error = %v", err)
+	// Roles and permissions are read from the database on every request, so the
+	// token issued before the promotion keeps working.
+	admin, err := router.roles.ByName(context.Background(), domain.RoleAdminName)
+	if err != nil {
+		t.Fatalf("RoleByName() error = %v", err)
+	}
+	user, err := router.users.ByEmail(context.Background(), "ada@example.com")
+	if err != nil {
+		t.Fatalf("ByEmail() error = %v", err)
+	}
+	if err := router.access.AddRole(context.Background(), user.ID, admin.ID); err != nil {
+		t.Fatalf("AddRole() error = %v", err)
 	}
 
 	rec = doRequest(t, router, http.MethodGet, "/api/admin/users", "", access)
@@ -785,12 +819,6 @@ func TestAdminUsersEnforcesRole(t *testing.T) {
 	}
 	if len(document.Data) != 2 {
 		t.Fatalf("accounts = %d, want 2", len(document.Data))
-	}
-	if got, want := document.Data[0].Attributes["role"], "admin"; got != want {
-		t.Errorf("first role = %v, want %q", got, want)
-	}
-	if got, want := document.Data[1].Attributes["role"], "user"; got != want {
-		t.Errorf("second role = %v, want %q", got, want)
 	}
 	for _, account := range document.Data {
 		for _, secret := range []string{"password", "password_hash"} {

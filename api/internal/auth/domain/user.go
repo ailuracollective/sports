@@ -38,25 +38,6 @@ const (
 	MaxEmailLength = 254
 )
 
-// Role is the authorization level of an account. Roles are read from the
-// database on every request, never from the access token.
-type Role string
-
-const (
-	// RoleUser is the role of a regular account: it may use the self-service
-	// authentication routes.
-	RoleUser Role = "user"
-	// RoleAdmin may use every admin route in addition to the user routes.
-	RoleAdmin Role = "admin"
-	// DefaultRole is the role every new account gets.
-	DefaultRole = RoleUser
-)
-
-// Valid reports whether r is a role the API knows.
-func (r Role) Valid() bool {
-	return r == RoleUser || r == RoleAdmin
-}
-
 // User is an account. PasswordHash is a bcrypt hash; the plain password is
 // never stored.
 type User struct {
@@ -64,9 +45,6 @@ type User struct {
 	Email        string
 	Name         string
 	PasswordHash string
-	// Role is the authorization level. New accounts start as DefaultRole; it
-	// changes outside the registration flow.
-	Role Role
 	// TokenVersion is bumped whenever the password changes. Access tokens carry
 	// the version they were issued with, so older ones stop authenticating.
 	TokenVersion int

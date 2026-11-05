@@ -52,7 +52,7 @@ of falling back to a default.
 | `RATE_LIMIT_WINDOW` | `1m`                      | Fixed rate-limit window          |
 | `PASSWORD_RESET_TTL` | `30m`                    | Lifetime of an emailed reset token |
 | `WEB_URL`         | `http://localhost:3000`     | Web app URL used in reset links  |
-| `ADMIN_EMAILS`    | empty                       | Existing accounts promoted to `admin` at startup |
+| `ADMIN_EMAILS`    | empty                       | Existing accounts assigned the `admin` role at startup |
 | `SMTP_HOST`       | empty                       | SMTP server; empty logs the reset link |
 | `SMTP_PORT`       | `587`                       | SMTP port                        |
 | `SMTP_USERNAME`   | empty                       | SMTP user; empty disables SMTP auth |
@@ -121,7 +121,24 @@ database before deploying.
 | POST   | `/api/auth/password/forgot` | 204; emails a reset link when the account exists |
 | POST   | `/api/auth/password/reset` | 204; sets a new password from the emailed token |
 | POST   | `/api/auth/password/change` | 204; changes the password; Bearer token required |
-| GET    | `/api/admin/users`  | 200 account collection; `admin` role required |
+| GET    | `/api/admin/users`  | 200 accounts; `users.list` permission |
+| GET    | `/api/admin/users/{id}` | 200 account; `users.read` |
+| GET    | `/api/admin/users/{id}/roles` | 200 roles; `users.read` |
+| PUT    | `/api/admin/users/{id}/roles` | 200 roles; `users.roles.update` |
+| GET    | `/api/admin/users/{id}/permissions` | 200 effective permissions; `users.read` |
+| PUT    | `/api/admin/users/{id}/permissions` | 200 effective permissions; `users.permissions.update` |
+| GET    | `/api/admin/permissions` | 200 catalog; `permissions.list` |
+| POST   | `/api/admin/permissions` | 201 permission; `permissions.create` |
+| GET    | `/api/admin/permissions/{id}` | 200 permission; `permissions.read` |
+| PATCH  | `/api/admin/permissions/{id}` | 200 permission; `permissions.update` |
+| DELETE | `/api/admin/permissions/{id}` | 204; `permissions.delete` |
+| GET    | `/api/admin/roles`  | 200 roles; `roles.list` |
+| POST   | `/api/admin/roles`  | 201 role; `roles.create` |
+| GET    | `/api/admin/roles/{id}` | 200 role; `roles.read` |
+| PATCH  | `/api/admin/roles/{id}` | 200 role; `roles.update` |
+| DELETE | `/api/admin/roles/{id}` | 204; `roles.delete` |
+| GET    | `/api/admin/roles/{id}/permissions` | 200 permissions; `roles.read` |
+| PUT    | `/api/admin/roles/{id}/permissions` | 200 permissions; `roles.permissions.update` |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
@@ -251,35 +268,69 @@ scaled deployment. Rotating `JWT_SECRET` invalidates outstanding access tokens
 but not stored refresh tokens; revoke the sessions too if the secret was
 compromised.
 
-## Authorization (RBAC)
+## Authorization (permissions)
 
-Accounts have a `role` column: `user` (the default) or `admin`. Registration
-always creates a `user`; roles change outside that flow. Authorization is
-enforced with [Casbin](https://casbin.org) v3, a Go library rather than a
-service.
+Authorization follows the [Spatie laravel-permission](https://spatie.be/docs/laravel-permission)
+model: permissions are named abilities, roles group them, and accounts receive
+roles and optionally direct permissions. The tables are `permissions`, `roles`,
+`role_permissions`, `user_roles` and `user_permissions`.
 
-The model and policy are embedded in the binary (`internal/platform/authz`), so
-nothing is read from disk at runtime. The policy is the source of truth for
-route permissions: `user` may call the self-service authentication routes,
-`admin` may use those plus every route under `/api/admin/*`, and `g, admin, user`
-expresses the hierarchy. Paths match with `keyMatch2` and methods with
-`regexMatch`.
+An account's effective permissions are its direct grants plus the permissions of
+every assigned role. They are resolved from the database on every request, so a
+change applies immediately without a new login or a token-version bump.
 
-`web.Authorize` runs after `web.RequireAuth`, resolves the account's role from
-the database on every request, and answers 403 with code `forbidden` when the
-policy denies the request. The role is not carried in the JWT, so a role change
-applies immediately without a new login or a token-version bump.
+Every admin route declares the permission it needs with
+`web.RequirePermission`; `/api/admin/*` is not a wildcard:
 
-`ADMIN_EMAILS` (comma-separated) promotes existing accounts to `admin` at
-startup. The accounts must already exist: granting admin on registration would
-let whoever registers a promoted address first take the role, so unknown
-addresses are logged and skipped. To create the first administrator, register
-the account and restart the API with that address in `ADMIN_EMAILS`.
+| Permission                    | Routes                                  |
+| ----------------------------- | --------------------------------------- |
+| `users.list`                  | `GET /api/admin/users`                  |
+| `users.read`                  | `GET /api/admin/users/{id}` and the account role/permission reads |
+| `users.roles.update`          | `PUT /api/admin/users/{id}/roles`       |
+| `users.permissions.update`    | `PUT /api/admin/users/{id}/permissions` |
+| `permissions.*`               | `GET/POST /api/admin/permissions` and `GET/PATCH/DELETE /api/admin/permissions/{id}` |
+| `roles.*`                     | `GET/POST /api/admin/roles` and `GET/PATCH/DELETE /api/admin/roles/{id}` |
+| `roles.permissions.update`    | `PUT /api/admin/roles/{id}/permissions` |
+
+The self-service authentication routes (`/api/auth/me`, logout and password
+change) require only a valid access token.
+
+The migration seeds the catalog above and grants all of it to the built-in
+`admin` role; `user` starts empty. `user` and `admin` cannot be renamed or
+deleted. New permissions created through the API are not granted to `admin`
+automatically: attach them to the role (or another role) explicitly.
+
+Relationship endpoints accept JSON:API to-many linkage and replace the whole
+set, so an empty array clears it:
 
 ```bash
-# List every account as an administrator.
-curl -s localhost:8080/api/admin/users -H "Authorization: Bearer $ADMIN_TOKEN"
+# Replace the permissions of a role.
+curl -s -X PUT localhost:8080/api/admin/roles/$ROLE_ID/permissions \
+  -H 'Content-Type: application/vnd.api+json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"data":[{"type":"permissions","id":"'$PERMISSION_ID'"}]}'
+
+# Replace the roles of an account; effective permissions change immediately.
+curl -s -X PUT localhost:8080/api/admin/users/$USER_ID/roles \
+  -H 'Content-Type: application/vnd.api+json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"data":[{"type":"roles","id":"'$ROLE_ID'"}]}'
 ```
+
+`GET /api/admin/users/{id}/permissions` returns the effective set, while the
+`PUT` replaces only the direct grants and leaves role-derived permissions
+untouched. Unknown relationship ids answer 422 `invalid_relationship`.
+
+`ADMIN_EMAILS` (comma-separated) assigns the built-in `admin` role to existing
+accounts at startup. The accounts must already exist: granting admin on
+registration would let whoever registers a promoted address first take it, so
+unknown addresses are logged and skipped. To create the first administrator,
+register the account and restart the API with that address in `ADMIN_EMAILS`.
+The `admin` role must exist, so a database where it was deleted refuses to
+start until it is restored.
+
+Deleting a permission that a route declares makes that route unreachable until
+the permission is recreated with the same name and granted again.
 
 ## API reference
 

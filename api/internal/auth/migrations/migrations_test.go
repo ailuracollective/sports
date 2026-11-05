@@ -12,6 +12,7 @@ func TestMigrationsAreOrdered(t *testing.T) {
 		"20260104000000",
 		"20260105000000",
 		"20260106000000",
+		"20260107000000",
 	}
 	if len(migrations) != len(want) {
 		t.Fatalf("migrations = %d, want %d", len(migrations), len(want))

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -11,6 +12,9 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/docs"
 )
+
+// ginPathParam rewrites Gin's :id parameters to the OpenAPI {id} templating.
+var ginPathParam = regexp.MustCompile(`:([A-Za-z_][A-Za-z0-9_]*)`)
 
 // newRouter builds the app for a test, failing when the configuration is invalid.
 func newRouter(t *testing.T) *gin.Engine {
@@ -101,7 +105,7 @@ func TestSpecCoversRoutes(t *testing.T) {
 		if !strings.HasPrefix(route.Path, "/api/") || tooling[route.Path] {
 			continue
 		}
-		if !strings.Contains(spec, "\n  "+route.Path+":\n") {
+		if !strings.Contains(spec, "\n  "+ginPathParam.ReplaceAllString(route.Path, "{$1}")+":\n") {
 			t.Errorf("%s %s is missing from internal/docs/openapi.yaml", route.Method, route.Path)
 		}
 	}

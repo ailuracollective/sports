@@ -527,10 +527,11 @@ paths:
       operationId: listUsers
       summary: List every account
       description: |
-        Requires a Bearer access token whose account has the `admin` role. Roles
-        are read from the database on every request, so a role change applies
-        without a new login. The response is ordered by creation time and never
-        exposes passwords or hashes.
+        Requires a Bearer access token whose account holds the `users.list`
+        permission, directly or through a role. Permissions are read from the
+        database on every request, so a change applies without a new login. The
+        response is ordered by creation time and never exposes passwords or
+        hashes.
       security:
         - bearerAuth: []
       responses:
@@ -555,17 +556,526 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorDocument"
         "403":
-          description: The account is authenticated but its role is not `admin`.
+          description: The account lacks the `users.list` permission.
           content:
             application/vnd.api+json:
               schema:
                 $ref: "#/components/schemas/ErrorDocument"
         "500":
-          description: The role lookup or the authorization decision failed.
+          description: The permission lookup failed.
           content:
             application/vnd.api+json:
               schema:
                 $ref: "#/components/schemas/ErrorDocument"
+  /api/admin/users/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getUser
+      summary: Return one account
+      description: Requires the `users.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The account.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/UserDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/users/{id}/roles:
+    get:
+      tags:
+        - Admin
+      operationId: getUserRoles
+      summary: List the roles of an account
+      description: Requires the `users.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The assigned roles.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RolesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Admin
+      operationId: syncUserRoles
+      summary: Replace the roles of an account
+      description: |
+        Requires the `users.roles.update` permission. The document lists every
+        role the account must keep; role-derived permissions change immediately
+        because they are resolved from the database per request.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RelationshipDocument"
+      responses:
+        "200":
+          description: The new roles of the account.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RolesDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnknownReference"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/users/{id}/permissions:
+    get:
+      tags:
+        - Admin
+      operationId: getUserPermissions
+      summary: List the effective permissions of an account
+      description: |
+        Requires the `users.read` permission. Returns the direct permissions plus
+        the permissions of every assigned role.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The effective permissions.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Admin
+      operationId: syncUserPermissions
+      summary: Replace the direct permissions of an account
+      description: |
+        Requires the `users.permissions.update` permission. Replaces the direct
+        grants only; permissions inherited from roles stay. The response is the
+        resulting effective set.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RelationshipDocument"
+      responses:
+        "200":
+          description: The new effective permissions.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionsDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnknownReference"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/permissions:
+    get:
+      tags:
+        - Admin
+      operationId: listPermissions
+      summary: List every permission
+      description: Requires the `permissions.list` permission.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every permission, ordered by name.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin
+      operationId: createPermission
+      summary: Create a permission
+      description: Requires the `permissions.create` permission.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/PermissionWriteDocument"
+      responses:
+        "201":
+          description: The created permission.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/permissions/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getPermission
+      summary: Return one permission
+      description: Requires the `permissions.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The permission.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin
+      operationId: updatePermission
+      summary: Rename or describe a permission
+      description: |
+        Requires the `permissions.update` permission. Omitted or empty attributes
+        keep their current value. Renaming a permission used by a route changes
+        what that route checks.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/PermissionWriteDocument"
+      responses:
+        "200":
+          description: The updated permission.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - Admin
+      operationId: deletePermission
+      summary: Delete a permission
+      description: |
+        Requires the `permissions.delete` permission. Every role grant and direct
+        grant of the permission is removed with it. A route that declares the
+        deleted permission name becomes unreachable until it is recreated.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "204":
+          description: The permission was deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/roles:
+    get:
+      tags:
+        - Admin
+      operationId: listRoles
+      summary: List every role
+      description: Requires the `roles.list` permission.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every role, ordered by name.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RolesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin
+      operationId: createRole
+      summary: Create a role
+      description: Requires the `roles.create` permission.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RoleWriteDocument"
+      responses:
+        "201":
+          description: The created role.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RoleDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/roles/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getRole
+      summary: Return one role
+      description: Requires the `roles.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The role.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RoleDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin
+      operationId: updateRole
+      summary: Rename or describe a role
+      description: |
+        Requires the `roles.update` permission. Omitted or empty attributes keep
+        their current value. The built-in `user` and `admin` roles cannot be
+        renamed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RoleWriteDocument"
+      responses:
+        "200":
+          description: The updated role.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RoleDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - Admin
+      operationId: deleteRole
+      summary: Delete a role
+      description: |
+        Requires the `roles.delete` permission. Every account assignment and
+        permission grant of the role is removed with it. The built-in `user` and
+        `admin` roles cannot be deleted.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "204":
+          description: The role was deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/roles/{id}/permissions:
+    get:
+      tags:
+        - Admin
+      operationId: getRolePermissions
+      summary: List the permissions of a role
+      description: Requires the `roles.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The permissions granted by the role.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Admin
+      operationId: syncRolePermissions
+      summary: Replace the permissions of a role
+      description: Requires the `roles.permissions.update` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/RelationshipDocument"
+      responses:
+        "200":
+          description: The new permissions of the role.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/PermissionsDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnknownReference"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   securitySchemes:
     bearerAuth:
@@ -575,6 +1085,72 @@ components:
       description: |
         HS256 access token returned by `POST /api/auth/login`, sent as
         `Authorization: Bearer <token>`.
+  parameters:
+    PathID:
+      name: id
+      in: path
+      required: true
+      description: Resource UUID.
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadDocument:
+      description: The request body is not a valid JSON:API document.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    Unauthorized:
+      description: |
+        Missing, malformed, expired, revoked or invalid access token, or a token
+        whose account no longer exists. The error code is `unauthorized`,
+        `token_expired` or `token_revoked`.
+      headers:
+        WWW-Authenticate:
+          description: Bearer challenge.
+          schema:
+            type: string
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    Forbidden:
+      description: The authenticated account lacks the required permission.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    Conflict:
+      description: The name is already taken, or the role is built in.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    Validation:
+      description: An attribute is missing or invalid.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    UnknownReference:
+      description: A relationship document references an id that does not exist.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    InternalError:
+      description: Unexpected server failure.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
   schemas:
     HealthDocument:
       type: object
@@ -644,7 +1220,6 @@ components:
           required:
             - email
             - name
-            - role
             - created_at
             - updated_at
           properties:
@@ -653,14 +1228,6 @@ components:
               format: email
             name:
               type: string
-            role:
-              type: string
-              enum:
-                - user
-                - admin
-              description: |
-                Authorization level, read from the database on every request.
-                New accounts always start as `user`.
             created_at:
               type: string
               format: date-time
@@ -955,3 +1522,213 @@ components:
           example: Internal Server Error
         detail:
           type: string
+    Permission:
+      type: object
+      description: Named ability that roles and accounts can hold.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: permissions
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - name
+            - description
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              example: users.list
+              description: |
+                Lowercase name starting with a letter; dots, underscores and
+                hyphens separate words. Route checks compare this exact value.
+            description:
+              type: string
+              maxLength: 255
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    PermissionDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Permission"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    PermissionsDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    PermissionWriteDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: permissions
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                  example: reports.read
+                description:
+                  type: string
+                  maxLength: 255
+    Role:
+      type: object
+      description: Group of permissions that accounts can receive.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: roles
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - name
+            - description
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              example: support
+            description:
+              type: string
+              maxLength: 255
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    RoleDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Role"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    RolesDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    RoleWriteDocument:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: roles
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                  example: support
+                description:
+                  type: string
+                  maxLength: 255
+    RelationshipDocument:
+      type: object
+      description: |
+        To-many relationship document. It replaces the current set, so an empty
+        array clears the assignment.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required:
+              - type
+              - id
+            properties:
+              type:
+                type: string
+                enum:
+                  - roles
+                  - permissions
+              id:
+                type: string
+                format: uuid

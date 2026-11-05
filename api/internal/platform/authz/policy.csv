@@ -1,9 +1,0 @@
-# Self-service routes every signed-in account may use.
-p, user, /api/auth/me, GET
-p, user, /api/auth/logout, POST
-p, user, /api/auth/password/change, POST
-
-# Admins inherit the user policies through the role link below and manage
-# every route under /api/admin.
-p, admin, /api/admin/*, (GET)|(POST)|(PATCH)|(DELETE)
-g, admin, user

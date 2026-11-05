@@ -19,6 +19,7 @@ func Migrations() *migrate.Migrations {
 	registerPasswordResets(m)
 	registerUserRoles(m)
 	registerRepairUsersColumns(m)
+	registerPermissions(m)
 	return m
 }
 

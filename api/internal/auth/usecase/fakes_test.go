@@ -6,18 +6,12 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
-	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 type passwordUpdate struct {
 	userID    string
 	hash      string
 	changedAt time.Time
-}
-
-type roleUpdate struct {
-	email string
-	role  domain.Role
 }
 
 type fakeUserRepository struct {
@@ -28,14 +22,8 @@ type fakeUserRepository struct {
 	createErr error
 	created   []domain.User
 
-	users    []domain.User
-	listErr  error
-	role     domain.Role
-	roleErr  error
-	notFound map[string]bool
-
-	roleUpdates []roleUpdate
-	setRoleErr  error
+	users   []domain.User
+	listErr error
 
 	passwordUpdates []passwordUpdate
 	updateErr       error
@@ -58,18 +46,6 @@ func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, err
 
 func (f *fakeUserRepository) List(_ context.Context) ([]domain.User, error) {
 	return f.users, f.listErr
-}
-
-func (f *fakeUserRepository) Role(_ context.Context, _ string) (domain.Role, error) {
-	return f.role, f.roleErr
-}
-
-func (f *fakeUserRepository) SetRoleByEmail(_ context.Context, email string, role domain.Role) error {
-	f.roleUpdates = append(f.roleUpdates, roleUpdate{email: email, role: role})
-	if f.notFound[email] {
-		return apperr.ErrNotFound
-	}
-	return f.setRoleErr
 }
 
 func (f *fakeUserRepository) UpdatePassword(_ context.Context, userID, hash string, changedAt time.Time) error {
@@ -203,4 +179,153 @@ type fakeNotifier struct {
 func (f *fakeNotifier) SendPasswordReset(_ context.Context, to, name, token string, expiresAt time.Time) error {
 	f.sent = append(f.sent, sentReset{to: to, name: name, token: token, expiresAt: expiresAt})
 	return f.err
+}
+
+type fakePermissionRepository struct {
+	permissions []domain.Permission
+	listErr     error
+
+	byID    domain.Permission
+	byIDErr error
+
+	created   []domain.Permission
+	updated   []domain.Permission
+	deleted   []string
+	createErr error
+	updateErr error
+	deleteErr error
+}
+
+func (f *fakePermissionRepository) Create(_ context.Context, permission domain.Permission) error {
+	f.created = append(f.created, permission)
+	return f.createErr
+}
+
+func (f *fakePermissionRepository) Update(_ context.Context, permission domain.Permission) error {
+	f.updated = append(f.updated, permission)
+	return f.updateErr
+}
+
+func (f *fakePermissionRepository) Delete(_ context.Context, id string) error {
+	f.deleted = append(f.deleted, id)
+	return f.deleteErr
+}
+
+func (f *fakePermissionRepository) ByID(_ context.Context, _ string) (domain.Permission, error) {
+	return f.byID, f.byIDErr
+}
+
+func (f *fakePermissionRepository) ByName(_ context.Context, _ string) (domain.Permission, error) {
+	return domain.Permission{}, nil
+}
+
+func (f *fakePermissionRepository) List(_ context.Context) ([]domain.Permission, error) {
+	return f.permissions, f.listErr
+}
+
+type fakeRoleRepository struct {
+	roles   []domain.Role
+	listErr error
+
+	byID    domain.Role
+	byIDErr error
+	byName  domain.Role
+	nameErr error
+
+	created   []domain.Role
+	updated   []domain.Role
+	deleted   []string
+	createErr error
+	updateErr error
+	deleteErr error
+
+	rolePermissions   []domain.Permission
+	permissionsErr    error
+	setPermissions    []string
+	setPermissionsErr error
+}
+
+func (f *fakeRoleRepository) Create(_ context.Context, role domain.Role) error {
+	f.created = append(f.created, role)
+	return f.createErr
+}
+
+func (f *fakeRoleRepository) Update(_ context.Context, role domain.Role) error {
+	f.updated = append(f.updated, role)
+	return f.updateErr
+}
+
+func (f *fakeRoleRepository) Delete(_ context.Context, id string) error {
+	f.deleted = append(f.deleted, id)
+	return f.deleteErr
+}
+
+func (f *fakeRoleRepository) ByID(_ context.Context, _ string) (domain.Role, error) {
+	return f.byID, f.byIDErr
+}
+
+func (f *fakeRoleRepository) ByName(_ context.Context, _ string) (domain.Role, error) {
+	return f.byName, f.nameErr
+}
+
+func (f *fakeRoleRepository) List(_ context.Context) ([]domain.Role, error) {
+	return f.roles, f.listErr
+}
+
+func (f *fakeRoleRepository) Permissions(_ context.Context, _ string) ([]domain.Permission, error) {
+	return f.rolePermissions, f.permissionsErr
+}
+
+func (f *fakeRoleRepository) SetPermissions(_ context.Context, _ string, ids []string) error {
+	f.setPermissions = ids
+	return f.setPermissionsErr
+}
+
+type fakeUserAccessRepository struct {
+	roles    []domain.Role
+	rolesErr error
+
+	setRoleIDs  []string
+	setRolesErr error
+
+	added      []string
+	addRoleErr error
+
+	effective    []domain.Permission
+	effectiveErr error
+
+	setDirectIDs []string
+	setDirectErr error
+
+	hasPermission    bool
+	hasPermissionErr error
+	checked          []string
+}
+
+func (f *fakeUserAccessRepository) Roles(_ context.Context, _ string) ([]domain.Role, error) {
+	return f.roles, f.rolesErr
+}
+
+func (f *fakeUserAccessRepository) SetRoles(_ context.Context, _ string, ids []string) error {
+	f.setRoleIDs = ids
+	return f.setRolesErr
+}
+
+func (f *fakeUserAccessRepository) AddRole(_ context.Context, userID, roleID string) error {
+	f.added = append(f.added, userID+":"+roleID)
+	return f.addRoleErr
+}
+
+func (f *fakeUserAccessRepository) EffectivePermissions(_ context.Context, _ string) ([]domain.Permission, error) {
+	return f.effective, f.effectiveErr
+}
+
+func (f *fakeUserAccessRepository) SetDirectPermissions(_ context.Context, _ string, ids []string) error {
+	f.setDirectIDs = ids
+	return f.setDirectErr
+}
+
+func (f *fakeUserAccessRepository) HasPermission(_ context.Context, _, permission string) (bool, error) {
+	f.checked = append(f.checked, permission)
+	return f.hasPermission, f.hasPermissionErr
 }

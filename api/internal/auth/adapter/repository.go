@@ -70,60 +70,6 @@ func (r *UserRepository) List(ctx context.Context) ([]domain.User, error) {
 	return users, nil
 }
 
-// Role returns the current role of an account.
-func (r *UserRepository) Role(ctx context.Context, userID string) (domain.Role, error) {
-	var role string
-	if err := r.db.NewSelect().
-		Model((*userModel)(nil)).
-		Column("usr.role").
-		Where("usr.id = ?", userID).
-		Scan(ctx, &role); err != nil {
-		if database.IsNotFound(err) {
-			return "", fmt.Errorf("find role: %w", apperr.ErrNotFound)
-		}
-		return "", fmt.Errorf("find role: %w", err)
-	}
-	return domain.Role(role), nil
-}
-
-// SetRoleByEmail changes the role of the account with the given normalized
-// email. A missing account becomes apperr.ErrNotFound.
-func (r *UserRepository) SetRoleByEmail(ctx context.Context, email string, role domain.Role) error {
-	result, err := r.db.NewUpdate().
-		Model((*userModel)(nil)).
-		Set("role = ?", string(role)).
-		Where("usr.email = ?", email).
-		Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("set role: %w", err)
-	}
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("set role: %w", err)
-	}
-	if affected == 0 {
-		return fmt.Errorf("set role: %w", apperr.ErrNotFound)
-	}
-	return nil
-}
-
-// RoleResolver adapts the account repository to the shared web layer, which
-// speaks plain strings so it does not depend on the auth domain.
-type RoleResolver struct {
-	users *UserRepository
-}
-
-// NewRoleResolver returns the adapter used by web.Authorize.
-func NewRoleResolver(users *UserRepository) *RoleResolver {
-	return &RoleResolver{users: users}
-}
-
-// Role returns the current role of an account as a string.
-func (r *RoleResolver) Role(ctx context.Context, userID string) (string, error) {
-	role, err := r.users.Role(ctx, userID)
-	return string(role), err
-}
-
 // UpdatePassword stores a new password hash and bumps the account's token
 // version, which invalidates access tokens issued with the previous version.
 func (r *UserRepository) UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error {

@@ -16,11 +16,6 @@ type UserRepository interface {
 	ByID(ctx context.Context, id string) (domain.User, error)
 	// List returns every account.
 	List(ctx context.Context) ([]domain.User, error)
-	// Role returns the account's current role.
-	Role(ctx context.Context, userID string) (domain.Role, error)
-	// SetRoleByEmail changes the role of the account with the given normalized
-	// email.
-	SetRoleByEmail(ctx context.Context, email string, role domain.Role) error
 	// UpdatePassword stores a new password hash and bumps the token version.
 	UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
 	// TokenVersion returns the version access tokens must carry to be valid.
@@ -89,4 +84,46 @@ type PasswordResetRepository interface {
 // PasswordResetNotifier delivers a password reset token to an account.
 type PasswordResetNotifier interface {
 	SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error
+}
+
+// PermissionRepository stores the permission catalog.
+type PermissionRepository interface {
+	Create(ctx context.Context, permission domain.Permission) error
+	Update(ctx context.Context, permission domain.Permission) error
+	Delete(ctx context.Context, id string) error
+	ByID(ctx context.Context, id string) (domain.Permission, error)
+	ByName(ctx context.Context, name string) (domain.Permission, error)
+	List(ctx context.Context) ([]domain.Permission, error)
+}
+
+// RoleRepository stores roles and the permissions each role grants.
+type RoleRepository interface {
+	Create(ctx context.Context, role domain.Role) error
+	Update(ctx context.Context, role domain.Role) error
+	Delete(ctx context.Context, id string) error
+	ByID(ctx context.Context, id string) (domain.Role, error)
+	ByName(ctx context.Context, name string) (domain.Role, error)
+	List(ctx context.Context) ([]domain.Role, error)
+	Permissions(ctx context.Context, roleID string) ([]domain.Permission, error)
+	// SetPermissions replaces every permission of the role.
+	SetPermissions(ctx context.Context, roleID string, permissionIDs []string) error
+}
+
+// UserAccessRepository assigns roles and direct permissions to accounts.
+type UserAccessRepository interface {
+	Roles(ctx context.Context, userID string) ([]domain.Role, error)
+	// SetRoles replaces every role of the account.
+	SetRoles(ctx context.Context, userID string, roleIDs []string) error
+	// AddRole grants one role and keeps the existing ones.
+	AddRole(ctx context.Context, userID, roleID string) error
+	// EffectivePermissions returns the direct permissions plus the permissions
+	// of every assigned role.
+	EffectivePermissions(ctx context.Context, userID string) ([]domain.Permission, error)
+	// SetDirectPermissions replaces the permissions granted directly to the
+	// account, leaving role-derived permissions untouched.
+	SetDirectPermissions(ctx context.Context, userID string, permissionIDs []string) error
+	// HasPermission reports whether the account holds the permission directly
+	// or through a role. It returns apperr.ErrNotFound when the account does not
+	// exist.
+	HasPermission(ctx context.Context, userID, permission string) (bool, error)
 }

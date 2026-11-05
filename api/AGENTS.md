@@ -47,6 +47,11 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   re-runs one. If a migration already ran, change the schema with a new,
   idempotent migration instead of editing it (see `20260106000000`, which
   repairs a column that an edited `20260104` never added).
+- Authorization uses named permissions: every admin route wraps
+  `web.RequirePermission(checker, "resource.action")`, roles group permissions,
+  and accounts may also hold direct grants. The built-in `user` and `admin`
+  roles cannot be renamed or deleted. Do not reintroduce Casbin or a
+  `users.role` column.
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
 

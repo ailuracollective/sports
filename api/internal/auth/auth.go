@@ -12,9 +12,9 @@ import (
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/ailuracollective/sports/api/internal/auth/adapter"
+	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
-	"github.com/ailuracollective/sports/api/internal/platform/authz"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -42,16 +42,17 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		TokenVersions: users,
 	})
 
-	enforcer, err := authz.New()
-	if err != nil {
-		return err
-	}
-	roles := adapter.NewRoleResolver(users)
+	permissionRepo := adapter.NewPermissionRepository(db)
+	roleRepo := adapter.NewRoleRepository(db)
+	access := adapter.NewUserAccessRepository(db)
+	permissions := usecase.NewPermissions(permissionRepo)
+	roles := usecase.NewRoles(roleRepo, permissionRepo)
+	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
 
 	// Promote configured administrators before serving. Addresses without an
 	// account are logged, not created: ADMIN_EMAILS never grants admin through
 	// registration.
-	missing, err := usecase.NewPromoteAdmins(users).Execute(context.Background(), cfg.AdminEmails)
+	missing, err := usecase.NewPromoteAdmins(users, roleRepo, access).Execute(context.Background(), cfg.AdminEmails)
 	if err != nil {
 		return err
 	}
@@ -84,17 +85,25 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		Window:   cfg.RateLimitWindow,
 	})
 
+	getUser := usecase.NewGetUser(users)
 	handler := adapter.NewHandler(adapter.Dependencies{
 		Register:  usecase.NewRegister(users, hasher),
 		Login:     login,
 		Refresh:   usecase.NewRefresh(sessions, tokens, users),
-		GetUser:   usecase.NewGetUser(users),
+		GetUser:   getUser,
 		Logout:    usecase.NewLogout(revocations, sessions),
 		Forgot:    usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
 		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
 		Change:    usecase.NewChangePassword(users, sessions, revocations, hasher),
 		ListUsers: usecase.NewListUsers(users),
 		Limiter:   limiter,
+	})
+
+	accessHandler := adapter.NewAccessHandler(adapter.AccessDependencies{
+		Permissions: permissions,
+		Roles:       roles,
+		UserAccess:  userAccess,
+		GetUser:     getUser,
 	})
 
 	// Registration, login, refresh and password recovery share a per-address
@@ -107,12 +116,33 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	r.POST("/api/auth/password/forgot", authLimit, handler.ForgotPassword)
 	r.POST("/api/auth/password/reset", authLimit, handler.ResetPassword)
 
-	protected := r.Group("/api/auth", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
+	protected := r.Group("/api/auth", web.RequireAuth(tokens))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
 	protected.POST("/password/change", handler.ChangePassword)
 
-	admin := r.Group("/api/admin", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
-	admin.GET("/users", handler.ListUsers)
+	// Every admin route declares the permission it needs; /api/admin is no
+	// longer a wildcard. Permissions are resolved from the database per request.
+	admin := r.Group("/api/admin", web.RequireAuth(tokens))
+	admin.GET("/users", web.RequirePermission(access, domain.PermissionUsersList), handler.ListUsers)
+	admin.GET("/users/:id", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.GetUser)
+	admin.GET("/users/:id/roles", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.UserRoles)
+	admin.PUT("/users/:id/roles", web.RequirePermission(access, domain.PermissionUsersRolesUpdate), accessHandler.SyncUserRoles)
+	admin.GET("/users/:id/permissions", web.RequirePermission(access, domain.PermissionUsersRead), accessHandler.UserPermissions)
+	admin.PUT("/users/:id/permissions", web.RequirePermission(access, domain.PermissionUsersPermissionsUpdate), accessHandler.SyncUserPermissions)
+
+	admin.GET("/permissions", web.RequirePermission(access, domain.PermissionPermissionsList), accessHandler.ListPermissions)
+	admin.GET("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsRead), accessHandler.GetPermission)
+	admin.POST("/permissions", web.RequirePermission(access, domain.PermissionPermissionsCreate), accessHandler.CreatePermission)
+	admin.PATCH("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsUpdate), accessHandler.UpdatePermission)
+	admin.DELETE("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsDelete), accessHandler.DeletePermission)
+
+	admin.GET("/roles", web.RequirePermission(access, domain.PermissionRolesList), accessHandler.ListRoles)
+	admin.GET("/roles/:id", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.GetRole)
+	admin.POST("/roles", web.RequirePermission(access, domain.PermissionRolesCreate), accessHandler.CreateRole)
+	admin.PATCH("/roles/:id", web.RequirePermission(access, domain.PermissionRolesUpdate), accessHandler.UpdateRole)
+	admin.DELETE("/roles/:id", web.RequirePermission(access, domain.PermissionRolesDelete), accessHandler.DeleteRole)
+	admin.GET("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.RolePermissions)
+	admin.PUT("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesPermissionsUpdate), accessHandler.SyncRolePermissions)
 	return nil
 }
