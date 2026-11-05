@@ -6,12 +6,18 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 type passwordUpdate struct {
 	userID    string
 	hash      string
 	changedAt time.Time
+}
+
+type roleUpdate struct {
+	email string
+	role  domain.Role
 }
 
 type fakeUserRepository struct {
@@ -21,6 +27,15 @@ type fakeUserRepository struct {
 	idErr     error
 	createErr error
 	created   []domain.User
+
+	users    []domain.User
+	listErr  error
+	role     domain.Role
+	roleErr  error
+	notFound map[string]bool
+
+	roleUpdates []roleUpdate
+	setRoleErr  error
 
 	passwordUpdates []passwordUpdate
 	updateErr       error
@@ -39,6 +54,22 @@ func (f *fakeUserRepository) ByEmail(_ context.Context, _ string) (domain.User, 
 
 func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, error) {
 	return f.byID, f.idErr
+}
+
+func (f *fakeUserRepository) List(_ context.Context) ([]domain.User, error) {
+	return f.users, f.listErr
+}
+
+func (f *fakeUserRepository) Role(_ context.Context, _ string) (domain.Role, error) {
+	return f.role, f.roleErr
+}
+
+func (f *fakeUserRepository) SetRoleByEmail(_ context.Context, email string, role domain.Role) error {
+	f.roleUpdates = append(f.roleUpdates, roleUpdate{email: email, role: role})
+	if f.notFound[email] {
+		return apperr.ErrNotFound
+	}
+	return f.setRoleErr
 }
 
 func (f *fakeUserRepository) UpdatePassword(_ context.Context, userID, hash string, changedAt time.Time) error {

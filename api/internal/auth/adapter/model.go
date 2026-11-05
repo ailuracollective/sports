@@ -15,6 +15,7 @@ type userModel struct {
 	Email        string    `bun:",notnull,type:text"`
 	Name         string    `bun:",notnull,type:text"`
 	PasswordHash string    `bun:",notnull,type:text"`
+	Role         string    `bun:",notnull,type:text"`
 	TokenVersion int       `bun:",notnull,default:0"`
 	CreatedAt    time.Time `bun:",notnull"`
 	UpdatedAt    time.Time `bun:",notnull"`

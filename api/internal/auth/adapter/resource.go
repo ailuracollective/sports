@@ -6,6 +6,7 @@ type userResource struct {
 	ID        string `jsonapi:"primary,users"`
 	Email     string `jsonapi:"attribute" json:"email"`
 	Name      string `jsonapi:"attribute" json:"name"`
+	Role      string `jsonapi:"attribute" json:"role"`
 	CreatedAt string `jsonapi:"attribute" json:"created_at"`
 	UpdatedAt string `jsonapi:"attribute" json:"updated_at"`
 }

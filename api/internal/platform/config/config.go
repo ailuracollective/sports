@@ -43,6 +43,11 @@ type Config struct {
 	// WebURL is the public URL of the web app. Password reset emails link to
 	// <WebURL>/reset-password with the token in the query string.
 	WebURL string `env:"WEB_URL" envDefault:"http://localhost:3000"`
+	// AdminEmails lists existing account addresses promoted to the admin role
+	// at startup. Addresses without an account are logged and skipped: granting
+	// admin on registration would let whoever registers an address first take
+	// the role.
+	AdminEmails []string `env:"ADMIN_EMAILS"`
 	// SMTP delivery for password reset emails. An empty SMTPHost keeps local
 	// development self-contained: the API logs the reset link instead of
 	// sending it.
@@ -107,6 +112,12 @@ func Load() (Config, error) {
 	cfg.AllowedHeaders = trimList(cfg.AllowedHeaders)
 	cfg.TrustedProxies = trimList(cfg.TrustedProxies)
 
+	admins, err := normalizeEmails(cfg.AdminEmails)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.AdminEmails = admins
+
 	for _, proxy := range cfg.TrustedProxies {
 		if net.ParseIP(proxy) != nil {
 			continue
@@ -128,4 +139,24 @@ func trimList(items []string) []string {
 		}
 	}
 	return out
+}
+
+// normalizeEmails lowercases, trims and deduplicates configured addresses. An
+// invalid entry fails startup so a typo does not silently promote nobody.
+func normalizeEmails(emails []string) ([]string, error) {
+	out := make([]string, 0, len(emails))
+	seen := make(map[string]bool, len(emails))
+	for _, email := range trimList(emails) {
+		email = strings.ToLower(email)
+		address, err := mail.ParseAddress(email)
+		if err != nil || address.Address != email {
+			return nil, fmt.Errorf("ADMIN_EMAILS entry %q is not a valid email address", email)
+		}
+		if seen[email] {
+			continue
+		}
+		seen[email] = true
+		out = append(out, email)
+	}
+	return out, nil
 }

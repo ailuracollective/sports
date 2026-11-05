@@ -19,6 +19,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/authz"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -51,6 +52,7 @@ const testRateLimitRequests = 1000
 type testServer struct {
 	*gin.Engine
 	notifier *fakeNotifier
+	users    *UserRepository
 }
 
 // fakeNotifier records password reset emails instead of sending them.
@@ -117,16 +119,23 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 	}
 	limiter := web.NewLimiter(web.RateLimitConfig{Requests: requests, Window: time.Minute})
 	handler := NewHandler(Dependencies{
-		Register: usecase.NewRegister(users, hasher),
-		Login:    login,
-		Refresh:  usecase.NewRefresh(sessions, tokens, users),
-		GetUser:  usecase.NewGetUser(users),
-		Logout:   usecase.NewLogout(revocations, sessions),
-		Forgot:   usecase.NewRequestPasswordReset(users, resets, notifier, 30*time.Minute),
-		Reset:    usecase.NewResetPassword(users, resets, sessions, hasher),
-		Change:   usecase.NewChangePassword(users, sessions, revocations, hasher),
-		Limiter:  limiter,
+		Register:  usecase.NewRegister(users, hasher),
+		Login:     login,
+		Refresh:   usecase.NewRefresh(sessions, tokens, users),
+		GetUser:   usecase.NewGetUser(users),
+		Logout:    usecase.NewLogout(revocations, sessions),
+		Forgot:    usecase.NewRequestPasswordReset(users, resets, notifier, 30*time.Minute),
+		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
+		Change:    usecase.NewChangePassword(users, sessions, revocations, hasher),
+		ListUsers: usecase.NewListUsers(users),
+		Limiter:   limiter,
 	})
+
+	enforcer, err := authz.New()
+	if err != nil {
+		t.Fatalf("authz.New() error = %v", err)
+	}
+	roles := NewRoleResolver(users)
 
 	r := gin.New()
 	limit := web.RateLimit(limiter, web.ClientIPKey)
@@ -136,11 +145,14 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 	r.POST("/api/auth/password/forgot", limit, handler.ForgotPassword)
 	r.POST("/api/auth/password/reset", limit, handler.ResetPassword)
 
-	protected := r.Group("/api/auth", web.RequireAuth(tokens))
+	protected := r.Group("/api/auth", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
 	protected.POST("/password/change", handler.ChangePassword)
-	return &testServer{Engine: r, notifier: notifier}
+
+	admin := r.Group("/api/admin", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
+	admin.GET("/users", handler.ListUsers)
+	return &testServer{Engine: r, notifier: notifier, users: users}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
@@ -223,6 +235,9 @@ func TestRegisterReturnsCreatedUser(t *testing.T) {
 	}
 	if got, want := document.Data.Attributes["name"], "Ada Lovelace"; got != want {
 		t.Errorf("name = %v, want %q", got, want)
+	}
+	if got, want := document.Data.Attributes["role"], "user"; got != want {
+		t.Errorf("role = %v, want %q", got, want)
 	}
 	if document.Data.Attributes["created_at"] == "" || document.Data.Attributes["updated_at"] == "" {
 		t.Error("timestamps are missing from the resource")
@@ -720,5 +735,75 @@ func TestLogoutRequiresToken(t *testing.T) {
 	document := decodeErrors(t, rec)
 	if len(document.Errors) != 1 || document.Errors[0].Code != "unauthorized" {
 		t.Fatalf("errors = %+v, want unauthorized", document.Errors)
+	}
+}
+
+// TestAdminUsersEnforcesRole covers the whole role flow: a fresh account is a
+// regular user, the admin route denies it, a live role change applies without a
+// new login, and the listing never exposes password hashes.
+func TestAdminUsersEnforcesRole(t *testing.T) {
+	router := newTestRouter(t)
+	for _, body := range []string{
+		registerDocument("ada@example.com", "Ada", "supersecret"),
+		registerDocument("grace@example.com", "Grace", "supersecret"),
+	} {
+		if rec := doRequest(t, router, http.MethodPost, "/api/auth/register", body, ""); rec.Code != http.StatusCreated {
+			t.Fatalf("register status = %d, want %d (body %s)", rec.Code, http.StatusCreated, rec.Body)
+		}
+	}
+
+	access := loginAccessToken(t, router, "ada@example.com", "supersecret")
+
+	rec := doRequest(t, router, http.MethodGet, "/api/admin/users", "", access)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("user status = %d, want %d (body %s)", rec.Code, http.StatusForbidden, rec.Body)
+	}
+	if document := decodeErrors(t, rec); len(document.Errors) != 1 || document.Errors[0].Code != "forbidden" {
+		t.Fatalf("errors = %+v, want forbidden", document.Errors)
+	}
+
+	// Roles are read from the database on every request, so the token issued
+	// before the promotion keeps working.
+	if err := router.users.SetRoleByEmail(context.Background(), "ada@example.com", domain.RoleAdmin); err != nil {
+		t.Fatalf("SetRoleByEmail() error = %v", err)
+	}
+
+	rec = doRequest(t, router, http.MethodGet, "/api/admin/users", "", access)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin status = %d, want %d (body %s)", rec.Code, http.StatusOK, rec.Body)
+	}
+
+	var document struct {
+		Data []struct {
+			Type       string         `json:"type"`
+			ID         string         `json:"id"`
+			Attributes map[string]any `json:"attributes"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &document); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(document.Data) != 2 {
+		t.Fatalf("accounts = %d, want 2", len(document.Data))
+	}
+	if got, want := document.Data[0].Attributes["role"], "admin"; got != want {
+		t.Errorf("first role = %v, want %q", got, want)
+	}
+	if got, want := document.Data[1].Attributes["role"], "user"; got != want {
+		t.Errorf("second role = %v, want %q", got, want)
+	}
+	for _, account := range document.Data {
+		for _, secret := range []string{"password", "password_hash"} {
+			if _, ok := account.Attributes[secret]; ok {
+				t.Errorf("listing exposes %q", secret)
+			}
+		}
+	}
+}
+
+func TestAdminUsersRequiresToken(t *testing.T) {
+	rec := doRequest(t, newTestRouter(t), http.MethodGet, "/api/admin/users", "", "")
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
 	}
 }

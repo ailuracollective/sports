@@ -15,27 +15,29 @@ import (
 
 // Handler serves the authentication HTTP endpoints.
 type Handler struct {
-	register *usecase.Register
-	login    *usecase.Login
-	refresh  *usecase.Refresh
-	getUser  *usecase.GetUser
-	logout   *usecase.Logout
-	forgot   *usecase.RequestPasswordReset
-	reset    *usecase.ResetPassword
-	change   *usecase.ChangePassword
-	limiter  *web.Limiter
+	register  *usecase.Register
+	login     *usecase.Login
+	refresh   *usecase.Refresh
+	getUser   *usecase.GetUser
+	logout    *usecase.Logout
+	forgot    *usecase.RequestPasswordReset
+	reset     *usecase.ResetPassword
+	change    *usecase.ChangePassword
+	listUsers *usecase.ListUsers
+	limiter   *web.Limiter
 }
 
 // Dependencies are the use cases and helpers behind the HTTP handlers.
 type Dependencies struct {
-	Register *usecase.Register
-	Login    *usecase.Login
-	Refresh  *usecase.Refresh
-	GetUser  *usecase.GetUser
-	Logout   *usecase.Logout
-	Forgot   *usecase.RequestPasswordReset
-	Reset    *usecase.ResetPassword
-	Change   *usecase.ChangePassword
+	Register  *usecase.Register
+	Login     *usecase.Login
+	Refresh   *usecase.Refresh
+	GetUser   *usecase.GetUser
+	Logout    *usecase.Logout
+	Forgot    *usecase.RequestPasswordReset
+	Reset     *usecase.ResetPassword
+	Change    *usecase.ChangePassword
+	ListUsers *usecase.ListUsers
 	// Limiter caps attempts per email; nil disables that extra check.
 	Limiter *web.Limiter
 }
@@ -43,15 +45,16 @@ type Dependencies struct {
 // NewHandler wires the HTTP handlers with their use cases.
 func NewHandler(deps Dependencies) *Handler {
 	return &Handler{
-		register: deps.Register,
-		login:    deps.Login,
-		refresh:  deps.Refresh,
-		getUser:  deps.GetUser,
-		logout:   deps.Logout,
-		forgot:   deps.Forgot,
-		reset:    deps.Reset,
-		change:   deps.Change,
-		limiter:  deps.Limiter,
+		register:  deps.Register,
+		login:     deps.Login,
+		refresh:   deps.Refresh,
+		getUser:   deps.GetUser,
+		logout:    deps.Logout,
+		forgot:    deps.Forgot,
+		reset:     deps.Reset,
+		change:    deps.Change,
+		listUsers: deps.ListUsers,
+		limiter:   deps.Limiter,
 	}
 }
 
@@ -191,6 +194,17 @@ func (h *Handler) Me(c *gin.Context) {
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toUserResource(user))
+}
+
+// ListUsers handles GET /api/admin/users. Only the admin policy reaches it, so
+// the handler itself does not repeat the role check.
+func (h *Handler) ListUsers(c *gin.Context) {
+	users, err := h.listUsers.Execute(c.Request.Context())
+	if err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, toUserResources(users))
 }
 
 // Logout handles POST /api/auth/logout. The token was already validated by

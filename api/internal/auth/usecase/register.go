@@ -47,6 +47,7 @@ func (r *Register) Execute(ctx context.Context, id, email, name, password string
 		Email:        email,
 		Name:         name,
 		PasswordHash: hash,
+		Role:         domain.DefaultRole,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}

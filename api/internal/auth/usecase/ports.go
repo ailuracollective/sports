@@ -14,6 +14,13 @@ type UserRepository interface {
 	Create(ctx context.Context, user domain.User) error
 	ByEmail(ctx context.Context, email string) (domain.User, error)
 	ByID(ctx context.Context, id string) (domain.User, error)
+	// List returns every account.
+	List(ctx context.Context) ([]domain.User, error)
+	// Role returns the account's current role.
+	Role(ctx context.Context, userID string) (domain.Role, error)
+	// SetRoleByEmail changes the role of the account with the given normalized
+	// email.
+	SetRoleByEmail(ctx context.Context, email string, role domain.Role) error
 	// UpdatePassword stores a new password hash and bumps the token version.
 	UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
 	// TokenVersion returns the version access tokens must carry to be valid.

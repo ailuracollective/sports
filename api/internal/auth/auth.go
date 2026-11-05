@@ -3,6 +3,8 @@
 package auth
 
 import (
+	"context"
+	"log"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -12,6 +14,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/adapter"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/authz"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -39,6 +42,23 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		TokenVersions: users,
 	})
 
+	enforcer, err := authz.New()
+	if err != nil {
+		return err
+	}
+	roles := adapter.NewRoleResolver(users)
+
+	// Promote configured administrators before serving. Addresses without an
+	// account are logged, not created: ADMIN_EMAILS never grants admin through
+	// registration.
+	missing, err := usecase.NewPromoteAdmins(users).Execute(context.Background(), cfg.AdminEmails)
+	if err != nil {
+		return err
+	}
+	for _, email := range missing {
+		log.Printf("api: ADMIN_EMAILS entry %q has no account; it was not promoted", email)
+	}
+
 	mailer, err := adapter.NewMailer(adapter.MailerConfig{
 		Host:     cfg.SMTPHost,
 		Port:     cfg.SMTPPort,
@@ -65,15 +85,16 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	})
 
 	handler := adapter.NewHandler(adapter.Dependencies{
-		Register: usecase.NewRegister(users, hasher),
-		Login:    login,
-		Refresh:  usecase.NewRefresh(sessions, tokens, users),
-		GetUser:  usecase.NewGetUser(users),
-		Logout:   usecase.NewLogout(revocations, sessions),
-		Forgot:   usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
-		Reset:    usecase.NewResetPassword(users, resets, sessions, hasher),
-		Change:   usecase.NewChangePassword(users, sessions, revocations, hasher),
-		Limiter:  limiter,
+		Register:  usecase.NewRegister(users, hasher),
+		Login:     login,
+		Refresh:   usecase.NewRefresh(sessions, tokens, users),
+		GetUser:   usecase.NewGetUser(users),
+		Logout:    usecase.NewLogout(revocations, sessions),
+		Forgot:    usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
+		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
+		Change:    usecase.NewChangePassword(users, sessions, revocations, hasher),
+		ListUsers: usecase.NewListUsers(users),
+		Limiter:   limiter,
 	})
 
 	// Registration, login, refresh and password recovery share a per-address
@@ -86,9 +107,12 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 	r.POST("/api/auth/password/forgot", authLimit, handler.ForgotPassword)
 	r.POST("/api/auth/password/reset", authLimit, handler.ResetPassword)
 
-	protected := r.Group("/api/auth", web.RequireAuth(tokens))
+	protected := r.Group("/api/auth", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
 	protected.GET("/me", handler.Me)
 	protected.POST("/logout", handler.Logout)
 	protected.POST("/password/change", handler.ChangePassword)
+
+	admin := r.Group("/api/admin", web.RequireAuth(tokens), web.Authorize(roles, enforcer))
+	admin.GET("/users", handler.ListUsers)
 	return nil
 }

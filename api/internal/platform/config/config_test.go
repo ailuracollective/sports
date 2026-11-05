@@ -276,6 +276,28 @@ func TestLoadRejectsInvalidPasswordResetSettings(t *testing.T) {
 	}
 }
 
+func TestLoadAdminEmails(t *testing.T) {
+	t.Setenv("ADMIN_EMAILS", " Admin@Example.com, ops@example.com ,admin@example.com,")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	want := []string{"admin@example.com", "ops@example.com"}
+	if !slices.Equal(cfg.AdminEmails, want) {
+		t.Errorf("AdminEmails = %v, want %v", cfg.AdminEmails, want)
+	}
+}
+
+func TestLoadRejectsInvalidAdminEmail(t *testing.T) {
+	t.Setenv("ADMIN_EMAILS", "not-an-email")
+
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for an invalid ADMIN_EMAILS entry")
+	}
+}
+
 func TestLoadEnv(t *testing.T) {
 	dir := t.TempDir()
 	content := "# comment\n\nENGTEST_A=\"x y\"\nENGTEST_B='q'\nexport ENGTEST_C=1\nENGTEST_D=\nENGTEST_E=keep\n"

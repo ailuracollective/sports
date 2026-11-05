@@ -16,6 +16,8 @@ tags:
     description: Liveness of the API process.
   - name: Auth
     description: Accounts, login and JWT access tokens.
+  - name: Admin
+    description: Account administration behind the admin role.
 paths:
   /api/health:
     get:
@@ -518,6 +520,51 @@ paths:
             application/vnd.api+json:
               schema:
                 $ref: "#/components/schemas/ErrorDocument"
+  /api/admin/users:
+    get:
+      tags:
+        - Admin
+      operationId: listUsers
+      summary: List every account
+      description: |
+        Requires a Bearer access token whose account has the `admin` role. Roles
+        are read from the database on every request, so a role change applies
+        without a new login. The response is ordered by creation time and never
+        exposes passwords or hashes.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every account, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/UsersDocument"
+        "401":
+          description: |
+            Missing, malformed, expired, revoked or invalid access token. The
+            error code is `unauthorized`, `token_expired` or `token_revoked`.
+          headers:
+            WWW-Authenticate:
+              description: Bearer challenge.
+              schema:
+                type: string
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "403":
+          description: The account is authenticated but its role is not `admin`.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "500":
+          description: The role lookup or the authorization decision failed.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
 components:
   securitySchemes:
     bearerAuth:
@@ -596,6 +643,7 @@ components:
           required:
             - email
             - name
+            - role
             - created_at
             - updated_at
           properties:
@@ -604,12 +652,35 @@ components:
               format: email
             name:
               type: string
+            role:
+              type: string
+              enum:
+                - user
+                - admin
+              description: |
+                Authorization level, read from the database on every request.
+                New accounts always start as `user`.
             created_at:
               type: string
               format: date-time
             updated_at:
               type: string
               format: date-time
+    UsersDocument:
+      type: object
+      description: JSON:API document wrapping the account collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
     RegisterDocument:
       type: object
       description: JSON:API document that creates an account.
