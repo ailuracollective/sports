@@ -8,12 +8,17 @@ api/                    Go API — see api/README.md
 web/                    TanStack Start app — see web/README.md
 Makefile                repo commands (delegates to api/ and web/)
 pnpm-workspace.yaml     pnpm workspace + Vite+ version catalog
-.github/workflows/      CI (api.yml: Go; web.yml: Vite+)
+.github/                issue/PR standard, policy gate and CI workflows
+.agents/                organisation conventions (copied by hand)
 .github/dependabot.yml  dependency update PRs (gomod, npm, GitHub Actions)
 .vite-hooks/            git hooks managed by Vite+
 commitlint.config.mjs   Conventional Commits rules
 AGENTS.md               agent guide; api/AGENTS.md and web/AGENTS.md per project
 ```
+
+Issues and pull requests follow the organisation standard copied into
+`.github/` from [ailuracollective/standards](https://github.com/ailuracollective/standards).
+`AGENTS.md` links the conventions and records this repository's departures.
 
 ## Requirements
 
@@ -62,9 +67,9 @@ Conventional Commits with commitlint, and `pre-commit` runs `make format` and
 `make lint`. If formatting changes files, re-add them with `git add` before
 retrying.
 
-CI runs the same per project: `.github/workflows/api.yml` (`gofmt`, `go vet`,
+CI runs the same per project: `.github/workflows/ci_api.yml` (`gofmt`, `go vet`,
 `go test`, and the cache integration suite with `-race` against a Valkey
-service container) and `.github/workflows/web.yml` (`vp check`, `vp test`,
+service container) and `.github/workflows/ci_web.yml` (`vp check`, `vp test`,
 `vp build`).
 
 ## Projects

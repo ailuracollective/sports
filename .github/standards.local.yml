@@ -1,0 +1,26 @@
+---
+# `.github/standards.local.yml` — the opt-in customization record for sports.
+#
+# It declares deviations; it configures nothing. No workflow reads it, so a value here
+# changes no behaviour. To change the gate, edit `.github/workflows/policy.yml`.
+#
+# `reason` is required on every override, drop and structural entry. Level 3 also needs
+# `issue:`. Reserved families: type/, status/, scope/, meta/, github_actions, release/.
+# `type/` is frozen at five members. Policy: docs/customization.md in
+# ailuracollective/standards.
+#
+# This repository keeps the Dependabot labels that already existed on the remote. They
+# are not part of the shared manifest, so they are declared here as level-1 extensions
+# instead of editing `labels.yml`.
+
+# --- Level 1 ---
+extensions:
+  - name: "dependencies"
+    color: "0366D6"
+    description: "Pull requests that update a dependency file."
+  - name: "go"
+    color: "16E2E2"
+    description: "Pull requests that update Go code."
+  - name: "javascript"
+    color: "168700"
+    description: "Pull requests that update JavaScript code."

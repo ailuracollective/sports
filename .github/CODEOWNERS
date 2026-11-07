@@ -1,0 +1,39 @@
+# Code owners — ailuracollective/sports
+#
+# The LAST matching pattern wins and replaces earlier owners, so put every owner on one
+# line. `*` matches at every depth. GitHub silently skips unparseable lines and owners
+# without write access. See the organisation conventions, § Review.
+
+*                       @SiddharthaGF
+
+# Owns itself, so a pull request cannot remove the review it needs.
+.github/CODEOWNERS      @SiddharthaGF
+
+# Headings here are required in every adopting repository's pull requests.
+.github/PULL_REQUEST_TEMPLATE/*   @SiddharthaGF
+
+# Mirrored by hand into each adopting repository's manifest and `policy.yml`.
+.github/labels.yml     @SiddharthaGF
+
+# A renamed field id breaks links; an unknown label is dropped silently.
+.github/ISSUE_TEMPLATE/*          @SiddharthaGF
+
+# Prose, read by no tool.
+.github/ISSUE_STANDARD.md         @SiddharthaGF
+
+# The gate, the contract check and the release placeholder.
+.github/workflows/*               @SiddharthaGF
+
+# Records the deviations from the shared standard.
+.github/standards.local.yml       @SiddharthaGF
+
+# Read by every agent and contributor.
+/AGENTS.md              @SiddharthaGF
+/api/AGENTS.md          @SiddharthaGF
+/web/AGENTS.md          @SiddharthaGF
+
+# Copied from the standard and run by CI.
+/scripts/validate_contract.py     @SiddharthaGF
+
+# The organisation conventions, copied by hand.
+/.agents/*              @SiddharthaGF
