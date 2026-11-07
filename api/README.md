@@ -7,17 +7,20 @@ Framework. Gin handles routing and CORS.
 
 - Go 1.25+
 - Air for live reload: `go install github.com/air-verse/air@latest`
+- A Valkey 8+ server for the cache. Docker with Compose is the easiest local
+  option; production points `CACHE_*` at a managed instance.
 
 ## Commands
 
 From `api/`:
 
 ```bash
-make dev       # build and run on :8080 with live reload (Air)
-make build     # go build -o bin/sports-api ./cmd/local
-make test      # go test ./...
-make lint      # go vet ./...
-make format    # gofmt -l -w .
+make dev        # build and run on :8080 with live reload (Air)
+make build      # go build -o bin/sports-api ./cmd/local
+make test       # go test ./... (integration tests skip without CACHE_TEST_ADDR)
+make test-cache # cache unit + integration tests against a real Valkey
+make lint       # go vet ./...
+make format     # gofmt -l -w .
 ```
 
 They also work from the repo root: `make dev-api`, `make -C api test`, etc.
@@ -59,6 +62,15 @@ of falling back to a default.
 | `SMTP_PASSWORD`   | empty                       | SMTP password                    |
 | `SMTP_FROM`       | `no-reply@sports.local`     | Sender address                   |
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
+| `CACHE_HOST`      | `localhost`                 | Valkey host                      |
+| `CACHE_PORT`      | `6379`                      | Valkey port                      |
+| `CACHE_PASSWORD`  | empty                       | Valkey password; empty sends no AUTH |
+| `CACHE_DB`        | `0`                         | Valkey database index            |
+| `CACHE_NAMESPACE` | `sports`                    | Root key namespace for this API  |
+| `CACHE_DEFAULT_TTL` | `5m`                      | TTL used when an operation passes `0` |
+| `CACHE_TIMEOUT`   | `500ms`                     | Per-operation timeout            |
+| `CACHE_DIAL_TIMEOUT` | `2s`                     | TCP dial timeout                 |
+| `CACHE_FAIL_OPEN` | `true`                      | Degrade an unavailable cache to misses/no-ops |
 | `LOG_LEVEL`       | `info`                      | Minimum structured log level     |
 | `LOG_FORMAT`      | `json`                      | `json` for aggregators, `console` locally |
 | `LOG_COLOR`       | `auto`                      | Console colors: `auto` honors `NO_COLOR`, `always`, `never` |
@@ -91,6 +103,13 @@ an invalid port or sender when `SMTP_HOST` is set.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
+
+`CACHE_*` configures the Valkey cache. Invalid values fail startup, including a
+host or namespace that is empty, a port outside `1-65535`, a negative database,
+a non-positive TTL/timeout and a namespace that is not lowercase
+`[a-z0-9._-]`. `CACHE_NAMESPACE` is the root of every key, so use a distinct
+value per application or environment sharing one Valkey server. See
+[Cache (Valkey)](#cache-valkey).
 
 ## Logging
 
@@ -131,6 +150,152 @@ opened lazily and reused, never per request). The pool size comes from
 SQLite needs a writable directory. On Cloud Run the filesystem is read-only
 except `/tmp`, so point `DATABASE_URL` there or switch the dialect to a server
 database before deploying.
+
+## Cache (Valkey)
+
+The API exposes a provider-neutral cache contract in
+`internal/platform/cache` and implements it with Valkey in
+`internal/platform/cache/valkey`. Business slices depend on `cache.Store`, so
+the client library never leaks into a feature:
+
+```
+internal/platform/cache/          Store contract, errors, TTL rules, typed helpers
+internal/platform/cache/valkey/   Valkey adapter (one pooled client per process)
+```
+
+The composition root (`function.go`) opens the store once and shares it.
+Opening does not dial the server: the pool connects lazily, retries once per
+operation and reconnects after network failures. `Store.Close` releases the
+pool; Cloud Run ends the process without a shutdown hook, so process lifetime is
+the practical lifecycle.
+
+### Keys, namespaces and TTLs
+
+Keys are `<CACHE_NAMESPACE>:<child>:<key>`. `WithNamespace("auth")` returns a
+view rooted at `sports:auth:`, so features cannot collide by accident. `Clear`
+scans only that view's prefix and removes keys in batches with `UNLINK`;
+`FLUSHDB` and `FLUSHALL` are never issued. It is best effort for keys written
+concurrently.
+
+`Set`, `Expire` and `Remember` accept `cache.DefaultTTL` (`0`) to use
+`CACHE_DEFAULT_TTL`, `cache.NoExpiration` (`-1`) for no expiry, or a positive
+duration. TTLs below one millisecond are rejected because the server cannot
+represent them. `TTL` returns `cache.ErrMiss` for an absent or expired key and
+`cache.NoExpiration` for a persistent one.
+
+Values are JSON, so strings, numbers, booleans, slices, maps, structs,
+`time.Time` and `[]byte` round-trip. Decode into the type that was stored.
+
+### Errors and degradation
+
+The sentinels are `ErrMiss`, `ErrUnavailable`, `ErrClosed`, `ErrInvalidKey`,
+`ErrInvalidTTL`, `ErrInvalidNamespace` and `ErrInvalidDestination`; always use
+`errors.Is`.
+
+With `CACHE_FAIL_OPEN=true` (the default) only `ErrUnavailable` is degraded:
+reads behave as `ErrMiss`, writes as no-ops and `Remember` still runs the
+loader. `ErrClosed`, invalid keys or TTLs, bad destinations and JSON errors are
+always returned, so programming and lifecycle mistakes are not hidden. `Ping`
+never degrades, and `false` returns `ErrUnavailable` to the caller.
+
+Connection and operation timeouts, one retry, the pooled client and
+reconnection are configured in the adapter. Degraded operations log one warning
+per 30 seconds per store with the operation and error. The API has no metrics
+backend, so the cache exposes structured logs only; `/api/health` keeps its
+existing static behavior and does not probe Valkey.
+
+### Using the cache
+
+`cacheStore` below is the `cache.Store` the composition root injects into a
+feature.
+
+```go
+type profile struct {
+	Name string `json:"name"`
+}
+
+profiles, err := cacheStore.WithNamespace("profiles")
+if err != nil {
+	return err
+}
+
+if err := profiles.Set(ctx, "user:42", profile{Name: "Ada"}, 10*time.Minute); err != nil {
+	return err
+}
+
+value, err := cache.Get[profile](ctx, profiles, "user:42")
+if errors.Is(err, cache.ErrMiss) {
+	// Not cached: compute it.
+}
+
+ttl, err := profiles.TTL(ctx, "user:42")
+exists, err := profiles.Exists(ctx, "user:42")
+deleted, err := profiles.Delete(ctx, "user:42")
+```
+
+`Remember` deduplicates concurrent loads for the same key, so a burst of
+requests runs the loader once:
+
+```go
+value, err := cache.Remember(ctx, profiles, "user:42", 10*time.Minute, func(ctx context.Context) (profile, error) {
+	return loadProfile(ctx, 42)
+})
+```
+
+A loader error is returned and nothing is cached. Writes are atomic Redis
+commands; `Remember` re-checks the key inside the singleflight before loading.
+
+### Running Valkey locally
+
+`compose.yaml` runs the official `valkey/valkey:8.1-alpine` image with a health
+check, no persistence and a loopback-only published port:
+
+```bash
+cp .env.example .env
+docker compose up -d valkey
+docker compose ps
+make dev
+```
+
+From the repo root, use `docker compose -f api/compose.yaml up -d valkey`.
+`VALKEY_PASSWORD` and `VALKEY_PORT` override the compose defaults
+(`sports-dev`, `6379`); set the same password in `CACHE_PASSWORD`. Stop it with
+`docker compose down`. The cache is intentionally ephemeral: losing it only
+costs a warm-up.
+
+Production should use a managed Valkey with a strong password, a private
+network path and `CACHE_HOST`/`CACHE_PORT` pointing at it. Set a distinct
+`CACHE_NAMESPACE` per environment if applications share a server. The adapter
+targets one plaintext RESP endpoint: cluster, Sentinel and TLS are not
+implemented, so a managed service that requires TLS or cluster mode needs
+adapter support added before use.
+
+### Cache tests
+
+`make test` runs the cache unit tests; the integration tests skip unless
+`CACHE_TEST_ADDR` is set. Run them with:
+
+```bash
+docker compose up -d valkey
+make test-cache
+```
+
+or explicitly:
+
+```bash
+CACHE_TEST_ADDR=127.0.0.1:6379 \
+CACHE_TEST_PASSWORD=sports-dev \
+CACHE_TEST_DB=15 \
+go test ./internal/platform/cache/... -count=1
+```
+
+The integration suite uses a unique namespace per test and cleans it up. It
+covers JSON types, TTL and expiry, namespaces and `Clear` isolation, `Remember`
+(including concurrent singleflight), concurrent operations and reconnection
+after connections are killed. `CACHE_TEST_DB` defaults to `0` when calling
+`go test` directly; prefer a dedicated database such as the Makefile's `15` so
+tests do not touch development keys. CI runs the same tests with `-race`
+against a `valkey/valkey:8.1-alpine` service container.
 
 ## Endpoints
 
@@ -411,6 +576,8 @@ function.go          composition root: the only one that knows every slice
 cmd/local/           local server (Functions Framework)
 internal/
   platform/
+    cache/           provider-neutral cache.Store contract and typed helpers
+    cache/valkey/    Valkey adapter (go-redis client, namespaces, fail-open)
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
     web/             gin + CORS + JSON:API responses + Bearer auth middleware
@@ -436,15 +603,20 @@ internal/<domain>/
 infrastructure imports (it uses the shared `apperr` vocabulary for validation
 errors). Nothing imports the composition root: `function.go` builds the router
 (`web.New(config.Load())`), opens the database once, runs the slice migrations,
-registers each slice (`health.Register(r)`, `auth.Register(r, cfg, db)`) and
-publishes the Cloud Run functions.
+opens the process-wide cache, registers each slice (`health.Register(r)`,
+`auth.Register(r, cfg, db)`) and publishes the Cloud Run functions. A feature
+that needs caching accepts a `cache.Store`; it never imports `cache/valkey` or
+go-redis.
 
 ## Tests
 
 `go test ./...`. Handlers are tested through the assembled router with
 `httptest`; `config` and `web` have their own unit tests. The auth slice adds
 unit tests for validation, use cases and the JWT service, plus HTTP tests over
-an isolated in-memory SQLite database.
+an isolated in-memory SQLite database. The cache package tests TTL and key
+rules plus fail-open/fail-closed behavior without a server; `make test-cache`
+adds integration tests against a real Valkey. See
+[Cache tests](#cache-tests).
 
 ## Deploy
 

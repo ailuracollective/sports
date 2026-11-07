@@ -10,8 +10,9 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   - `domain/` — entities, errors and pure rules. No infrastructure imports.
   - `usecase/` — use cases. Imports `domain` only; declares the ports it consumes.
   - `adapter/` — HTTP handlers, repositories, clients. May import `usecase`.
-  - `internal/platform/` — shared `config` (env/.env) and `web` (Gin
-    middleware, CORS and structured logging).
+  - `internal/platform/` — shared `cache` (contract + Valkey adapter),
+    `config` (env/.env) and `web` (Gin middleware, CORS and structured
+    logging).
   - `function.go` — composition root; the only file that knows every slice.
 - A feature never imports another feature's internals.
 - Each Cloud Run function is registered in `init()` with
@@ -64,19 +65,40 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   `users.role` column.
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
+- Cache access goes through `internal/platform/cache.Store`. Features accept
+  the interface from the composition root and never import
+  `internal/platform/cache/valkey` or `github.com/redis/go-redis`. The
+  composition root opens one store per process and injects it.
+- Keys are scoped by a namespace: use `WithNamespace("<feature>")` instead of
+  building prefixes by hand. Never call `FLUSHDB` or `FLUSHALL`; `Clear` must
+  only remove keys under the store's own prefix.
+- Cache values are JSON. Use `cache.Get[T]` and `cache.Remember[T]` for typed
+  access, `cache.DefaultTTL` for the configured default and
+  `cache.NoExpiration` for persistent keys. `CACHE_FAIL_OPEN` may degrade only
+  `cache.ErrUnavailable`; never swallow invalid keys, TTLs, destinations,
+  serialization errors or `cache.ErrClosed`.
+- Keep `github.com/redis/go-redis/v9` at v9.22.0: v9.23 requires Go 1.26 and
+  the module declares `go 1.25.0`. Valkey is RESP-compatible; the adapter is
+  the only place that knows the client.
+- Cache integration tests need a real Valkey and are skipped without
+  `CACHE_TEST_ADDR`; run `make test-cache` after
+  `docker compose up -d valkey`.
 
 ## Commands (from `api/`)
 
 ```bash
-make dev      # build + run on :8080 with live reload (Air)
-make build    # bin/sports-api
-make test     # go test ./...
-make lint     # go vet ./...
-make format   # gofmt -l -w .
+make dev        # build + run on :8080 with live reload (Air)
+make build      # bin/sports-api
+make test       # go test ./... (cache integration skips)
+make test-cache # cache unit + integration tests against real Valkey
+make lint       # go vet ./...
+make format     # gofmt -l -w .
 ```
 
 `make dev` uses Air (`.air.toml`) and rebuilds on `.go`/`.env` changes. Air is
 dev-only: `go install github.com/air-verse/air@latest` once.
 
-`gofmt` and `go vet` must pass. Tests use only the standard library; HTTP
-behavior is tested with `httptest` against the assembled router.
+`gofmt` and `go vet` must pass. Unit tests use only the standard library; HTTP
+behavior is tested with `httptest` against the assembled router. Cache
+integration tests import the adapter's go-redis client and run only when
+`CACHE_TEST_ADDR` is set.

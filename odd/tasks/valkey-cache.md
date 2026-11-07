@@ -58,21 +58,69 @@
 
 ## Tasks
 
-- **T1** — ODD record and Engram mirror.
+- **T1** — ODD record and Engram mirror. ✅ `62b5d9c`.
 - **T2** — Config: `CACHE_*` fields, validation and `.env.example`.
+  ✅ Config in `62b5d9c`, example in `2118e72`.
 - **T3** — Contract: `Store`, errors, TTL rules, namespace/key validation and
-  generic helpers.
+  generic helpers. ✅ `62b5d9c`.
 - **T4** — Valkey adapter: pooled client, namespaces, JSON, TTL, `Clear`,
-  `Remember` with `singleflight`, fail-open, lifecycle.
-- **T5** — Composition root wiring in `function.go`.
-- **T6** — `api/compose.yaml` and test command.
+  `Remember` with `singleflight`, fail-open, lifecycle. ✅ `e61c394`.
+- **T5** — Composition root wiring in `function.go`. ✅ `2118e72`.
+- **T6** — `api/compose.yaml` and test command. ✅ `2118e72`.
 - **T7** — Unit and integration tests; run them against Valkey 8.1.
-- **T8** — Documentation updates.
+  ✅ Unit `e61c394`, integration `65e2183`.
+- **T8** — Documentation updates. ✅ final docs commit.
 - **T9** — `make format`, `make lint`, `make test`, integration run and RDD
-  review after each commit.
+  review after each commit. ✅ verified below.
 
 ## Log
 
 - **L1** — Original request (Spanish): integrate Valkey as a centralized cache
   service with a reusable abstraction, configuration, resilience, tests and
   documentation, without changing unrelated functionality or overengineering.
+- **L2** — Implementation decisions:
+  - `go-redis` v9.22.0 instead of the official `valkey-go` client. Both speak
+    RESP, but `valkey-go.NewClient` dials synchronously and returns a client
+    with an error when the server is down, which conflicts with the requirement
+    that an unavailable cache not block startup. `go-redis` v9.23 requires Go
+    1.26, so v9.22.0 is the last release compatible with the module's Go 1.25
+    directive. The pin is documented in `api/AGENTS.md`.
+  - Small in-adapter `flightGroup` instead of `golang.org/x/sync/singleflight`:
+    the selected `x/sync` version already in the graph requires Go 1.26, and
+    the cache needs only a per-key leader/waiters primitive. It is unit-tested
+    and run under `-race`.
+  - The cache is a `internal/platform` concern, not a feature slice: the
+    contract is injected, the adapter is the only place that imports the
+    client, and the composition root owns one process-wide pool.
+  - No production endpoint uses the cache yet. Caching a live endpoint would
+    change existing behavior and is outside this task; the contract, adapter,
+    configuration and wiring are ready for the slice that adopts it.
+- **L3** — Verification (2026-11-07):
+  - `make format`, `make lint` and `make test` from the repo root: pass.
+  - `make test-cache CACHE_TEST_ADDR=127.0.0.1:6390
+    CACHE_TEST_PASSWORD=sports-test CACHE_TEST_DB=15`: pass against a real
+    Valkey 8.1.1 server.
+  - `go test -race ./internal/platform/cache/...` with the same Valkey:
+    pass.
+  - Integration suite covers JSON types, TTL/expiry, namespaces and `Clear`
+    isolation, `Remember` with concurrent singleflight, concurrent operations,
+    forced connection loss/reconnection and decode mismatches.
+  - `actionlint` validates `.github/workflows/api.yml`; the compose YAML parses.
+  - RDD: contract/config, adapter and integration commits assessed
+    `under_budget`; the wiring/CI commit was reviewed under the
+    `review-risk`, `review-resilience`, `review-readability` and
+    `review-reliability` lenses with no findings, with the user granting review
+    consent for the shell change.
+- **L4** — Limitations:
+  - The adapter targets a single plaintext RESP endpoint. Cluster, Sentinel and
+    TLS are not implemented; a managed service that mandates them needs adapter
+    support first.
+  - The API has no metrics backend, so cache observability is structured logs
+    only (rate-limited fail-open warnings); `/api/health` deliberately keeps its
+    existing static contract.
+  - The new CI service-container step was validated with `actionlint` and the
+    same suite ran locally, but GitHub-hosted CI was not executed from this
+    environment.
+  - The compose file runs only Valkey; the API still runs through `make dev`.
+    The project has no API Dockerfile and Cloud Run functions are deployed
+    separately, so adding an API container would be unrelated scope.

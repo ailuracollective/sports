@@ -21,11 +21,13 @@ AGENTS.md               agent guide; api/AGENTS.md and web/AGENTS.md per project
 - Node 22.18+ / 24.11+ / 26+
 - pnpm 12 (`corepack enable` or `npm i -g pnpm`)
 - Air for API live reload: `go install github.com/air-verse/air@latest`
+- Docker with Compose (optional) for the local Valkey cache
 
 ## Quick start
 
 ```bash
 pnpm install         # workspace dependencies + git hooks
+docker compose -f api/compose.yaml up -d valkey   # local cache
 make dev             # web on :3000 + API on :8080, both with live reload
 ```
 
@@ -61,7 +63,9 @@ Conventional Commits with commitlint, and `pre-commit` runs `make format` and
 retrying.
 
 CI runs the same per project: `.github/workflows/api.yml` (`gofmt`, `go vet`,
-`go test`) and `.github/workflows/web.yml` (`vp check`, `vp test`, `vp build`).
+`go test`, and the cache integration suite with `-race` against a Valkey
+service container) and `.github/workflows/web.yml` (`vp check`, `vp test`,
+`vp build`).
 
 ## Projects
 
@@ -77,6 +81,11 @@ CI runs the same per project: `.github/workflows/api.yml` (`gofmt`, `go vet`,
   messages.
 - The API persists with [Bun](https://bun.uptrace.dev) on SQLite; the DSN comes
   from `DATABASE_URL` (default `file:sports.db`).
+- The API cache is [Valkey](https://valkey.io). `api/compose.yaml` runs it
+  locally with a loopback-only port and no persistence; the API degrades to
+  cache misses when it is unavailable (`CACHE_FAIL_OPEN=true`). See
+  `api/README.md` for configuration and `make -C api test-cache` for the
+  integration suite.
 - The `vite` and `vite-plus` versions live in the `pnpm-workspace.yaml` catalog;
   `vite` is an alias of `@voidzero-dev/vite-plus-core`, so the whole stack shares
   a single Vite.
