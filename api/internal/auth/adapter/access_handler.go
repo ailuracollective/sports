@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 
+	"github.com/ailuracollective/sports/api/internal/auth/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -39,21 +39,6 @@ func NewAccessHandler(deps AccessDependencies) *AccessHandler {
 	}
 }
 
-// permissionRequest is the JSON:API document that creates or updates a
-// permission.
-type permissionRequest struct {
-	ID          string `jsonapi:"primary,permissions"`
-	Name        string `jsonapi:"attribute" json:"name"`
-	Description string `jsonapi:"attribute" json:"description"`
-}
-
-// roleRequest is the JSON:API document that creates or updates a role.
-type roleRequest struct {
-	ID          string `jsonapi:"primary,roles"`
-	Name        string `jsonapi:"attribute" json:"name"`
-	Description string `jsonapi:"attribute" json:"description"`
-}
-
 // ListPermissions handles GET /api/admin/permissions.
 func (h *AccessHandler) ListPermissions(c *gin.Context) {
 	permissions, err := h.permissions.List(c.Request.Context())
@@ -80,12 +65,8 @@ func (h *AccessHandler) GetPermission(c *gin.Context) {
 
 // CreatePermission handles POST /api/admin/permissions.
 func (h *AccessHandler) CreatePermission(c *gin.Context) {
-	var document permissionRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
-		return
-	}
-	if !web.CheckClientID(c, document.ID) {
+	var document requests.CreatePermissionRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -105,12 +86,14 @@ func (h *AccessHandler) UpdatePermission(c *gin.Context) {
 		return
 	}
 
-	var document permissionRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.UpdatePermissionRequest
+	if !web.DecodeJSONAPI(c, &document) {
 		return
 	}
 	if !web.CheckDocumentID(c, document.ID, id) {
+		return
+	}
+	if !web.ValidateJSONAPI(c, &document) {
 		return
 	}
 
@@ -161,12 +144,8 @@ func (h *AccessHandler) GetRole(c *gin.Context) {
 
 // CreateRole handles POST /api/admin/roles.
 func (h *AccessHandler) CreateRole(c *gin.Context) {
-	var document roleRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
-		return
-	}
-	if !web.CheckClientID(c, document.ID) {
+	var document requests.CreateRoleRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -186,12 +165,14 @@ func (h *AccessHandler) UpdateRole(c *gin.Context) {
 		return
 	}
 
-	var document roleRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.UpdateRoleRequest
+	if !web.DecodeJSONAPI(c, &document) {
 		return
 	}
 	if !web.CheckDocumentID(c, document.ID, id) {
+		return
+	}
+	if !web.ValidateJSONAPI(c, &document) {
 		return
 	}
 
@@ -333,10 +314,12 @@ func (h *AccessHandler) SyncUserPermissions(c *gin.Context) {
 	web.JSONAPI(c, http.StatusOK, toPermissionResources(permissions))
 }
 
-// accessID returns the UUID in the :id parameter or writes a 404.
+// accessID binds the :id parameter as a UUID or writes the existing 404. The
+// validation itself lives in web.PathID; the route keeps 404 so a malformed id
+// is indistinguishable from an unknown resource.
 func accessID(c *gin.Context) (string, bool) {
-	id := c.Param("id")
-	if _, err := uuid.Parse(id); err != nil {
+	id, err := web.PathID(c)
+	if err != nil {
 		web.Error(c, http.StatusNotFound, "Resource not found.", "not_found")
 		return "", false
 	}

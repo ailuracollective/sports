@@ -19,6 +19,11 @@ import (
 // The logger comes from NewLogger so the composition root builds it once; pass
 // zerolog.Nop() in tests that do not inspect output.
 func New(cfg config.Config, logger zerolog.Logger) (*gin.Engine, error) {
+	// Register the API's validator rules before any route can serve requests.
+	if err := ConfigureValidator(); err != nil {
+		return nil, fmt.Errorf("configure validator: %w", err)
+	}
+
 	r := gin.New()
 	// An empty list disables forwarding headers: ClientIP is the direct peer.
 	// Only the configured proxies may set the client address.

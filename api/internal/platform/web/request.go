@@ -11,7 +11,7 @@ import (
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
+	"github.com/go-playground/validator/v10"
 )
 
 const (
@@ -79,37 +79,68 @@ func RelationshipMember(body []byte, name string) (present, isNull, hasData bool
 	return true, string(relationship.Data) == "null", true
 }
 
-// DecodeToMany reads a to-many relationship document and returns its ids.
+// DecodeToMany reads a to-many relationship document with Gin's JSON binding
+// and validates its identifiers with the shared validator. It keeps the
+// existing JSON:API errors: a missing or oversized data array is a 400
+// invalid_document, a mismatched type is a 409 type_mismatch and an identifier
+// without an id is a 400 invalid_identifier.
 func DecodeToMany(c *gin.Context, wantType string) ([]string, error) {
-	body, err := ReadBody(c)
-	if err != nil {
-		return nil, err
-	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, MaxBodyBytes)
 
 	var doc struct {
-		Data []Identifier `json:"data"`
+		// The 100 is MaxRelationshipIDs; keep the tag literal and the constant
+		// in sync.
+		Data *[]Identifier `json:"data" binding:"required,max=100,dive"`
 	}
-	if err := json.Unmarshal(body, &doc); err != nil {
-		return nil, err
+	if err := c.ShouldBindJSON(&doc); err != nil {
+		// Preserve the original precedence: size, then type, then id.
+		if doc.Data != nil && len(*doc.Data) > MaxRelationshipIDs {
+			return nil, fmt.Errorf("at most %d resource identifiers are allowed", MaxRelationshipIDs)
+		}
+		if doc.Data != nil {
+			for _, item := range *doc.Data {
+				if item.Type != wantType {
+					return nil, errTypeMismatch
+				}
+			}
+		}
+		return nil, relationshipDecodeError(err)
 	}
 	if doc.Data == nil {
 		return nil, errors.New(`the document needs a "data" array`)
 	}
-	if len(doc.Data) > MaxRelationshipIDs {
-		return nil, fmt.Errorf("at most %d resource identifiers are allowed", MaxRelationshipIDs)
-	}
 
-	ids := make([]string, 0, len(doc.Data))
-	for _, item := range doc.Data {
+	ids := make([]string, 0, len(*doc.Data))
+	for _, item := range *doc.Data {
 		if item.Type != wantType {
 			return nil, errTypeMismatch
-		}
-		if item.ID == "" {
-			return nil, errEmptyID
 		}
 		ids = append(ids, item.ID)
 	}
 	return ids, nil
+}
+
+// relationshipDecodeError maps validator failures on a relationship document to
+// the error vocabulary DecodeError already knows.
+func relationshipDecodeError(err error) error {
+	var invalid validator.ValidationErrors
+	if !errors.As(err, &invalid) {
+		return err
+	}
+	for _, fieldErr := range invalid {
+		switch strings.ToLower(fieldErr.Field()) {
+		case "data":
+			if fieldErr.Tag() == "max" {
+				return fmt.Errorf("at most %d resource identifiers are allowed", MaxRelationshipIDs)
+			}
+			return errors.New(`the document needs a "data" array`)
+		case "type":
+			return errTypeMismatch
+		case "id":
+			return errEmptyID
+		}
+	}
+	return err
 }
 
 // DecodeToOne reads a to-one relationship document. A null linkage returns an
@@ -159,21 +190,9 @@ func DecodeError(c *gin.Context, err error) {
 	}
 }
 
-// CheckClientID enforces the specification rule that a client-generated id is
-// a UUID. It writes the error and reports false when the id is invalid.
-func CheckClientID(c *gin.Context, id string) bool {
-	if id == "" {
-		return true
-	}
-	if _, err := uuid.Parse(id); err != nil {
-		ErrorWithPointer(c, http.StatusBadRequest, "/data/id", "A client-generated id must be a UUID.", "invalid_id")
-		return false
-	}
-	return true
-}
-
 // CheckDocumentID enforces the PATCH document rules: the resource object must
-// carry its id and it must match the URL.
+// carry its id and it must match the URL. It runs after decoding and before
+// attribute validation so these protocol errors keep their original precedence.
 func CheckDocumentID(c *gin.Context, documentID, urlID string) bool {
 	if documentID == "" {
 		ErrorWithPointer(c, http.StatusBadRequest, "/data/id", "The document must include the resource id.", "missing_id")

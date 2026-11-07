@@ -36,13 +36,6 @@ func ValidationError(c *gin.Context, invalid *apperr.ValidationError, relationsh
 	JSONAPI(c, status, errs)
 }
 
-// FieldError writes a 422 for one field.
-func FieldError(c *gin.Context, field, detail string, relationships map[string]bool) {
-	ValidationError(c, &apperr.ValidationError{
-		Fields: []apperr.FieldError{{Field: field, Detail: detail}},
-	}, relationships)
-}
-
 // ServiceError writes the JSON:API error for a use case error and logs
 // unexpected failures.
 func ServiceError(c *gin.Context, err error, relationships map[string]bool) {

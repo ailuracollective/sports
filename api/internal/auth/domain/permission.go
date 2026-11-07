@@ -125,6 +125,12 @@ func IsBuiltInRole(name string) bool {
 	return name == RoleAdminName || name == RoleUserName
 }
 
+// ValidAccessName reports whether name matches the permission and role naming
+// rule. The HTTP validation rule delegates to this function.
+func ValidAccessName(name string) bool {
+	return accessNamePattern.MatchString(name)
+}
+
 func accessNameFields(field, name string) []apperr.FieldError {
 	switch {
 	case name == "":
@@ -133,7 +139,7 @@ func accessNameFields(field, name string) []apperr.FieldError {
 		return []apperr.FieldError{{Field: field, Detail: "must be at least 3 characters"}}
 	case len(name) > MaxAccessNameLength:
 		return []apperr.FieldError{{Field: field, Detail: "must be at most 100 characters"}}
-	case !accessNamePattern.MatchString(name):
+	case !ValidAccessName(name):
 		return []apperr.FieldError{{
 			Field:  field,
 			Detail: "must start with a letter and contain only lowercase letters, digits, dots, underscores or hyphens",

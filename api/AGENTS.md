@@ -41,6 +41,32 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   passing `jsonapi.MarshalOption` values when the document needs links, meta,
   includes or sparse fieldsets. Errors are `jsonapi.Error` / `[]jsonapi.Error`.
   Do not add a second JSON:API library.
+- HTTP input validation uses the shared Gin engine configured by
+  `web.ConfigureValidator` with JSON tag names. Extend it with
+  `web.RegisterRule` from a feature-owned `validation.go`: each rule owns its
+  tag, validator, public message and optional protocol error (`ErrorSpec`), so
+  a new rule must not add branches to a central translator. Generic rules
+  (`clientid`, `documentid`, `minbytes`, `maxbytes`) live in
+  `internal/platform/web`; the auth adapter owns `accessname`. Rules register
+  once before `ConfigureValidator`, never per request, and duplicate tags fail.
+  Request structs carry `binding` tags; bodies implementing `NormalizeRequest`
+  are normalized before validation. Keep request schemas out of handler files:
+  the auth slice has `internal/auth/adapter/requests/auth.go` and `access.go`,
+  with feature rules in `rules.go`, and handlers import those types.
+- JSON:API resource bodies go through `web.BindJSONAPI` (decode, normalize,
+  validate). PATCH bodies decode with `web.DecodeJSONAPI`, check the document id
+  with `web.CheckDocumentID`, then call `web.ValidateJSONAPI`, so `400
+  missing_id`/`409 id_mismatch` keep precedence over attribute errors.
+  Relationship documents use `web.DecodeToMany` and `:id` parameters use
+  `web.PathID`. Do not call `Decode`/`ShouldBind*` directly from handlers when
+  these helpers fit. Validation failures are written with
+  `web.RequestValidationError` so every endpoint keeps the JSON:API
+  `invalid_attribute` format and source pointers.
+- Structural HTTP rules belong in `binding` tags; domain/usecase stay
+  authoritative for invariants and business rules. Do not query repositories or
+  services from a validator. Login keeps `401 invalid_credentials` for every
+  credential failure and a missing reset token keeps `400
+  invalid_reset_token`; both are intentional contract exceptions.
 - The API contract is hand-maintained in `internal/docs/openapi.yaml`, embedded
   and served at `GET /api/openapi.yaml`; `GET /api/docs` renders it with Scalar.
   Update the document in the same change as the endpoint and keep `paths` in
@@ -65,6 +91,9 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   `users.role` column.
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
   module declares `go 1.25.0`.
+- Keep `github.com/go-playground/validator/v10` at v10.30.3, the version Gin
+  already selects; bump Gin and validator together and rerun the validation
+  tests.
 - Cache access goes through `internal/platform/cache.Store`. Features accept
   the interface from the composition root and never import
   `internal/platform/cache/valkey` or `github.com/redis/go-redis`. The
