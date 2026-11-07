@@ -377,6 +377,45 @@ func (s *Store) Remember(ctx context.Context, key string, ttl time.Duration, loa
 	return decode(key, raw, dst)
 }
 
+// Hit implements cache.Store. INCR, EXPIRE NX and PTTL run in one transaction
+// so the counter and its window are created atomically; a concurrent hit on a
+// new counter may lose one expiry, which only shortens the first window.
+func (s *Store) Hit(ctx context.Context, key string, ttl time.Duration) (int64, time.Duration, error) {
+	full, err := s.key(key)
+	if err != nil {
+		return 0, 0, err
+	}
+	resolved, err := cache.ResolveTTL(ttl, s.state.defaultTTL)
+	if err != nil {
+		return 0, 0, err
+	}
+	if resolved == cache.NoExpiration {
+		return 0, 0, fmt.Errorf("%w: hit %q: counters require a positive ttl", cache.ErrInvalidTTL, key)
+	}
+	if s.state.closed.Load() {
+		return 0, 0, cache.ErrClosed
+	}
+
+	opCtx, cancel := s.opContext(ctx)
+	defer cancel()
+	pipe := s.state.client.TxPipeline()
+	incr := pipe.Incr(opCtx, full)
+	pipe.ExpireNX(opCtx, full, resolved)
+	pttl := pipe.PTTL(opCtx, full)
+	if _, err := pipe.Exec(opCtx); err != nil {
+		err = s.resultErr(ctx, "hit", key, err)
+		if s.degrade("hit", err) {
+			return 0, 0, nil
+		}
+		return 0, 0, err
+	}
+	remaining := pttl.Val()
+	if remaining < 0 {
+		remaining = resolved
+	}
+	return incr.Val(), remaining, nil
+}
+
 // WithNamespace implements cache.Store. The returned view shares the parent's
 // client, timeouts and singleflight group.
 func (s *Store) WithNamespace(namespace string) (cache.Store, error) {

@@ -25,7 +25,7 @@ type Handler struct {
 	reset     *usecase.ResetPassword
 	change    *usecase.ChangePassword
 	listUsers *usecase.ListUsers
-	limiter   *web.Limiter
+	limiter   web.RateLimiter
 }
 
 // Dependencies are the use cases and helpers behind the HTTP handlers.
@@ -40,7 +40,7 @@ type Dependencies struct {
 	Change    *usecase.ChangePassword
 	ListUsers *usecase.ListUsers
 	// Limiter caps attempts per email; nil disables that extra check.
-	Limiter *web.Limiter
+	Limiter web.RateLimiter
 }
 
 // NewHandler wires the HTTP handlers with their use cases.
@@ -88,7 +88,7 @@ func (h *Handler) Login(c *gin.Context) {
 	// from the submitted email, not from a proxy header, so it also protects
 	// an account when client addresses are spoofed.
 	if h.limiter != nil {
-		if allowed, retryAfter := h.limiter.Allow("email:" + document.Email); !allowed {
+		if allowed, retryAfter := h.limiter.Allow(c.Request.Context(), "email:"+document.Email); !allowed {
 			web.TooManyRequests(c, retryAfter)
 			return
 		}
@@ -186,7 +186,7 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 	// A second budget keyed by the submitted address limits reset emails sent
 	// to one account even when client addresses are spoofed.
 	if h.limiter != nil {
-		if allowed, retryAfter := h.limiter.Allow("password-reset:" + document.Email); !allowed {
+		if allowed, retryAfter := h.limiter.Allow(c.Request.Context(), "password-reset:"+document.Email); !allowed {
 			web.TooManyRequests(c, retryAfter)
 			return
 		}

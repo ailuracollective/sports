@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"math"
 	"net/http"
 	"strconv"
@@ -9,6 +10,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// RateLimiter admits or rejects one attempt for a key. When the attempt is
+// denied, Allow reports how long the key must wait before its window resets.
+type RateLimiter interface {
+	Allow(ctx context.Context, key string) (bool, time.Duration)
+}
 
 // RateLimitConfig configures a fixed-window limiter.
 type RateLimitConfig struct {
@@ -56,7 +63,7 @@ func NewLimiter(cfg RateLimitConfig) *Limiter {
 // Allow records an attempt for key and reports whether it is allowed. When the
 // attempt is denied, the duration is how long remains before the window resets.
 // A limiter with a non-positive limit or window fails closed.
-func (l *Limiter) Allow(key string) (bool, time.Duration) {
+func (l *Limiter) Allow(_ context.Context, key string) (bool, time.Duration) {
 	if l.limit <= 0 || l.window <= 0 {
 		return false, time.Second
 	}
@@ -105,9 +112,9 @@ func (l *Limiter) prune(now time.Time) {
 
 // RateLimit returns middleware that rejects requests whose key exceeds the
 // limiter's budget with a 429 JSON:API error.
-func RateLimit(limiter *Limiter, key func(*gin.Context) string) gin.HandlerFunc {
+func RateLimit(limiter RateLimiter, key func(*gin.Context) string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		allowed, retryAfter := limiter.Allow(key(c))
+		allowed, retryAfter := limiter.Allow(c.Request.Context(), key(c))
 		if !allowed {
 			TooManyRequests(c, retryAfter)
 			return

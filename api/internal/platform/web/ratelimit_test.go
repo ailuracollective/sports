@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -21,12 +22,12 @@ func TestLimiterFixedWindow(t *testing.T) {
 	})
 
 	for i := 0; i < 2; i++ {
-		if allowed, _ := limiter.Allow("ip:1"); !allowed {
+		if allowed, _ := limiter.Allow(context.Background(), "ip:1"); !allowed {
 			t.Fatalf("request %d denied, want allowed", i+1)
 		}
 	}
 
-	allowed, retryAfter := limiter.Allow("ip:1")
+	allowed, retryAfter := limiter.Allow(context.Background(), "ip:1")
 	if allowed {
 		t.Fatal("request over the limit was allowed")
 	}
@@ -34,24 +35,24 @@ func TestLimiterFixedWindow(t *testing.T) {
 		t.Fatalf("retryAfter = %s, want within the window", retryAfter)
 	}
 
-	if allowed, _ := limiter.Allow("ip:2"); !allowed {
+	if allowed, _ := limiter.Allow(context.Background(), "ip:2"); !allowed {
 		t.Error("a different key was denied")
 	}
 
 	now = now.Add(30 * time.Second)
-	if allowed, _ := limiter.Allow("ip:1"); allowed {
+	if allowed, _ := limiter.Allow(context.Background(), "ip:1"); allowed {
 		t.Error("key was allowed before the window ended")
 	}
 
 	now = now.Add(30 * time.Second)
-	if allowed, _ := limiter.Allow("ip:1"); !allowed {
+	if allowed, _ := limiter.Allow(context.Background(), "ip:1"); !allowed {
 		t.Error("key was denied after the window ended")
 	}
 }
 
 func TestLimiterFailsClosedWhenMisconfigured(t *testing.T) {
 	limiter := NewLimiter(RateLimitConfig{Requests: 0, Window: time.Minute})
-	if allowed, _ := limiter.Allow("ip:1"); allowed {
+	if allowed, _ := limiter.Allow(context.Background(), "ip:1"); allowed {
 		t.Error("misconfigured limiter allowed a request")
 	}
 }
@@ -65,7 +66,7 @@ func TestLimiterConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if ok, _ := limiter.Allow("shared"); ok {
+			if ok, _ := limiter.Allow(context.Background(), "shared"); ok {
 				allowed.Add(1)
 			}
 		}()

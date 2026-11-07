@@ -4,6 +4,7 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -15,6 +16,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -28,8 +30,9 @@ func Migrations() *migrate.Migrations {
 	return migrations.Migrations()
 }
 
-// Register mounts the authentication routes on r.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
+// Register mounts the authentication routes on r. store is the process-wide
+// cache from the composition root; only the auth namespace is touched.
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
@@ -80,7 +83,13 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB) error {
 		return err
 	}
 
-	limiter := web.NewLimiter(web.RateLimitConfig{
+	// Rate limiting is shared: the fixed windows are counters in the auth
+	// cache namespace, so every instance enforces the same budget.
+	scoped, err := store.WithNamespace("auth")
+	if err != nil {
+		return fmt.Errorf("scope rate-limit windows: %w", err)
+	}
+	limiter := web.NewSharedLimiter(scoped, web.RateLimitConfig{
 		Requests: cfg.RateLimitRequests,
 		Window:   cfg.RateLimitWindow,
 	})

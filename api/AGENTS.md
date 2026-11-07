@@ -105,7 +105,12 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   access, `cache.DefaultTTL` for the configured default and
   `cache.NoExpiration` for persistent keys. `CACHE_FAIL_OPEN` may degrade only
   `cache.ErrUnavailable`; never swallow invalid keys, TTLs, destinations,
-  serialization errors or `cache.ErrClosed`.
+  serialization errors or `cache.ErrClosed`. The composition root injects the
+  store into `auth.Register`, which scopes it with `WithNamespace("auth")` and
+  feeds `web.SharedLimiter`: rate-limit windows are shared counters, so every
+  instance enforces the same budget. The shared limiter fails closed on any
+  non-degraded cache error; a degraded outage returns a zero count and lets the
+  request through.
 - Keep `github.com/redis/go-redis/v9` at v9.22.0: v9.23 requires Go 1.26 and
   the module declares `go 1.25.0`. Valkey is RESP-compatible; the adapter is
   the only place that knows the client.

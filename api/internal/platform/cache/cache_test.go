@@ -273,6 +273,10 @@ func (m *memoryStore) TTL(context.Context, string) (time.Duration, error) {
 	return time.Minute, nil
 }
 
+func (m *memoryStore) Hit(context.Context, string, time.Duration) (int64, time.Duration, error) {
+	return 0, 0, ErrUnavailable
+}
+
 func (m *memoryStore) Clear(context.Context) (int64, error) {
 	count := int64(len(m.values))
 	clear(m.values)

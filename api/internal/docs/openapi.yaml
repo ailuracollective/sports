@@ -111,7 +111,7 @@ paths:
         "429":
           description: |
             Too many registration attempts from this client address. The
-            limiter is in-memory and per API instance.
+            budget is shared across API instances through a shared cache.
           headers:
             Retry-After:
               description: Seconds until the window resets.
@@ -193,7 +193,7 @@ paths:
         "429":
           description: |
             Too many login attempts for this email or client address. The
-            limiter is in-memory and per API instance.
+            budget is shared across API instances through a shared cache.
           headers:
             Retry-After:
               description: Seconds until the window resets.
@@ -399,7 +399,7 @@ paths:
         "429":
           description: |
             Too many reset requests for this client address or email. The
-            limiter is in-memory and per API instance.
+            budget is shared across API instances through a shared cache.
           headers:
             Retry-After:
               description: Seconds until the window resets.

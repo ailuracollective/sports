@@ -50,6 +50,59 @@ func TestOpenValidatesOptions(t *testing.T) {
 	}
 }
 
+func TestStoreHit(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("requires a positive ttl", func(t *testing.T) {
+		store, err := Open(testOptions())
+		if err != nil {
+			t.Fatalf("Open() error = %v", err)
+		}
+		defer store.Close()
+		if _, _, err := store.Hit(ctx, "counter", cache.NoExpiration); !errors.Is(err, cache.ErrInvalidTTL) {
+			t.Errorf("Hit(NoExpiration) error = %v, want ErrInvalidTTL", err)
+		}
+	})
+
+	t.Run("rejects use after Close", func(t *testing.T) {
+		store, err := Open(testOptions())
+		if err != nil {
+			t.Fatalf("Open() error = %v", err)
+		}
+		if err := store.Close(); err != nil {
+			t.Fatalf("Close() error = %v", err)
+		}
+		if _, _, err := store.Hit(ctx, "counter", time.Minute); !errors.Is(err, cache.ErrClosed) {
+			t.Errorf("Hit() error = %v, want ErrClosed", err)
+		}
+	})
+
+	t.Run("degrades an outage when fail-open", func(t *testing.T) {
+		options := testOptions()
+		options.FailOpen = true
+		store, err := Open(options)
+		if err != nil {
+			t.Fatalf("Open() error = %v", err)
+		}
+		defer store.Close()
+		count, remaining, err := store.Hit(ctx, "counter", time.Minute)
+		if err != nil || count != 0 || remaining != 0 {
+			t.Errorf("Hit() = %d, %s, %v; want 0, 0, nil (degraded)", count, remaining, err)
+		}
+	})
+
+	t.Run("reports an outage without fail-open", func(t *testing.T) {
+		store, err := Open(testOptions())
+		if err != nil {
+			t.Fatalf("Open() error = %v", err)
+		}
+		defer store.Close()
+		if _, _, err := store.Hit(ctx, "counter", time.Minute); !errors.Is(err, cache.ErrUnavailable) {
+			t.Errorf("Hit() error = %v, want ErrUnavailable", err)
+		}
+	})
+}
+
 func TestStoreLifecycle(t *testing.T) {
 	store, err := Open(testOptions())
 	if err != nil {
