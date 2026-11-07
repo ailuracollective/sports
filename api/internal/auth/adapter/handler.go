@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 
+	"github.com/ailuracollective/sports/api/internal/auth/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
@@ -58,57 +59,10 @@ func NewHandler(deps Dependencies) *Handler {
 	}
 }
 
-// registerRequest is the JSON:API document that creates an account. The id is
-// optional; when present it must be a UUID.
-type registerRequest struct {
-	ID       string `jsonapi:"primary,users"`
-	Email    string `jsonapi:"attribute" json:"email"`
-	Name     string `jsonapi:"attribute" json:"name"`
-	Password string `jsonapi:"attribute" json:"password"`
-}
-
-// loginRequest is the JSON:API document that exchanges credentials for an
-// access token and a refreshable session.
-type loginRequest struct {
-	ID       string `jsonapi:"primary,sessions"`
-	Email    string `jsonapi:"attribute" json:"email"`
-	Password string `jsonapi:"attribute" json:"password"`
-}
-
-// refreshRequest is the JSON:API document that rotates a refresh token.
-type refreshRequest struct {
-	ID           string `jsonapi:"primary,sessions"`
-	RefreshToken string `jsonapi:"attribute" json:"refresh_token"`
-}
-
-// forgotPasswordRequest asks for a password reset email.
-type forgotPasswordRequest struct {
-	ID    string `jsonapi:"primary,password-resets"`
-	Email string `jsonapi:"attribute" json:"email"`
-}
-
-// resetPasswordRequest exchanges a reset token for a new password.
-type resetPasswordRequest struct {
-	ID       string `jsonapi:"primary,password-resets"`
-	Token    string `jsonapi:"attribute" json:"token"`
-	Password string `jsonapi:"attribute" json:"password"`
-}
-
-// changePasswordRequest replaces the password of the authenticated account.
-type changePasswordRequest struct {
-	ID              string `jsonapi:"primary,password-changes"`
-	CurrentPassword string `jsonapi:"attribute" json:"current_password"`
-	NewPassword     string `jsonapi:"attribute" json:"new_password"`
-}
-
 // Register handles POST /api/auth/register.
 func (h *Handler) Register(c *gin.Context) {
-	var document registerRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
-		return
-	}
-	if !web.CheckClientID(c, document.ID) {
+	var document requests.RegisterRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -125,9 +79,8 @@ func (h *Handler) Login(c *gin.Context) {
 	// RFC 6749 §5.1: a token response must not be stored by caches.
 	c.Header("Cache-Control", "no-store")
 
-	var document loginRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.LoginRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -135,7 +88,7 @@ func (h *Handler) Login(c *gin.Context) {
 	// from the submitted email, not from a proxy header, so it also protects
 	// an account when client addresses are spoofed.
 	if h.limiter != nil {
-		if allowed, retryAfter := h.limiter.Allow("email:" + domain.NormalizeEmail(document.Email)); !allowed {
+		if allowed, retryAfter := h.limiter.Allow("email:" + document.Email); !allowed {
 			web.TooManyRequests(c, retryAfter)
 			return
 		}
@@ -158,13 +111,8 @@ func (h *Handler) Refresh(c *gin.Context) {
 	// RFC 6749 §5.1: a token response must not be stored by caches.
 	c.Header("Cache-Control", "no-store")
 
-	var document refreshRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
-		return
-	}
-	if document.RefreshToken == "" {
-		web.FieldError(c, "refresh_token", "is required", nil)
+	var document requests.RefreshRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -230,16 +178,15 @@ func (h *Handler) Logout(c *gin.Context) {
 func (h *Handler) ForgotPassword(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	var document forgotPasswordRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.ForgotPasswordRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
 	// A second budget keyed by the submitted address limits reset emails sent
 	// to one account even when client addresses are spoofed.
 	if h.limiter != nil {
-		if allowed, retryAfter := h.limiter.Allow("password-reset:" + domain.NormalizeEmail(document.Email)); !allowed {
+		if allowed, retryAfter := h.limiter.Allow("password-reset:" + document.Email); !allowed {
 			web.TooManyRequests(c, retryAfter)
 			return
 		}
@@ -260,9 +207,8 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 func (h *Handler) ResetPassword(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	var document resetPasswordRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.ResetPasswordRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 
@@ -286,9 +232,8 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	var document changePasswordRequest
-	if err := web.Decode(c, &document); err != nil {
-		web.DecodeError(c, err)
+	var document requests.ChangePasswordRequest
+	if !web.BindJSONAPI(c, &document) {
 		return
 	}
 

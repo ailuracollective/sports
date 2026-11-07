@@ -8,10 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Identifier is a JSON:API resource identifier.
+// Identifier is a JSON:API resource identifier. The binding tags validate
+// to-many relationship documents through Gin's JSON binder.
 type Identifier struct {
-	Type string `json:"type"`
-	ID   string `json:"id"`
+	Type string `json:"type" binding:"required"`
+	ID   string `json:"id" binding:"required"`
 }
 
 type relationshipDocument struct {
