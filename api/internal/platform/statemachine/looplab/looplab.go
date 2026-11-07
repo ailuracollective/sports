@@ -166,7 +166,30 @@ func callbackError(err error) error {
 	if errors.Is(err, statemachine.ErrCallback) {
 		return err
 	}
+	// Callbacks are application code. If one returns a library error by
+	// accident, keep the message but drop the type from the chain so no fsm
+	// value escapes through errors.As.
+	if isLibraryError(err) {
+		return fmt.Errorf("%w: %s", statemachine.ErrCallback, err)
+	}
 	return fmt.Errorf("%w: %w", statemachine.ErrCallback, err)
+}
+
+func isLibraryError(err error) bool {
+	var canceled fsm.CanceledError
+	var invalid fsm.InvalidEventError
+	var unknown fsm.UnknownEventError
+	var noTransition fsm.NoTransitionError
+	var inTransition fsm.InTransitionError
+	var async fsm.AsyncError
+	var internal fsm.InternalError
+	return errors.As(err, &canceled) ||
+		errors.As(err, &invalid) ||
+		errors.As(err, &unknown) ||
+		errors.As(err, &noTransition) ||
+		errors.As(err, &inTransition) ||
+		errors.As(err, &async) ||
+		errors.As(err, &internal)
 }
 
 func setEventError(event *fsm.Event, err error) {
@@ -176,21 +199,33 @@ func setEventError(event *fsm.Event, err error) {
 }
 
 // translateError maps every library failure to a contract sentinel. Callback
-// and context errors are preserved because they originate in application code.
+// and context errors are preserved because they originate in application code;
+// the library wrapper is always removed so no fsm type escapes.
 func translateError(err error, definition string, from statemachine.State, event statemachine.Event) error {
-	if errors.Is(err, statemachine.ErrCallback) {
-		return err
-	}
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-		return err
-	}
-
 	var canceled fsm.CanceledError
 	if errors.As(err, &canceled) {
 		if canceled.Err != nil {
 			return canceled.Err
 		}
 		return fmt.Errorf("%w: %s", statemachine.ErrCallback, event)
+	}
+
+	var noTransition fsm.NoTransitionError
+	if errors.As(err, &noTransition) {
+		if noTransition.Err != nil {
+			return noTransition.Err
+		}
+		return fmt.Errorf("%w: %s in %q", statemachine.ErrNoTransition, event, definition)
+	}
+
+	// Callback and context errors come from application code or the caller.
+	// Return them before inspecting library types so a callback that happens to
+	// return a library error cannot be misclassified as a provider failure.
+	if errors.Is(err, statemachine.ErrCallback) {
+		return err
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
 	}
 
 	var invalid fsm.InvalidEventError
@@ -201,11 +236,6 @@ func translateError(err error, definition string, from statemachine.State, event
 	var unknown fsm.UnknownEventError
 	if errors.As(err, &unknown) {
 		return fmt.Errorf("%w: %s in %q", statemachine.ErrUnknownEvent, event, definition)
-	}
-
-	var noTransition fsm.NoTransitionError
-	if errors.As(err, &noTransition) {
-		return fmt.Errorf("%w: %s in %q", statemachine.ErrNoTransition, event, definition)
 	}
 
 	var inProgress fsm.InTransitionError

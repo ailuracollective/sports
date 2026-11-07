@@ -222,6 +222,53 @@ func TestErrorsDoNotLeakLibraryTypes(t *testing.T) {
 	if errors.As(unknown, &unknownEvent) {
 		t.Fatalf("Fire() error = %v exposes fsm.UnknownEventError", unknown)
 	}
+
+	vetoedDefinition := orderDefinition()
+	vetoedDefinition.Callbacks.BeforeEvent = func(context.Context, statemachine.State, statemachine.Event) error {
+		return errors.New("vetoed")
+	}
+	vetoed, err := newService(t, vetoedDefinition).New("orders", "pending")
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	vetoErr := vetoed.Fire(context.Background(), "confirm")
+	var canceled fsm.CanceledError
+	if errors.As(vetoErr, &canceled) {
+		t.Fatalf("Fire() error = %v exposes fsm.CanceledError", vetoErr)
+	}
+
+	afterDefinition := orderDefinition()
+	afterDefinition.Callbacks.AfterEvent = func(context.Context, statemachine.State, statemachine.State, statemachine.Event) error {
+		return errors.New("after failed")
+	}
+	after, err := newService(t, afterDefinition).New("orders", "pending")
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	afterErr := after.Fire(context.Background(), "confirm")
+	var noTransition fsm.NoTransitionError
+	if errors.As(afterErr, &noTransition) {
+		t.Fatalf("Fire() error = %v exposes fsm.NoTransitionError", afterErr)
+	}
+
+	// A callback that itself returns a library error must still be reported as
+	// an application callback failure, not as a provider failure.
+	callbackLibraryDefinition := orderDefinition()
+	callbackLibraryDefinition.Callbacks.BeforeEvent = func(context.Context, statemachine.State, statemachine.Event) error {
+		return fsm.InvalidEventError{Event: "confirm", State: "pending"}
+	}
+	callbackLibrary, err := newService(t, callbackLibraryDefinition).New("orders", "pending")
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+	callbackLibraryErr := callbackLibrary.Fire(context.Background(), "confirm")
+	if !errors.Is(callbackLibraryErr, statemachine.ErrCallback) {
+		t.Fatalf("Fire() error = %v, want ErrCallback", callbackLibraryErr)
+	}
+	var callbackInvalid fsm.InvalidEventError
+	if errors.As(callbackLibraryErr, &callbackInvalid) {
+		t.Fatalf("Fire() error = %v exposes a library type returned by a callback", callbackLibraryErr)
+	}
 }
 
 func TestCallbacks(t *testing.T) {
