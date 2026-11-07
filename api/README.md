@@ -566,6 +566,65 @@ JSON:API document.
 }
 ```
 
+## Validation
+
+Input validation uses [go-playground/validator/v10](https://github.com/go-playground/validator)
+through Gin's shared `binding.Validator`. `web.ConfigureValidator` registers the
+JSON tag-name function and the registered rules once, before serving; it never
+registers per request. `web.New` fails startup if the shared engine is not
+available.
+
+Rules are extensible through `web.RegisterRule`: a rule owns its tag, validator,
+public message and optional protocol error, so a new rule does not add branches
+to a central translator. Generic rules live in `internal/platform/web`; a
+feature registers its own rule from a `validation.go` in its adapter. The auth
+slice registers `accessname` that way.
+
+JSON:API resource documents cannot go through `ShouldBindJSON` directly because
+`DataDog/jsonapi` maps `data.attributes`. They use `web.BindJSONAPI`, which
+decodes the document, runs an optional `NormalizeRequest` hook (trimming and
+lowercasing the values the domain stores) and validates with the shared engine.
+Relationship documents use `web.DecodeToMany` with Gin's `ShouldBindJSON`, and
+`:id` parameters use `web.PathID` with `ShouldBindUri`.
+
+Request structs declare structural rules with `binding` tags:
+`required`, `email`, `min`/`max`, `uuid`, `omitempty` for optional PATCH values,
+and `dive` for collections. The auth slice keeps its schemas under
+`internal/auth/adapter/requests/`, with `auth.go` and `access.go` split by
+resource family and the feature rule in `rules.go`; handlers only import the
+types. Registered rules cover what the built-ins cannot:
+`clientid`/`documentid` model the JSON:API id rules, `accessname` mirrors the
+permission/role naming pattern, and `minbytes`/`maxbytes` enforce bcrypt's byte
+limits instead of rune counts. Validation errors are normalized by
+`web.RequestValidationError` into the existing JSON:API format, with public JSON
+names and source pointers:
+
+```json
+{
+  "errors": [
+    {
+      "status": "422",
+      "code": "invalid_attribute",
+      "title": "Unprocessable Entity",
+      "detail": "must be a valid email address",
+      "source": { "pointer": "/data/attributes/email" }
+    }
+  ]
+}
+```
+
+A client-generated id that is not a UUID keeps `400 invalid_id`; a PATCH
+document without its id keeps `400 missing_id`. JSON:API document errors and
+unknown relationship ids keep their existing `400`/`409`/`422` responses.
+
+Validation stays layered: `binding` tags catch malformed HTTP input, while the
+domain and use cases remain authoritative for invariants and business rules
+(duplicate emails, unknown relationship ids, built-in roles, current-password
+equality and reset-token lifecycle). Two intentional exceptions preserve the
+security contract: login answers `401 invalid_credentials` for empty or
+malformed credentials so failures cannot enumerate accounts, and a missing reset
+token remains `400 invalid_reset_token`.
+
 ## Architecture
 
 Clean Architecture organized by domain: each feature is a vertical slice that
@@ -580,7 +639,7 @@ internal/
     cache/valkey/    Valkey adapter (go-redis client, namespaces, fail-open)
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
-    web/             gin + CORS + JSON:API responses + Bearer auth middleware
+    web/             gin + CORS + JSON:API responses + validation + Bearer auth middleware
   health/            feature slice: registers GET /api/health
   auth/              feature slice: accounts, login and JWT access tokens
     domain/          User entity and registration rules
@@ -611,11 +670,13 @@ go-redis.
 ## Tests
 
 `go test ./...`. Handlers are tested through the assembled router with
-`httptest`; `config` and `web` have their own unit tests. The auth slice adds
+`httptest`; `config` and `web` have their own unit tests. The web package tests
+the shared validator, custom rules, nested/collection schemas, path and
+relationship binding, and JSON:API error normalization. The auth slice adds
 unit tests for validation, use cases and the JWT service, plus HTTP tests over
-an isolated in-memory SQLite database. The cache package tests TTL and key
-rules plus fail-open/fail-closed behavior without a server; `make test-cache`
-adds integration tests against a real Valkey. See
+an isolated in-memory SQLite database for every input family. The cache package
+tests TTL and key rules plus fail-open/fail-closed behavior without a server;
+`make test-cache` adds integration tests against a real Valkey. See
 [Cache tests](#cache-tests).
 
 ## Deploy
