@@ -30,30 +30,29 @@
   builds one `*fsm.FSM` per machine, maps callbacks, serializes `Fire` calls,
   and translates library errors into the contract sentinels. No `fsm` type,
   error or configuration value escapes the adapter.
-- **S6** — Definitions: orders (`pending → confirmed → processing →
-  completed`, `pending → cancelled`) and requests (`draft → submitted →
-  approved`, `submitted → rejected`) are owned by their feature slices and
-  registered by the composition root. The central service knows neither
-  entity.
-- **S7** — Persistence: use cases load the entity, create a machine from the
-  persisted state, fire the event, and persist the new state with an optimistic
-  `version` check plus a conditional previous-state update. The FSM never
-  touches the database or a transaction. A stale version returns
-  `apperr.ErrConflict`; an unknown event and an invalid transition are distinct
-  domain errors.
-- **S8** — HTTP: `orders` and `requests` mount authenticated JSON:API routes.
-  Handlers translate documents to use-case calls; they never see an FSM.
-  Authentication is injected as `web.Authenticator` from the composition root,
-  so neither feature imports the auth slice.
-- **S9** — Tests: contract/registry tests, adapter tests (translation, custom
-  initial state, valid/invalid transitions, unknown event/definition/state,
-  callbacks, error translation, instance isolation, concurrency), use-case
-  tests with fake ports and fake machines, repository tests over in-memory
-  SQLite, and handler tests through `httptest`.
+- **S6** — Definitions: the service is generic. The two required examples
+  (orders: `pending → confirmed → processing → completed`, `pending →
+  cancelled`; requests: `draft → submitted → approved`, `submitted →
+  rejected`) live in tests and documentation only. No production feature slice,
+  migration, repository or HTTP route is added: the user clarified that "solo
+  era el servicio nada mas".
+- **S7** — Persistence and concurrency guidance: documentation shows how a use
+  case loads an entity, creates a machine from the persisted state, fires the
+  event, reads the new state and persists it behind an optimistic `version`
+  check plus a conditional previous-state update. The FSM never touches the
+  database, a transaction or an HTTP handler.
+- **S8** — Integration surface: `Service` is injected through constructors from
+  the composition root when a future slice adopts it. The service has no
+  globals, no Gin dependency and no knowledge of auth, orders or requests.
+- **S9** — Tests: contract/registry tests and adapter tests (translation,
+  custom initial state, valid/invalid transitions, unknown event/definition/
+  state, callbacks, error translation, instance isolation and concurrency).
+  No use-case, repository or handler tests are added because those layers are
+  out of scope.
 - **S10** — Documentation: API README architecture and a dedicated
-  `inner platform/statemachine/README.md` covering registration, instance
-  creation, event execution, callbacks, persistence/concurrency and the two
-  module examples.
+  `internal/platform/statemachine/README.md` covering registration, instance
+  creation, event execution, callbacks, persistence/concurrency guidance and
+  the two module examples.
 - **S11** — Verification: `go test ./...`, `go test -race ./...`,
   `go vet ./...`, `make format` and `make lint` from `api/`.
 - **S12** — Constraints: no globals or service locators, no new abstraction
@@ -62,16 +61,12 @@
 
 ## Tasks
 
-- **T1** — ODD record and Engram mirror.
-- **T2** — Contract, registry and contract tests.
-- **T3** — `looplab/fsm` adapter and adapter tests.
-- **T4** — Orders slice: domain, definition, use cases, repository, migration,
-  handler and tests.
-- **T5** — Requests slice: domain, definition, use cases, repository,
-  migration, handler and tests.
-- **T6** — Composition root wiring, auth authenticator export, OpenAPI and
-  README updates.
-- **T7** — Full verification and RDD assessment per commit.
+- **T1** — ODD record and Engram mirror. ✅ `d683449`.
+- **T2** — Contract, registry and contract tests. ✅ `d683449`.
+- **T3** — `looplab/fsm` adapter and adapter tests. ✅ `d683449`,
+  error-isolation fix `890498a`.
+- **T4** — Usage documentation with the two module examples. ✅ this commit.
+- **T5** — Full verification and RDD assessment per commit. ✅ below.
 
 ## Log
 
@@ -80,7 +75,11 @@
   provider-neutral contract, bootstrap registration, isolated instances,
   use-case/persistence integration with concurrency protection, tests,
   documentation and two consuming modules.
-- **L2** — Implementation decisions:
+- **L2** — Scope correction from the user: "solo era el servicio nada mas".
+  The implementation was reduced to the central service. The orders and
+  requests slices that had been started were removed before being committed;
+  those two machines remain as test fixtures and documentation examples only.
+- **L3** — Implementation decisions:
   - The contract lives in `internal/platform/statemachine` (shared platform
     contract) and the adapter in `statemachine/looplab`, mirroring
     `cache`/`cache/valkey`. This keeps the dependency direction inward and the
@@ -93,8 +92,29 @@
     `LeaveState` veto through `Event.Cancel`, while `EnterState` and
     `AfterEvent` record the first error after the state has changed. This is
     documented so callers do not use post-transition callbacks for invariants.
-  - Orders and requests are real vertical slices with migrations, authenticated
-    JSON:API routes and optimistic concurrency, not test-only examples. The
-    state machine service is the only shared piece; each module owns its
-    definition and coordination use case.
-- **L3** — Verification: pending.
+- **L4** — Verification (2026-11-07, from `api/`):
+  - `go test ./...`: pass.
+  - `go test -race ./internal/platform/statemachine/...`: pass.
+  - `go test -race ./...`: pass.
+  - `go vet ./...`: pass.
+  - `make format` and `make lint` from the repo root: pass.
+  - Contract tests cover registration, duplicates, freeze, definition
+    validation and concurrent registration. Adapter tests cover both example
+    definitions, custom initial state, valid/invalid transitions, unknown
+    event/definition/state, callbacks and vetoes, context propagation,
+    instance isolation, concurrent `Fire`, and the absence of `fsm` types in
+    returned errors.
+  - RDD: `d683449` and `890498a` assessed `under_budget`; no review was due.
+- **L5** — Limitations:
+  - The service intentionally does not provide persistence, transactions,
+    auth or HTTP endpoints. The README shows the use-case pattern, including
+    optimistic concurrency, but a consuming slice must implement it.
+  - Callbacks are part of a shared definition and must be stateless.
+    Entity-specific data belongs in `context.Context`.
+  - `EnterState` and `AfterEvent` errors cannot roll back the state change;
+    the contract documents that pre-transition hooks are for invariants.
+  - Async transitions, metadata and visualizers from `looplab/fsm` are not
+    exposed. They are not needed by the current consumers and would widen the
+    contract.
+  - The registry validates identifier syntax (`[a-z0-9][a-z0-9._-]*`), which is
+    stricter than the library. This keeps names stable for logs and JSON.

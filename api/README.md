@@ -641,6 +641,8 @@ internal/
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
     query/           paging and sorting values shared with the HTTP layer
+    statemachine/    provider-neutral state machine contract, registry and errors
+    statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
     web/             gin + CORS + JSON:API responses + validation + Bearer auth middleware
   health/            feature slice: registers GET /api/health
   auth/              feature slice: accounts, login and JWT access tokens
@@ -668,7 +670,13 @@ opens the process-wide cache, runs each slice's bootstrap side effects
 (`auth.Bootstrap(cfg, db)`), registers each slice (`health.Register(r)`,
 `auth.Register(r, cfg, db, appCache)`) and publishes the Cloud Run functions. A
 feature that needs caching accepts a `cache.Store`; it never imports
-`cache/valkey` or go-redis.
+`cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
+transitions accepts a `statemachine.Service`; it never imports
+`statemachine/looplab` or `github.com/looplab/fsm`. Module definitions are
+registered and frozen during bootstrap, and the service builds one isolated
+machine per entity from its persisted state. See
+[State machine service](internal/platform/statemachine/README.md) for the
+contract, registration, callbacks and persistence/concurrency guidance.
 
 ## Tests
 
