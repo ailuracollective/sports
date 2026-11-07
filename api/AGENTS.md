@@ -8,15 +8,21 @@ Setup, endpoints and configuration: see `README.md` in this folder.
 - Everything in English.
 - Clean Architecture, vertical slices under `internal/<domain>/`:
   - `domain/` — entities, errors and pure rules. No infrastructure imports.
-  - `usecase/` — use cases. Imports `domain` only; declares the ports it consumes.
+  - `usecase/` — use cases. Imports `domain` plus the shared `apperr` error
+    vocabulary; declares the ports it consumes.
   - `adapter/` — HTTP handlers, repositories, clients. May import `usecase`.
-  - `internal/platform/` — shared `cache` (contract + Valkey adapter),
-    `config` (env/.env) and `web` (Gin middleware, CORS and structured
+  - `internal/platform/` — shared contracts and infrastructure: `apperr`
+    (error vocabulary), `cache` (contract + Valkey adapter), `config`
+    (env/.env), `query` (paging and sorting values), `database` (Bun on
+    SQLite) and `web` (Gin middleware, CORS, JSON:API and structured
     logging).
+  - `internal/docs` and `internal/health` — leaf slices (contract reference
+    and liveness) with a plain `Register`.
   - `function.go` — composition root; the only file that knows every slice.
 - A feature never imports another feature's internals.
-- Each Cloud Run function is registered in `init()` with
-  `functions.HTTP("Name", handler)`; the handler comes from a feature slice.
+- The composition root registers one Cloud Run function in `init()` with
+  `functions.HTTP("Health", r.ServeHTTP)`; each feature mounts its routes
+  through `Register` and runs any startup side effect through `Bootstrap`.
 - Configuration comes from the environment with defaults, declared with `env`
   struct tags and parsed by [caarlos0/env](https://github.com/caarlos0/env).
   `.env` is loaded from the working directory and real environment variables

@@ -635,10 +635,12 @@ function.go          composition root: the only one that knows every slice
 cmd/local/           local server (Functions Framework)
 internal/
   platform/
+    apperr/          shared error vocabulary (not_found, conflict, validation)
     cache/           provider-neutral cache.Store contract and typed helpers
     cache/valkey/    Valkey adapter (go-redis client, namespaces, fail-open)
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
+    query/           paging and sorting values shared with the HTTP layer
     web/             gin + CORS + JSON:API responses + validation + Bearer auth middleware
   health/            feature slice: registers GET /api/health
   auth/              feature slice: accounts, login and JWT access tokens
@@ -662,10 +664,11 @@ internal/<domain>/
 infrastructure imports (it uses the shared `apperr` vocabulary for validation
 errors). Nothing imports the composition root: `function.go` builds the router
 (`web.New(config.Load())`), opens the database once, runs the slice migrations,
-opens the process-wide cache, registers each slice (`health.Register(r)`,
-`auth.Register(r, cfg, db)`) and publishes the Cloud Run functions. A feature
-that needs caching accepts a `cache.Store`; it never imports `cache/valkey` or
-go-redis.
+opens the process-wide cache, runs each slice's bootstrap side effects
+(`auth.Bootstrap(cfg, db)`), registers each slice (`health.Register(r)`,
+`auth.Register(r, cfg, db, appCache)`) and publishes the Cloud Run functions. A
+feature that needs caching accepts a `cache.Store`; it never imports
+`cache/valkey` or go-redis.
 
 ## Tests
 
