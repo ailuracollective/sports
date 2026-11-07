@@ -43,17 +43,17 @@
 
 | ID  | S#   | Path                                              | Commit |
 | --- | ---- | ------------------------------------------------- | ------ |
-| T1  | S3   | `.agents/organization-conventions.md`             | TBD    |
-| T2  | S3   | `.github/CONTRACT.yml`                            | TBD    |
-| T3  | S3   | `.github/ISSUE_STANDARD.md`, `.github/ISSUE_TEMPLATE/` | TBD |
-| T4  | S3/S4 | `.github/PULL_REQUEST_TEMPLATE/`                 | TBD    |
-| T5  | S3   | `.github/labels.yml`                              | TBD    |
-| T6  | S4   | `.github/CODEOWNERS`                              | TBD    |
-| T7  | S3/S4 | `.github/workflows/policy.yml`                   | TBD    |
+| T1  | S3   | `.agents/organization-conventions.md`             | d12a42b |
+| T2  | S3   | `.github/CONTRACT.yml`                            | 952bb90 |
+| T3  | S3   | `.github/ISSUE_STANDARD.md`, `.github/ISSUE_TEMPLATE/` | 952bb90 |
+| T4  | S3/S4 | `.github/PULL_REQUEST_TEMPLATE/`                 | 952bb90 |
+| T5  | S3   | `.github/labels.yml`                              | 952bb90 |
+| T6  | S4   | `.github/CODEOWNERS`                              | 952bb90 |
+| T7  | S3/S4 | `.github/workflows/policy.yml`                   | d61a18a |
 | T8  | S6   | n/a — the validator stays in the origin repo    | n/a    |
-| T9  | S4   | `AGENTS.md`, `.github/standards.local.yml`        | TBD    |
+| T9  | S4   | `AGENTS.md`, `.github/standards.local.yml`        | 952bb90, this commit |
 | T10 | S5   | Remote labels                                     | n/a    |
-| T11 | S4   | `.github/workflows/ci_api.yml`, `.github/workflows/ci_web.yml` (renamed from `api.yml`/`web.yml`) | TBD |
+| T11 | S4   | `.github/workflows/ci_api.yml`, `.github/workflows/ci_web.yml` | f4cf2c3 |
 
 ## Log
 
