@@ -6,8 +6,13 @@ AIR        ?= air
 # terminal exports NO_COLOR; override with `make dev LOG_FORMAT=json`.
 LOG_FORMAT ?= console
 LOG_COLOR  ?= always
+# Integration tests run against a real Valkey. Start one with
+# `docker compose up -d valkey`; the defaults match compose.yaml.
+CACHE_TEST_ADDR     ?= 127.0.0.1:6379
+CACHE_TEST_PASSWORD ?= sports-dev
+CACHE_TEST_DB       ?= 15
 
-.PHONY: dev build test lint format
+.PHONY: dev build test test-cache lint format
 
 dev:
 	@command -v $(AIR) >/dev/null || { echo "air not found: go install github.com/air-verse/air@latest"; exit 1; }
@@ -18,6 +23,9 @@ build:
 
 test:
 	go test ./...
+
+test-cache:
+	@CACHE_TEST_ADDR=$(CACHE_TEST_ADDR) CACHE_TEST_PASSWORD=$(CACHE_TEST_PASSWORD) CACHE_TEST_DB=$(CACHE_TEST_DB) go test ./internal/platform/cache/... -count=1
 
 lint:
 	go vet ./...

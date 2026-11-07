@@ -26,6 +26,15 @@ func newRouter(t *testing.T) *gin.Engine {
 	return r
 }
 
+// TestCacheWiring covers the composition root building the process-wide cache
+// once. Opening a Valkey store is lazy, so this must not need a server.
+func TestCacheWiring(t *testing.T) {
+	newRouter(t)
+	if appCache == nil {
+		t.Fatal("appCache = nil, want the process-wide cache store")
+	}
+}
+
 // TestHealth covers the assembled app: composition root, middleware and route.
 func TestHealth(t *testing.T) {
 	rec := httptest.NewRecorder()

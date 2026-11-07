@@ -1,0 +1,32 @@
+# Local Valkey for the API. Production uses a managed Valkey instance; this
+# service is for development and integration tests only.
+#
+#   docker compose up -d valkey
+#   docker compose down
+#
+# The published port is bound to loopback so Valkey is not reachable from the
+# network. The cache is intentionally ephemeral: no AOF and no RDB snapshots.
+services:
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    command:
+      - valkey-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --requirepass
+      - ${VALKEY_PASSWORD:-sports-dev}
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:-sports-dev}
+    ports:
+      - "127.0.0.1:${VALKEY_PORT:-6379}:6379"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - valkey-cli --no-auth-warning -a "$$VALKEY_PASSWORD" ping | grep -q PONG
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 2s
+    restart: unless-stopped

@@ -11,11 +11,14 @@ import (
 
 	"github.com/GoogleCloudPlatform/functions-framework-go/functions"
 	"github.com/gin-gonic/gin"
+	zlog "github.com/rs/zerolog/log"
 	"github.com/uptrace/bun"
 
 	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/docs"
 	"github.com/ailuracollective/sports/api/internal/health"
+	"github.com/ailuracollective/sports/api/internal/platform/cache"
+	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
@@ -29,6 +32,12 @@ var (
 	databaseOnce sync.Once
 	appDB        *bun.DB
 	databaseErr  error
+
+	cacheOnce sync.Once
+	// appCache is the process-wide cache. Feature slices receive it from this
+	// composition root; it owns one connection pool for the whole process.
+	appCache cache.Store
+	cacheErr error
 )
 
 func init() {
@@ -55,6 +64,9 @@ func router() (*gin.Engine, error) {
 
 	db, err := openDatabase(cfg)
 	if err != nil {
+		return nil, err
+	}
+	if err := openCache(cfg); err != nil {
 		return nil, err
 	}
 
@@ -91,4 +103,30 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 		appDB = db
 	})
 	return appDB, databaseErr
+}
+
+// openCache builds the process-wide cache once. Opening a Valkey store does not
+// contact the server, so an unavailable cache does not block startup; requests
+// degrade according to CACHE_FAIL_OPEN.
+func openCache(cfg config.Config) error {
+	cacheOnce.Do(func() {
+		store, err := valkey.Open(valkey.Options{
+			Host:        cfg.CacheHost,
+			Port:        cfg.CachePort,
+			Password:    cfg.CachePassword,
+			DB:          cfg.CacheDB,
+			Namespace:   cfg.CacheNamespace,
+			DefaultTTL:  cfg.CacheDefaultTTL,
+			Timeout:     cfg.CacheTimeout,
+			DialTimeout: cfg.CacheDialTimeout,
+			FailOpen:    cfg.CacheFailOpen,
+			Logger:      &zlog.Logger,
+		})
+		if err != nil {
+			cacheErr = fmt.Errorf("open cache: %w", err)
+			return
+		}
+		appCache = store
+	})
+	return cacheErr
 }
