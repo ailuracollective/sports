@@ -38,6 +38,11 @@
   `AILURA_RELEASE_TOKEN` are repository secrets only the repository owner can
   create; the gate is installed verbatim and the token is recorded as a manual
   step.
+- **S8** — The policy gate needs `issues: read` to read the linked issue; the
+  standard's copy declares only `pull-requests: read` and `contents: read`, so
+  the check fails as "issue could not be read". The body-structure check also
+  cannot pass on the adoption pull request itself, because the templates do not
+  exist at the base ref yet; that is a bootstrap condition, not a defect.
 
 ## Tasks
 
@@ -68,3 +73,9 @@
   `ci_api.yml`/`ci_web.yml` and removed the release placeholder. The copied
   documentation follows that state; the release omission is recorded in
   `AGENTS.md`.
+- **L4** — 2026-11-07: the first non-draft policy run
+  ([42400718968](https://github.com/ailuracollective/sports/actions/runs/42400718968))
+  failed the linked-issue check because the job token lacked `issues: read`,
+  and the body-structure check because the templates are not on `main` yet.
+  Added `issues: read`; the body-structure failure is expected until the
+  artifacts merge.

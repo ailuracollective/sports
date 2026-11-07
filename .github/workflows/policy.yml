@@ -49,6 +49,9 @@ jobs:
     permissions:
       # Stays read-only: the comment is written with `comment-token`.
       pull-requests: read
+      # The linked-issue check reads the issue through the API. Without this the job's
+      # token cannot see it and the check fails as "issue could not be read".
+      issues: read
       contents: read
     steps:
       - uses: ailuracollective/actions/pull-request@v2
