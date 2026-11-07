@@ -1,8 +1,8 @@
 package adapter
 
 import (
+	"github.com/ailuracollective/sports/api/internal/auth/adapter/mapping"
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
-	"github.com/ailuracollective/sports/api/internal/platform/mapping"
 )
 
 func toPermissionResource(permission domain.Permission) *permissionResource {

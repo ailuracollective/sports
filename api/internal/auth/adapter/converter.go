@@ -3,9 +3,9 @@ package adapter
 import (
 	"time"
 
+	"github.com/ailuracollective/sports/api/internal/auth/adapter/mapping"
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
-	"github.com/ailuracollective/sports/api/internal/platform/mapping"
 )
 
 func toUserModel(user domain.User) userModel {

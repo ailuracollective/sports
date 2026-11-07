@@ -1,4 +1,4 @@
-// Package mapping holds conversion helpers used by goverter-generated mappers.
+// Package mapping holds conversion helpers shared by the adapter mappers.
 package mapping
 
 import "time"

@@ -30,6 +30,24 @@ func Migrations() *migrate.Migrations {
 	return migrations.Migrations()
 }
 
+// Bootstrap runs the slice's startup side effects before serving, so route
+// registration stays pure. It promotes the configured administrators;
+// addresses without an account are logged, not created: ADMIN_EMAILS never
+// grants admin through registration.
+func Bootstrap(cfg config.Config, db *bun.DB) error {
+	users := adapter.NewUserRepository(db)
+	roleRepo := adapter.NewRoleRepository(db)
+	access := adapter.NewUserAccessRepository(db)
+	missing, err := usecase.NewPromoteAdmins(users, roleRepo, access).Execute(context.Background(), cfg.AdminEmails)
+	if err != nil {
+		return err
+	}
+	for _, email := range missing {
+		log.Warn().Str("email", email).Msg("api: ADMIN_EMAILS entry has no account; it was not promoted")
+	}
+	return nil
+}
+
 // Register mounts the authentication routes on r. store is the process-wide
 // cache from the composition root; only the auth namespace is touched.
 func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) error {
@@ -51,17 +69,6 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) e
 	permissions := usecase.NewPermissions(permissionRepo)
 	roles := usecase.NewRoles(roleRepo, permissionRepo)
 	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
-
-	// Promote configured administrators before serving. Addresses without an
-	// account are logged, not created: ADMIN_EMAILS never grants admin through
-	// registration.
-	missing, err := usecase.NewPromoteAdmins(users, roleRepo, access).Execute(context.Background(), cfg.AdminEmails)
-	if err != nil {
-		return err
-	}
-	for _, email := range missing {
-		log.Warn().Str("email", email).Msg("api: ADMIN_EMAILS entry has no account; it was not promoted")
-	}
 
 	mailer, err := adapter.NewMailer(adapter.MailerConfig{
 		Host:     cfg.SMTPHost,
