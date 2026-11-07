@@ -89,6 +89,13 @@ type Store interface {
 	// result and decodes it into dst. Concurrent calls for the same key share
 	// one load. A loader error is propagated and nothing is stored.
 	Remember(ctx context.Context, key string, ttl time.Duration, load func(context.Context) (any, error), dst any) error
+	// Hit atomically increments the integer counter at key: a missing key is
+	// created with ttl, an existing counter keeps its current ttl. It reports
+	// the new count and the key's remaining lifetime. Counters live outside the
+	// JSON value space, so they are never written through Set or read through
+	// Get. A zero count with a nil error only happens when a fail-open policy
+	// degraded an outage; consumers must treat it as "no data, allow".
+	Hit(ctx context.Context, key string, ttl time.Duration) (int64, time.Duration, error)
 	// WithNamespace returns a view that prefixes every key with namespace,
 	// scoping Clear to that subtree. The view shares the parent's connection.
 	WithNamespace(namespace string) (Store, error)

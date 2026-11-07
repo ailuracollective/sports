@@ -151,6 +151,45 @@ func TestIntegrationTTL(t *testing.T) {
 	}
 }
 
+func TestIntegrationHit(t *testing.T) {
+	store := newIntegrationStore(t)
+	ctx := context.Background()
+
+	if _, err := store.Delete(ctx, "counter"); err != nil {
+		t.Fatalf("Delete() error = %v", err)
+	}
+
+	count, remaining, err := store.Hit(ctx, "counter", time.Minute)
+	if err != nil || count != 1 {
+		t.Fatalf("Hit() = %d, %v; want 1 with a full window", count, err)
+	}
+	if remaining <= 0 || remaining > time.Minute {
+		t.Errorf("remaining = %s, want within the window", remaining)
+	}
+
+	before, err := store.TTL(ctx, "counter")
+	if err != nil {
+		t.Fatalf("TTL() error = %v", err)
+	}
+	if count, _, err := store.Hit(ctx, "counter", time.Minute); err != nil || count != 2 {
+		t.Fatalf("second Hit() = %d, %v; want 2", count, err)
+	}
+	after, err := store.TTL(ctx, "counter")
+	if err != nil {
+		t.Fatalf("TTL() after Hit error = %v", err)
+	}
+	if after > before {
+		t.Errorf("TTL extended: %s > %s; a hit must not renew the window", after, before)
+	}
+
+	if _, err := store.Delete(ctx, "counter"); err != nil {
+		t.Fatalf("Delete() error = %v", err)
+	}
+	if count, remaining, err := store.Hit(ctx, "counter", time.Minute); err != nil || count != 1 || remaining < before {
+		t.Errorf("recreated Hit() = %d, %s; want a new full window", count, remaining)
+	}
+}
+
 func TestIntegrationNamespacesAndClear(t *testing.T) {
 	root := newIntegrationStore(t)
 	ctx := context.Background()

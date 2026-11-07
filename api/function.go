@@ -76,7 +76,7 @@ func router() (*gin.Engine, error) {
 	}
 	docs.Register(r)
 	health.Register(r)
-	if err := auth.Register(r, cfg, db); err != nil {
+	if err := auth.Register(r, cfg, db, appCache); err != nil {
 		return nil, err
 	}
 	return r, nil
