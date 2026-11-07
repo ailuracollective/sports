@@ -66,6 +66,20 @@ type Config struct {
 	SMTPFrom     string `env:"SMTP_FROM" envDefault:"no-reply@sports.local"`
 	// SMTPTLS requires STARTTLS. Disable it only for a local mail catcher.
 	SMTPTLS bool `env:"SMTP_TLS" envDefault:"true"`
+	// Valkey cache connection. CacheFailOpen degrades an unavailable cache to
+	// misses and no-ops instead of failing requests; it never hides invalid
+	// keys, serialization errors or use after close. CacheDefaultTTL applies
+	// when an operation passes a zero TTL. CacheNamespace isolates this API's
+	// keys from other applications sharing the server.
+	CacheHost        string        `env:"CACHE_HOST" envDefault:"localhost"`
+	CachePort        int           `env:"CACHE_PORT" envDefault:"6379"`
+	CachePassword    string        `env:"CACHE_PASSWORD"`
+	CacheDB          int           `env:"CACHE_DB" envDefault:"0"`
+	CacheNamespace   string        `env:"CACHE_NAMESPACE" envDefault:"sports"`
+	CacheDefaultTTL  time.Duration `env:"CACHE_DEFAULT_TTL" envDefault:"5m"`
+	CacheTimeout     time.Duration `env:"CACHE_TIMEOUT" envDefault:"500ms"`
+	CacheDialTimeout time.Duration `env:"CACHE_DIAL_TIMEOUT" envDefault:"2s"`
+	CacheFailOpen    bool          `env:"CACHE_FAIL_OPEN" envDefault:"true"`
 }
 
 // Load reads .env (if present) and the environment, applying defaults. It
@@ -113,6 +127,29 @@ func Load() (Config, error) {
 		if _, err := mail.ParseAddress(cfg.SMTPFrom); err != nil {
 			return Config{}, fmt.Errorf("SMTP_FROM must be a valid email address: %w", err)
 		}
+	}
+	cfg.CacheHost = strings.TrimSpace(cfg.CacheHost)
+	if cfg.CacheHost == "" {
+		return Config{}, fmt.Errorf("CACHE_HOST must not be empty")
+	}
+	if cfg.CachePort < 1 || cfg.CachePort > 65535 {
+		return Config{}, fmt.Errorf("CACHE_PORT must be between 1 and 65535, got %d", cfg.CachePort)
+	}
+	if cfg.CacheDB < 0 {
+		return Config{}, fmt.Errorf("CACHE_DB must not be negative, got %d", cfg.CacheDB)
+	}
+	cfg.CacheNamespace = strings.TrimSpace(cfg.CacheNamespace)
+	if cfg.CacheNamespace == "" {
+		return Config{}, fmt.Errorf("CACHE_NAMESPACE must not be empty")
+	}
+	if cfg.CacheDefaultTTL <= 0 {
+		return Config{}, fmt.Errorf("CACHE_DEFAULT_TTL must be positive, got %s", cfg.CacheDefaultTTL)
+	}
+	if cfg.CacheTimeout <= 0 {
+		return Config{}, fmt.Errorf("CACHE_TIMEOUT must be positive, got %s", cfg.CacheTimeout)
+	}
+	if cfg.CacheDialTimeout <= 0 {
+		return Config{}, fmt.Errorf("CACHE_DIAL_TIMEOUT must be positive, got %s", cfg.CacheDialTimeout)
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)

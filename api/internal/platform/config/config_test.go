@@ -49,6 +49,27 @@ func TestLoad(t *testing.T) {
 	if got := cfg.LogColor; got != "auto" {
 		t.Errorf("LogColor = %q, want %q", got, "auto")
 	}
+	if got := cfg.CacheHost; got != "localhost" {
+		t.Errorf("CacheHost = %q, want %q", got, "localhost")
+	}
+	if got := cfg.CachePort; got != 6379 {
+		t.Errorf("CachePort = %d, want 6379", got)
+	}
+	if got := cfg.CacheNamespace; got != "sports" {
+		t.Errorf("CacheNamespace = %q, want %q", got, "sports")
+	}
+	if got := cfg.CacheDefaultTTL; got != 5*time.Minute {
+		t.Errorf("CacheDefaultTTL = %s, want %s", got, 5*time.Minute)
+	}
+	if got := cfg.CacheTimeout; got != 500*time.Millisecond {
+		t.Errorf("CacheTimeout = %s, want %s", got, 500*time.Millisecond)
+	}
+	if got := cfg.CacheDialTimeout; got != 2*time.Second {
+		t.Errorf("CacheDialTimeout = %s, want %s", got, 2*time.Second)
+	}
+	if !cfg.CacheFailOpen {
+		t.Error("CacheFailOpen = false, want true by default")
+	}
 }
 
 func TestLoadLogSettings(t *testing.T) {
@@ -291,6 +312,82 @@ func TestLoadRejectsInvalidPasswordResetSettings(t *testing.T) {
 		{name: "empty web URL", env: map[string]string{"WEB_URL": " "}},
 		{name: "invalid SMTP port", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "0"}},
 		{name: "invalid SMTP from", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_FROM": "nope"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for key, value := range tt.env {
+				t.Setenv(key, value)
+			}
+			if _, err := Load(); err == nil {
+				t.Fatal("Load() error = nil, want an error")
+			}
+		})
+	}
+}
+
+func TestLoadCacheSettings(t *testing.T) {
+	t.Setenv("CACHE_HOST", " valkey.internal ")
+	t.Setenv("CACHE_PORT", "6380")
+	t.Setenv("CACHE_PASSWORD", "secret")
+	t.Setenv("CACHE_DB", "3")
+	t.Setenv("CACHE_NAMESPACE", " sports-staging ")
+	t.Setenv("CACHE_DEFAULT_TTL", "90s")
+	t.Setenv("CACHE_TIMEOUT", "250ms")
+	t.Setenv("CACHE_DIAL_TIMEOUT", "5s")
+	t.Setenv("CACHE_FAIL_OPEN", "false")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.CacheHost, "valkey.internal"; got != want {
+		t.Errorf("CacheHost = %q, want %q", got, want)
+	}
+	if got, want := cfg.CachePort, 6380; got != want {
+		t.Errorf("CachePort = %d, want %d", got, want)
+	}
+	if got, want := cfg.CachePassword, "secret"; got != want {
+		t.Errorf("CachePassword = %q, want %q", got, want)
+	}
+	if got, want := cfg.CacheDB, 3; got != want {
+		t.Errorf("CacheDB = %d, want %d", got, want)
+	}
+	if got, want := cfg.CacheNamespace, "sports-staging"; got != want {
+		t.Errorf("CacheNamespace = %q, want %q", got, want)
+	}
+	if got, want := cfg.CacheDefaultTTL, 90*time.Second; got != want {
+		t.Errorf("CacheDefaultTTL = %s, want %s", got, want)
+	}
+	if got, want := cfg.CacheTimeout, 250*time.Millisecond; got != want {
+		t.Errorf("CacheTimeout = %s, want %s", got, want)
+	}
+	if got, want := cfg.CacheDialTimeout, 5*time.Second; got != want {
+		t.Errorf("CacheDialTimeout = %s, want %s", got, want)
+	}
+	if cfg.CacheFailOpen {
+		t.Error("CacheFailOpen = true, want the configured false")
+	}
+}
+
+func TestLoadRejectsInvalidCacheSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{name: "empty host", env: map[string]string{"CACHE_HOST": " "}},
+		{name: "invalid port", env: map[string]string{"CACHE_PORT": "70000"}},
+		{name: "non-numeric port", env: map[string]string{"CACHE_PORT": "cache"}},
+		{name: "negative DB", env: map[string]string{"CACHE_DB": "-1"}},
+		{name: "empty namespace", env: map[string]string{"CACHE_NAMESPACE": " "}},
+		{name: "invalid default TTL", env: map[string]string{"CACHE_DEFAULT_TTL": "soon"}},
+		{name: "zero default TTL", env: map[string]string{"CACHE_DEFAULT_TTL": "0s"}},
+		{name: "invalid timeout", env: map[string]string{"CACHE_TIMEOUT": "soon"}},
+		{name: "zero timeout", env: map[string]string{"CACHE_TIMEOUT": "0s"}},
+		{name: "invalid dial timeout", env: map[string]string{"CACHE_DIAL_TIMEOUT": "soon"}},
+		{name: "zero dial timeout", env: map[string]string{"CACHE_DIAL_TIMEOUT": "0s"}},
+		{name: "invalid fail open", env: map[string]string{"CACHE_FAIL_OPEN": "sometimes"}},
 	}
 
 	for _, tt := range tests {
