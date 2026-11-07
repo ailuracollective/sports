@@ -74,8 +74,10 @@ type Store interface {
 	Delete(ctx context.Context, key string) (bool, error)
 	// Exists reports whether key exists.
 	Exists(ctx context.Context, key string) (bool, error)
-	// Expire sets a new TTL on key and reports whether it existed. A zero ttl
-	// uses the configured default; NoExpiration removes the expiry.
+	// Expire sets a new TTL on key and reports whether the expiry changed
+	// (false for a missing key or when removing an expiry that was already
+	// absent). A zero ttl uses the configured default; NoExpiration removes
+	// the expiry.
 	Expire(ctx context.Context, key string, ttl time.Duration) (bool, error)
 	// TTL returns the remaining lifetime of key, NoExpiration for a persistent
 	// key or ErrMiss when the key does not exist.

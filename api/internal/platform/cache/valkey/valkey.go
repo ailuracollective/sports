@@ -206,7 +206,8 @@ func (s *Store) Exists(ctx context.Context, key string) (bool, error) {
 	return count > 0, nil
 }
 
-// Expire implements cache.Store. A missing key reports false without an error.
+// Expire implements cache.Store. A missing key or a PERSIST that changes
+// nothing reports false without an error.
 func (s *Store) Expire(ctx context.Context, key string, ttl time.Duration) (bool, error) {
 	full, err := s.key(key)
 	if err != nil {
