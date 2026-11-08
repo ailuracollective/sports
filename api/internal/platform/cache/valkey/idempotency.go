@@ -18,7 +18,9 @@ local raw = redis.call('GET', KEYS[1])
 if not raw then return 0 end
 local record = cjson.decode(raw)
 if record.state ~= 'processing' or record.owner ~= ARGV[1] then return 0 end
-redis.call('PSETEX', KEYS[1], ARGV[3], ARGV[2])
+local completed = cjson.decode(ARGV[2])
+completed.fingerprint = record.fingerprint
+redis.call('PSETEX', KEYS[1], ARGV[3], cjson.encode(completed))
 return 1
 `)
 
