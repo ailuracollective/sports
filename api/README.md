@@ -247,12 +247,11 @@ commands; `Remember` re-checks the key inside the singleflight before loading.
 
 ### Idempotency storage primitives
 
-The opt-in HTTP idempotency work introduces a separate, fail-closed
-`cache.IdempotencyStore` contract backed by the existing Valkey connection.
-It uses `SetNX` for claims and `WATCH` + `TxPipelined` for owner-checked
-completion and release, without Lua scripts.
+Idempotency storage exposes a separate, provider-neutral, fail-closed
+`cache.IdempotencyStore` contract. Consumers depend on this interface;
+the composition root constructs and injects the storage adapter.
 
-See [Valkey idempotency storage](docs/idempotency-storage.md)
+See [Idempotency storage contract](docs/idempotency-storage.md)
 for the contract, lifecycle example, concurrency guarantees, failure behavior
 and test instructions. HTTP middleware and the public OpenAPI contract are
 separate concerns and are not enabled by these storage primitives alone.
