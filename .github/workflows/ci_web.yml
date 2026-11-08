@@ -3,10 +3,14 @@ name: Web
 on:
   push:
     branches: [main]
+    paths: ["api/**", "web/**", ".github/workflows/ci_web.yml"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["api/**", "web/**", ".github/workflows/ci_web.yml"]
 
 jobs:
   ci:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
