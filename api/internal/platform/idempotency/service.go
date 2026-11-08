@@ -227,16 +227,23 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 		return Result{}, err
 	}
 
-	record, err := s.record(response)
-	if err != nil {
+	if err := validateStatus(response.Status); err != nil {
 		s.release(ctx, key, owner)
 		return Result{}, err
 	}
 
-	if !retainable(record.Status) {
+	// Retention limits and header selection only matter for responses that are
+	// stored; an unsuccessful response is released regardless of its size.
+	if !retainable(response.Status) {
 		s.release(ctx, key, owner)
 		s.logDecision(request, DecisionExecuted)
 		return Result{Decision: DecisionExecuted}, nil
+	}
+
+	record, err := s.record(response)
+	if err != nil {
+		s.release(ctx, key, owner)
+		return Result{}, err
 	}
 
 	allowed, err := s.lifecycle.CanComplete(cache.IdempotencyProcessing)
@@ -302,8 +309,8 @@ func (s *Service) inspect(ctx context.Context, request Request, key, fingerprint
 // outside the allowlist are dropped rather than rejected: middleware captures
 // every header, and only replay-safe ones belong in storage.
 func (s *Service) record(response Response) (cache.IdempotencyRecord, error) {
-	if response.Status < 100 || response.Status > 599 {
-		return cache.IdempotencyRecord{}, fmt.Errorf("%w: status %d is outside 100-599", ErrInvalidResponse, response.Status)
+	if err := validateStatus(response.Status); err != nil {
+		return cache.IdempotencyRecord{}, err
 	}
 	if len(response.Body) > s.maxResponseBodyBytes {
 		return cache.IdempotencyRecord{}, fmt.Errorf(
@@ -380,6 +387,13 @@ func (s *Service) logDecision(request Request, decision Decision) {
 // redirects are released: they are either transient or cheap to recompute.
 func retainable(status int) bool {
 	return status >= 200 && status < 300
+}
+
+func validateStatus(status int) error {
+	if status < 100 || status > 599 {
+		return fmt.Errorf("%w: status %d is outside 100-599", ErrInvalidResponse, status)
+	}
+	return nil
 }
 
 // replayableHeaders is the allowlist of response headers a replay repeats.

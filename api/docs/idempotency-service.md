@@ -61,8 +61,9 @@ Only successful responses are retained:
 
 Retained data is bounded and selected:
 
-- The response body is limited to 64 KiB by default. A larger body fails with
-  `ErrInvalidResponse` and releases the reservation.
+- The retained response body is limited to 64 KiB by default. A larger
+  successful body fails with `ErrInvalidResponse` and releases the reservation;
+  unsuccessful responses are released whatever their size.
 - Only `Content-Type`, `Content-Language`, `Location` and `Link` are retained,
   as single values. Cookies, credentials, caching directives and hop-by-hop
   headers are dropped before storage.
@@ -83,7 +84,7 @@ leaves its reservation until the lease expires.
 | Error | When |
 | --- | --- |
 | `ErrInvalidRequest` | Missing or malformed scope, actor, key, method or route; oversized body; nil operation. The store is not touched. |
-| `ErrInvalidResponse` | A response status outside 100–599, an oversized body or an unsafe retained header. The reservation is released. |
+| `ErrInvalidResponse` | A response status outside 100–599, an oversized retained body or an unsafe retained header. The reservation is released. |
 | `ErrStorage` | The reservation store failed. The underlying `cache.ErrMiss` or `cache.ErrUnavailable` stays in the error chain. |
 
 Reservation operations fail closed: the operation never runs without a

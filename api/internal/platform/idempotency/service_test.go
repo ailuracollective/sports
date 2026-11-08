@@ -332,6 +332,24 @@ func TestExecuteReleasesUnsuccessfulResponse(t *testing.T) {
 	}
 }
 
+func TestExecuteDoesNotApplyRetentionLimitsToUnsuccessfulResponses(t *testing.T) {
+	store := newFakeStore()
+	service := testService(t, store, Options{MaxResponseBodyBytes: 4})
+
+	result, err := service.Execute(context.Background(), testRequest(), func(context.Context) (Response, error) {
+		return Response{Status: 500, Body: []byte("much larger than the retention limit")}, nil
+	})
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if result.Decision != DecisionExecuted || result.Retained {
+		t.Fatalf("result = %+v, want executed and not retained", result)
+	}
+	if store.stored() != 0 {
+		t.Fatal("unsuccessful response left a reservation behind")
+	}
+}
+
 func TestExecuteReleasesOnOperationError(t *testing.T) {
 	store := newFakeStore()
 	service := testService(t, store, Options{})
