@@ -11,6 +11,7 @@ import (
 
 	"github.com/GoogleCloudPlatform/functions-framework-go/functions"
 	"github.com/gin-gonic/gin"
+	"github.com/rs/zerolog"
 	zlog "github.com/rs/zerolog/log"
 	"github.com/uptrace/bun"
 
@@ -21,6 +22,9 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
+	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -35,8 +39,10 @@ var (
 
 	cacheOnce sync.Once
 	// appCache is the process-wide cache. Feature slices receive it from this
-	// composition root; it owns one connection pool for the whole process.
-	appCache cache.Store
+	// composition root; it owns one connection pool for the whole process. It
+	// is the concrete Valkey store because the composition root also builds the
+	// idempotency reservation view from it.
+	appCache *valkey.Store
 	cacheErr error
 )
 
@@ -70,6 +76,22 @@ func router() (*gin.Engine, error) {
 		return nil, err
 	}
 
+	reservations, err := appCache.Idempotency("idempotency")
+	if err != nil {
+		return nil, fmt.Errorf("idempotency reservations: %w", err)
+	}
+	service, err := newIdempotencyService(cfg, reservations)
+	if err != nil {
+		return nil, err
+	}
+
+	return buildRouter(cfg, logger, db, appCache, service)
+}
+
+// buildRouter assembles the HTTP app from ready dependencies. router is the
+// production caller; tests inject an isolated database, cache and idempotency
+// service instead of the process-wide singletons.
+func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cache.Store, service *idempotency.Service) (*gin.Engine, error) {
 	r, err := web.New(cfg, logger)
 	if err != nil {
 		return nil, err
@@ -79,10 +101,42 @@ func router() (*gin.Engine, error) {
 	if err := auth.Bootstrap(cfg, db); err != nil {
 		return nil, err
 	}
-	if err := auth.Register(r, cfg, db, appCache); err != nil {
+	if err := auth.Register(r, cfg, db, store, service); err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+// newIdempotencyService builds the one service shared by every protected
+// route. The state-machine registry is frozen before the service is built, so
+// a missing definition or an invalid option stops the process at startup.
+func newIdempotencyService(cfg config.Config, reservations cache.IdempotencyStore) (*idempotency.Service, error) {
+	registry := statemachine.NewRegistry()
+	if err := registry.Register(idempotency.Definition()); err != nil {
+		return nil, fmt.Errorf("register idempotency definition: %w", err)
+	}
+	registry.Freeze()
+
+	machines, err := looplab.NewService(registry)
+	if err != nil {
+		return nil, fmt.Errorf("idempotency state machine: %w", err)
+	}
+	lifecycle, err := idempotency.NewLifecycle(machines)
+	if err != nil {
+		return nil, fmt.Errorf("idempotency lifecycle: %w", err)
+	}
+
+	service, err := idempotency.NewService(reservations, lifecycle, idempotency.Options{
+		LeaseTTL:             cfg.IdempotencyLeaseTTL,
+		RetentionTTL:         cfg.IdempotencyRetentionTTL,
+		MaxRequestBodyBytes:  cfg.IdempotencyMaxRequestBodyBytes,
+		MaxResponseBodyBytes: cfg.IdempotencyMaxResponseBodyBytes,
+		Logger:               &zlog.Logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("idempotency service: %w", err)
+	}
+	return service, nil
 }
 
 // openDatabase opens the process-wide connection pool and applies the

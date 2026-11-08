@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 )
 
 func TestLoad(t *testing.T) {
@@ -28,8 +30,8 @@ func TestLoad(t *testing.T) {
 	if got, want := cfg.AllowedMethods, []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"}; !slices.Equal(got, want) {
 		t.Errorf("AllowedMethods = %v, want %v", got, want)
 	}
-	if got := cfg.AllowedHeaders; len(got) != 2 || got[1] != "Authorization" {
-		t.Errorf("AllowedHeaders = %v, want the default list", got)
+	if got, want := cfg.AllowedHeaders, []string{"Content-Type", "Authorization", "Idempotency-Key"}; !slices.Equal(got, want) {
+		t.Errorf("AllowedHeaders = %v, want %v", got, want)
 	}
 	if cfg.DatabaseURL == "" {
 		t.Error("DatabaseURL is empty, want a default DSN")
@@ -234,6 +236,13 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{name: "invalid rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "soon"}},
 		{name: "zero rate limit window", env: map[string]string{"RATE_LIMIT_WINDOW": "0s"}},
 		{name: "invalid trusted proxy", env: map[string]string{"TRUSTED_PROXIES": "not-a-proxy"}},
+		{name: "zero idempotency lease", env: map[string]string{"IDEMPOTENCY_LEASE_TTL": "0s"}},
+		{name: "negative idempotency lease", env: map[string]string{"IDEMPOTENCY_LEASE_TTL": "-1s"}},
+		{name: "invalid idempotency retention", env: map[string]string{"IDEMPOTENCY_RETENTION_TTL": "soon"}},
+		{name: "zero idempotency retention", env: map[string]string{"IDEMPOTENCY_RETENTION_TTL": "0s"}},
+		{name: "zero idempotency request limit", env: map[string]string{"IDEMPOTENCY_MAX_REQUEST_BODY_BYTES": "0"}},
+		{name: "negative idempotency request limit", env: map[string]string{"IDEMPOTENCY_MAX_REQUEST_BODY_BYTES": "-1"}},
+		{name: "zero idempotency response limit", env: map[string]string{"IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES": "0"}},
 	}
 
 	for _, tt := range tests {
@@ -245,6 +254,53 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 				t.Fatal("Load() error = nil, want an error")
 			}
 		})
+	}
+}
+
+func TestLoadIdempotencySettings(t *testing.T) {
+	t.Setenv("IDEMPOTENCY_LEASE_TTL", "45s")
+	t.Setenv("IDEMPOTENCY_RETENTION_TTL", "2h")
+	t.Setenv("IDEMPOTENCY_MAX_REQUEST_BODY_BYTES", "2048")
+	t.Setenv("IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES", "1024")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.IdempotencyLeaseTTL, 45*time.Second; got != want {
+		t.Errorf("IdempotencyLeaseTTL = %s, want %s", got, want)
+	}
+	if got, want := cfg.IdempotencyRetentionTTL, 2*time.Hour; got != want {
+		t.Errorf("IdempotencyRetentionTTL = %s, want %s", got, want)
+	}
+	if got, want := cfg.IdempotencyMaxRequestBodyBytes, 2048; got != want {
+		t.Errorf("IdempotencyMaxRequestBodyBytes = %d, want %d", got, want)
+	}
+	if got, want := cfg.IdempotencyMaxResponseBodyBytes, 1024; got != want {
+		t.Errorf("IdempotencyMaxResponseBodyBytes = %d, want %d", got, want)
+	}
+}
+
+func TestLoadIdempotencyDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	// The environment defaults mirror the service constants so an omitted
+	// variable never changes the documented behavior.
+	if got, want := cfg.IdempotencyLeaseTTL, idempotency.DefaultLeaseTTL; got != want {
+		t.Errorf("IdempotencyLeaseTTL = %s, want the service default %s", got, want)
+	}
+	if got, want := cfg.IdempotencyRetentionTTL, idempotency.DefaultRetentionTTL; got != want {
+		t.Errorf("IdempotencyRetentionTTL = %s, want the service default %s", got, want)
+	}
+	if got, want := cfg.IdempotencyMaxRequestBodyBytes, idempotency.DefaultMaxRequestBodyBytes; got != want {
+		t.Errorf("IdempotencyMaxRequestBodyBytes = %d, want the service default %d", got, want)
+	}
+	if got, want := cfg.IdempotencyMaxResponseBodyBytes, idempotency.DefaultMaxResponseBodyBytes; got != want {
+		t.Errorf("IdempotencyMaxResponseBodyBytes = %d, want the service default %d", got, want)
 	}
 }
 

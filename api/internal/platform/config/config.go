@@ -20,7 +20,7 @@ const MinJWTSecretLength = 32
 type Config struct {
 	AllowedOrigins []string `env:"ALLOWED_ORIGIN" envDefault:"*"`
 	AllowedMethods []string `env:"ALLOWED_METHODS" envDefault:"GET, POST, PATCH, DELETE, OPTIONS"`
-	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization"`
+	AllowedHeaders []string `env:"ALLOWED_HEADERS" envDefault:"Content-Type, Authorization, Idempotency-Key"`
 	// TrustedProxies lists the IPs and CIDRs whose forwarding headers may set
 	// the client address. Empty means the direct peer is used.
 	TrustedProxies []string `env:"TRUSTED_PROXIES"`
@@ -80,6 +80,16 @@ type Config struct {
 	CacheTimeout     time.Duration `env:"CACHE_TIMEOUT" envDefault:"500ms"`
 	CacheDialTimeout time.Duration `env:"CACHE_DIAL_TIMEOUT" envDefault:"2s"`
 	CacheFailOpen    bool          `env:"CACHE_FAIL_OPEN" envDefault:"true"`
+	// Idempotency for the protected administration mutations. The lease bounds
+	// how long an in-progress request blocks a duplicate; the retention TTL
+	// bounds how long a completed response can be replayed. The byte limits
+	// bound the fingerprinted request body and the retained response body.
+	// The defaults mirror the idempotency service constants; config_test keeps
+	// both in sync.
+	IdempotencyLeaseTTL             time.Duration `env:"IDEMPOTENCY_LEASE_TTL" envDefault:"30s"`
+	IdempotencyRetentionTTL         time.Duration `env:"IDEMPOTENCY_RETENTION_TTL" envDefault:"24h"`
+	IdempotencyMaxRequestBodyBytes  int           `env:"IDEMPOTENCY_MAX_REQUEST_BODY_BYTES" envDefault:"1048576"`
+	IdempotencyMaxResponseBodyBytes int           `env:"IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES" envDefault:"65536"`
 }
 
 // Load reads .env (if present) and the environment, applying defaults. It
@@ -150,6 +160,18 @@ func Load() (Config, error) {
 	}
 	if cfg.CacheDialTimeout <= 0 {
 		return Config{}, fmt.Errorf("CACHE_DIAL_TIMEOUT must be positive, got %s", cfg.CacheDialTimeout)
+	}
+	if cfg.IdempotencyLeaseTTL <= 0 {
+		return Config{}, fmt.Errorf("IDEMPOTENCY_LEASE_TTL must be positive, got %s", cfg.IdempotencyLeaseTTL)
+	}
+	if cfg.IdempotencyRetentionTTL <= 0 {
+		return Config{}, fmt.Errorf("IDEMPOTENCY_RETENTION_TTL must be positive, got %s", cfg.IdempotencyRetentionTTL)
+	}
+	if cfg.IdempotencyMaxRequestBodyBytes <= 0 {
+		return Config{}, fmt.Errorf("IDEMPOTENCY_MAX_REQUEST_BODY_BYTES must be positive, got %d", cfg.IdempotencyMaxRequestBodyBytes)
+	}
+	if cfg.IdempotencyMaxResponseBodyBytes <= 0 {
+		return Config{}, fmt.Errorf("IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES must be positive, got %d", cfg.IdempotencyMaxResponseBodyBytes)
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)
