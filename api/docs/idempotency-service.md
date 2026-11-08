@@ -216,8 +216,8 @@ Only the service's allowlist is replayed: `Content-Type`, `Content-Language`,
 headers and headers of the current request (`X-Request-ID`, CORS) are not stored
 and never overwrite the live response.
 
-No route mounts the middleware yet; endpoint selection belongs to the follow-up
-integration.
+No route mounts the middleware by default. The routes that opt in are listed
+in [Protected routes in Sports](#protected-routes-in-sports).
 
 ## Options
 
@@ -246,3 +246,135 @@ an assembled Gin router and cover status and body replay, safe-header
 selection, concurrency, mismatch, missing and invalid keys, fail-closed
 storage errors, response-writer edge cases, oversized bodies, unprotected
 routes and request-context preservation.
+
+`api/idempotency_integration_test.go` assembles the production graph
+(`buildRouter`) over an isolated SQLite database and a real Valkey store. It
+signs in an administrator, then exercises the protected routes for replay,
+mismatch, concurrent conflict, expiry and outage. It is skipped unless
+`CACHE_TEST_ADDR` is set:
+
+```sh
+cd api
+docker compose up -d valkey
+CACHE_TEST_ADDR=127.0.0.1:6379 CACHE_TEST_PASSWORD=sports-dev CACHE_TEST_DB=15 \
+  go test . -run TestIntegration -count=1 -v
+```
+
+## Protected routes in Sports
+
+Four administration mutations mount `web.Idempotent`, each with its own scope:
+
+| Operation | Scope | Handler |
+| --- | --- | --- |
+| `POST /api/admin/permissions` | `admin.permissions.create` | `AccessHandler.CreatePermission` |
+| `POST /api/admin/roles` | `admin.roles.create` | `AccessHandler.CreateRole` |
+| `DELETE /api/admin/permissions/{id}` | `admin.permissions.delete` | `AccessHandler.DeletePermission` |
+| `DELETE /api/admin/roles/{id}` | `admin.roles.delete` | `AccessHandler.DeleteRole` |
+
+The middleware runs after `RequireAuth` and after `RequirePermission`: an
+unauthenticated caller still gets `401`, an unauthorised one still gets `403`,
+and neither needs a key. Only an authorised side effect claims a reservation.
+
+### Why these four
+
+The selection came from the handlers' side effects, not from HTTP verbs:
+
+- A `POST` create would answer `409` on retry (duplicate name, or duplicate
+  client-generated id). Replaying the stored `201` keeps a double submit
+  indistinguishable from one submit.
+- A `DELETE` would answer `404` on retry after the first success. Replaying the
+  stored `204` keeps a retry successful.
+- `POST /api/auth/logout` and `POST /api/auth/password/change` revoke the
+  credential used to call them, so a retry fails `RequireAuth` before the
+  middleware could replay. They are not eligible.
+- `POST /api/auth/register`, `login`, `refresh`, `password/forgot` and
+  `password/reset` are unauthenticated, so there is no actor to scope a key to.
+- The `PUT` sync routes (`/users/{id}/roles`, `/users/{id}/permissions`,
+  `/roles/{id}/permissions`) replace the whole set and the `PATCH` routes merge
+  attributes: a repeat already produces the same state, so requiring a key
+  would only break existing clients.
+- All `GET` routes stay unchanged.
+
+### Configuration
+
+`config.Load` parses and validates the four `IDEMPOTENCY_*` variables before
+the service is built; a non-positive TTL or size limit stops startup. The
+composition root maps them to `idempotency.Options` in `function.go`, and the
+environment defaults mirror the package constants:
+
+| Variable | Default | Maps to |
+| --- | --- | --- |
+| `IDEMPOTENCY_LEASE_TTL` | `30s` | `Options.LeaseTTL` |
+| `IDEMPOTENCY_RETENTION_TTL` | `24h` | `Options.RetentionTTL` |
+| `IDEMPOTENCY_MAX_REQUEST_BODY_BYTES` | `1048576` | `Options.MaxRequestBodyBytes` |
+| `IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES` | `65536` | `Options.MaxResponseBodyBytes` |
+
+The environment defaults mirror the `idempotency.Default*` constants; the
+config test keeps both in sync. Production always passes the parsed values,
+while a zero `Options` field selects the service default for tests that build
+the service directly.
+
+### Keys, TTL and replay
+
+The client generates the key and must resend the same value for every retry of
+the same logical request; the middleware never invents one. The key is hashed
+with the scope and the authenticated actor before storage, so the same key on
+another endpoint or by another actor is independent. The fingerprint covers
+the method, the canonical route and the body bytes: a retry must resend the
+body byte for byte, and JSON key order or whitespace changes are a different
+request.
+
+A retained response is replayable for `IDEMPOTENCY_RETENTION_TTL`; an
+in-progress claim blocks duplicates for `IDEMPOTENCY_LEASE_TTL`. When the
+retention TTL elapses the operation can run again, so retention bounds the
+retry window, not the business uniqueness.
+
+The two `DELETE` routes have no body, and their identity is the canonical route
+(`/api/admin/permissions/:id`), so two deletes that differ only by `{id}` are
+indistinguishable to the fingerprint. A client must use a distinct key for each
+resource: reusing a key across two ids replays the first response and leaves
+the second resource untouched. Mismatch detection covers the body, so it cannot
+catch a different `{id}`.
+
+### Failure handling
+
+The route fails closed:
+
+| Situation | Answer |
+| --- | --- |
+| Missing key | `400 idempotency_key_required` |
+| Invalid key | `400 invalid_idempotency_key` |
+| Identical request still running | `409 idempotency_in_progress` |
+| Key reused for different content | `422 idempotency_key_reused` |
+| Valkey unavailable | `503 idempotency_unavailable`, handler did not run |
+| Any other storage failure | `500 internal_error`, handler did not run |
+
+The operation runs only after a successful claim. Failures after the handler
+succeeded never turn the successful response into an error: the reservation is
+released, the response passes through with `Retained == false`, and the client
+may retry later. `CACHE_FAIL_OPEN` does not apply here: idempotency always
+fails closed on an unavailable store.
+
+### Limits and operating assumptions
+
+- **Best effort, not exactly-once.** Idempotency narrows a retry window; it
+  does not make a side effect transactional.
+- **No atomicity with SQLite.** The business write and the Valkey response are
+  separate commits. A crash between the SQLite commit and the Valkey completion
+  leaves the side effect applied but unreplayable: the client's retry runs the
+  handler again and gets the duplicate-name `409` (or a second delete `404`).
+  That is the documented response-storage failure window.
+- **Valkey persistence.** Replay depends on the reservation surviving in
+  Valkey for the retention TTL. Run Valkey with the persistence and eviction
+  policy the deployment needs; a restart that loses reservations only shortens
+  the replay window, it never replays the wrong response.
+- **One backend instance is the operating assumption.** SQLite is local to an
+  instance; a response replayed by a different instance could describe a row
+  that instance's database does not share. Keep one API instance while this
+  assumption holds.
+- **Future scale-out.** Before running multiple instances, move the business
+  database to a shared store (and confirm one logical writer per resource), then
+  the Valkey reservation is already shared across instances because every
+  instance points at the same server and namespace. The key, scope and
+  fingerprint are process-independent, so the decision logic needs no change.
+

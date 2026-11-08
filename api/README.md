@@ -44,7 +44,7 @@ of falling back to a default.
 | ----------------- | --------------------------- | -------------------------------- |
 | `ALLOWED_ORIGIN`  | `*`                         | CORS origins, comma-separated    |
 | `ALLOWED_METHODS` | `GET, POST, PATCH, DELETE, OPTIONS` | CORS methods, comma-separated |
-| `ALLOWED_HEADERS` | `Content-Type, Authorization` | CORS headers, comma-separated  |
+| `ALLOWED_HEADERS` | `Content-Type, Authorization, Idempotency-Key` | CORS headers, comma-separated  |
 | `TRUSTED_PROXIES` | empty                       | Proxy IPs/CIDRs allowed to set client IP headers |
 | `DATABASE_URL`    | `file:sports.db?...`        | SQLite DSN (Bun)                 |
 | `DB_MAX_OPEN_CONNS` | `1`                       | Max open DB connections (pool)   |
@@ -72,6 +72,10 @@ of falling back to a default.
 | `CACHE_TIMEOUT`   | `500ms`                     | Per-operation timeout            |
 | `CACHE_DIAL_TIMEOUT` | `2s`                     | TCP dial timeout                 |
 | `CACHE_FAIL_OPEN` | `true`                      | Degrade an unavailable cache to misses/no-ops |
+| `IDEMPOTENCY_LEASE_TTL` | `30s`                 | How long an in-flight request blocks a duplicate |
+| `IDEMPOTENCY_RETENTION_TTL` | `24h`             | How long a completed response can be replayed |
+| `IDEMPOTENCY_MAX_REQUEST_BODY_BYTES` | `1048576` | Largest body included in the request fingerprint |
+| `IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES` | `65536` | Largest response body kept for replay |
 | `LOG_LEVEL`       | `info`                      | Minimum structured log level     |
 | `LOG_FORMAT`      | `json`                      | `json` for aggregators, `console` locally |
 | `LOG_COLOR`       | `auto`                      | Console colors: `auto` honors `NO_COLOR`, `always`, `never` |
@@ -267,11 +271,25 @@ and replays an allowlisted set of headers.
 `web.Idempotent` exposes the service to one Gin route at a time: it validates
 `Idempotency-Key`, preserves the request body for the handler and maps the
 decisions to JSON:API errors (400, 409, 422) or 503 when the store is
-unavailable. The middleware stays opt-in and no route mounts it yet.
+unavailable. The middleware stays opt-in and four administration mutations
+mount it today:
+
+| Operation | Scope | Why it opts in |
+| --- | --- | --- |
+| `POST /api/admin/permissions` | `admin.permissions.create` | A retry would hit the duplicate-name conflict |
+| `POST /api/admin/roles` | `admin.roles.create` | A retry would hit the duplicate-name conflict |
+| `DELETE /api/admin/permissions/{id}` | `admin.permissions.delete` | A retry would answer `404` after the first success |
+| `DELETE /api/admin/roles/{id}` | `admin.roles.delete` | A retry would answer `404` after the first success |
+
+Callers of those four routes must send `Idempotency-Key`; every other route
+keeps its previous contract and needs no key. The header is in the default
+`ALLOWED_HEADERS`, so browser preflights pass. The TTLs and size limits come
+from the `IDEMPOTENCY_*` variables above and are validated at startup.
 
 See [Idempotency service](docs/idempotency-service.md) for the decision table,
-retention policy, HTTP contract and wiring example. The public OpenAPI contract
-belongs to the endpoint integration that selects the protected routes.
+retention policy, HTTP contract, route-selection rationale and deployment
+assumptions. The public OpenAPI contract documents the header and the
+400/409/422/503 outcomes for each protected operation.
 
 ### Running Valkey locally
 
