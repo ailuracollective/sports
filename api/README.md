@@ -252,7 +252,7 @@ The opt-in HTTP idempotency work introduces a separate, fail-closed
 It uses `SetNX` for claims and `WATCH` + `TxPipelined` for owner-checked
 completion and release, without Lua scripts.
 
-See [Valkey idempotency storage](internal/platform/cache/IDEMPOTENCY.md)
+See [Valkey idempotency storage](docs/idempotency-storage.md)
 for the contract, lifecycle example, concurrency guarantees, failure behavior
 and test instructions. HTTP middleware and the public OpenAPI contract are
 separate concerns and are not enabled by these storage primitives alone.
