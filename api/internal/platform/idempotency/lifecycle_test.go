@@ -41,8 +41,21 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal("expected invalid state error")
 	}
 }
+
 func TestNewLifecycleRejectsNil(t *testing.T) {
 	if _, err := NewLifecycle(nil); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestNewLifecycleRequiresRegisteredDefinition(t *testing.T) {
+	registry := statemachine.NewRegistry()
+	registry.Freeze()
+	machines, err := looplab.NewService(registry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewLifecycle(machines); err == nil {
+		t.Fatal("expected error when Definition() is not registered")
 	}
 }

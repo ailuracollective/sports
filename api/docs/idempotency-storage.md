@@ -108,9 +108,23 @@ if err != nil {
 }
 if !claimed {
     record, err := reservations.Read(ctx, key)
-    // The service must distinguish processing, replay and mismatched payloads.
-    _ = record
-    return err
+    if err != nil {
+        return err // fail closed; cache.ErrMiss means the lease already expired
+    }
+    if record.Fingerprint != fingerprint {
+        // Same key, different payload: reject instead of replaying.
+        return fmt.Errorf("idempotency: fingerprint mismatch")
+    }
+    switch record.State {
+    case cache.IdempotencyCompleted:
+        // Replay record.Status, record.Headers and record.Body.
+        return nil
+    case cache.IdempotencyProcessing:
+        // The original attempt is still running: retry later or answer 409.
+        return fmt.Errorf("idempotency: request in progress")
+    default:
+        return fmt.Errorf("idempotency: unknown record state %q", record.State)
+    }
 }
 
 // After the protected handler has produced a response:

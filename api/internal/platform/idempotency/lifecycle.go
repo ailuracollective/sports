@@ -36,6 +36,11 @@ func NewLifecycle(machines statemachine.Service) (*Lifecycle, error) {
 	if machines == nil {
 		return nil, fmt.Errorf("idempotency: state machine service is required")
 	}
+	// Fail at construction when Definition() was never registered, instead of
+	// on every CanComplete call.
+	if _, err := machines.New(definitionName, ""); err != nil {
+		return nil, fmt.Errorf("idempotency: register Definition() before NewLifecycle: %w", err)
+	}
 	return &Lifecycle{machines: machines}, nil
 }
 

@@ -19,7 +19,11 @@ func (s *Store) Idempotency(namespace string) (cache.IdempotencyStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &idempotencyStore{store: scoped.(*Store)}, nil
+	view, ok := scoped.(*Store)
+	if !ok {
+		return nil, fmt.Errorf("cache: idempotency requires a *valkey.Store, got %T", scoped)
+	}
+	return &idempotencyStore{store: view}, nil
 }
 
 type idempotencyStore struct{ store *Store }
@@ -78,7 +82,7 @@ func (i *idempotencyStore) Read(ctx context.Context, key string) (cache.Idempote
 		return record, i.store.resultErr(ctx, "idempotency_read", key, err)
 	}
 	if err := json.Unmarshal(raw, &record); err != nil {
-		return record, fmt.Errorf("cache: decode idempotency record: %w", err)
+		return record, fmt.Errorf("%w: decode stored record: %v", cache.ErrInvalidReservation, err)
 	}
 	if record.State != cache.IdempotencyProcessing && record.State != cache.IdempotencyCompleted {
 		return record, fmt.Errorf("%w: unexpected stored state", cache.ErrInvalidReservation)
