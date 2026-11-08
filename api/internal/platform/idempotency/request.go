@@ -94,6 +94,14 @@ func validateKey(key string) error {
 	return validateVisibleASCII("key", key, MaxKeyLength)
 }
 
+// ValidateKey reports whether key is acceptable as a client idempotency key:
+// non-empty, at most MaxKeyLength bytes and printable ASCII without spaces. The
+// HTTP layer validates the header before reading the body; Request.validate
+// repeats the check before the store is touched.
+func ValidateKey(key string) error {
+	return validateKey(key)
+}
+
 // validateVisibleASCII rejects empty, oversized and non-printable values. The
 // request identity fields are compared and hashed, so whitespace and control
 // characters would make equivalent-looking requests disagree.

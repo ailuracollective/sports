@@ -156,6 +156,17 @@ func NewService(reservations cache.IdempotencyStore, lifecycle *Lifecycle, optio
 	}, nil
 }
 
+// MaxRequestBodyBytes returns the configured limit for the fingerprinted request
+// body. The HTTP layer uses it to read and restore the body without guessing the
+// service's configuration.
+func (s *Service) MaxRequestBodyBytes() int { return s.maxRequestBodyBytes }
+
+// MaxResponseBodyBytes returns the configured limit for a retained response
+// body. The HTTP layer uses it to bound its capture buffer: a larger body is
+// kept one byte above the limit so the service releases it as unretainable
+// instead of storing a truncated response.
+func (s *Service) MaxResponseBodyBytes() int { return s.maxResponseBodyBytes }
+
 // resolveTTL applies the cache TTL rules and rejects persistent reservations.
 func resolveTTL(name string, ttl, fallback time.Duration) (time.Duration, error) {
 	resolved, err := cache.ResolveTTL(ttl, fallback)
