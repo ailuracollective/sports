@@ -75,3 +75,15 @@ func TestIdempotencyFailClosedAndValidation(t *testing.T) {
  if _,err:=store.Claim(context.Background(),"key","","fingerprint",time.Minute);!errors.Is(err,cache.ErrInvalidReservation) { t.Fatalf("invalid owner = %v",err) }
  if _,err:=store.Claim(context.Background(),"key","owner","",time.Minute);!errors.Is(err,cache.ErrInvalidReservation) { t.Fatalf("invalid fingerprint = %v",err) }
 }
+
+func TestIntegrationIdempotencyNamespaceIsolation(t *testing.T) {
+ root := newIntegrationStore(t)
+ first, err := root.Idempotency("first")
+ if err != nil { t.Fatal(err) }
+ second, err := root.Idempotency("second")
+ if err != nil { t.Fatal(err) }
+ ctx := context.Background()
+ if ok, err := first.Claim(ctx, "same", "one", "a", time.Minute); err != nil || !ok { t.Fatalf("first claim: %v, %v", ok, err) }
+ if ok, err := second.Claim(ctx, "same", "two", "b", time.Minute); err != nil || !ok { t.Fatalf("second claim: %v, %v", ok, err) }
+ if record, err := second.Read(ctx, "same"); err != nil || record.Fingerprint != "b" { t.Fatalf("second read: %+v, %v", record, err) }
+}
