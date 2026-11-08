@@ -3,6 +3,7 @@ package valkey
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -10,27 +11,6 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 )
-
-// The scripts make ownership checks and state transitions indivisible.
-// A stale worker cannot complete or release a newly acquired reservation.
-var completeReservation = redis.NewScript(`
-local raw = redis.call('GET', KEYS[1])
-if not raw then return 0 end
-local record = cjson.decode(raw)
-if record.state ~= 'processing' or record.owner ~= ARGV[1] then return 0 end
-local completed = cjson.decode(ARGV[2])
-completed.fingerprint = record.fingerprint
-redis.call('PSETEX', KEYS[1], ARGV[3], cjson.encode(completed))
-return 1
-`)
-
-var releaseReservation = redis.NewScript(`
-local raw = redis.call('GET', KEYS[1])
-if not raw then return 0 end
-local record = cjson.decode(raw)
-if record.state ~= 'processing' or record.owner ~= ARGV[1] then return 0 end
-return redis.call('DEL', KEYS[1])
-`)
 
 // Idempotency returns a namespace-scoped fail-closed idempotency store.
 // It shares the underlying connection pool with the ordinary cache store.
@@ -106,49 +86,63 @@ func (i *idempotencyStore) Read(ctx context.Context, key string) (cache.Idempote
 	return record, nil
 }
 
+// transition uses WATCH to atomically verify ownership before updating a
+// reservation. Concurrent modifications abort the transaction.
+func (i *idempotencyStore) transition(ctx context.Context, key, full, owner, operation string, response *cache.IdempotencyRecord, ttl time.Duration) (bool, error) {
+ opCtx, cancel := i.store.opContext(ctx)
+ defer cancel()
+ const maxAttempts = 5
+ for attempt := 0; attempt < maxAttempts; attempt++ {
+  changed := false
+  err := i.store.state.client.Watch(opCtx, func(tx *redis.Tx) error {
+   raw, err := tx.Get(opCtx, full).Bytes()
+   if errors.Is(err, redis.Nil) { return nil }
+   if err != nil { return err }
+   var current cache.IdempotencyRecord
+   if err := json.Unmarshal(raw, &current); err != nil {
+    return fmt.Errorf("%w: decode stored record: %v", cache.ErrInvalidReservation, err)
+   }
+   if current.State != cache.IdempotencyProcessing || current.Owner != owner { return nil }
+   _, err = tx.TxPipelined(opCtx, func(pipe redis.Pipeliner) error {
+    if response == nil {
+     pipe.Del(opCtx, full)
+    } else {
+     completed := *response
+     completed.State = cache.IdempotencyCompleted
+     completed.Owner = owner
+     completed.Fingerprint = current.Fingerprint
+     payload, err := json.Marshal(completed)
+     if err != nil { return fmt.Errorf("%w: encode response: %v", cache.ErrInvalidReservation, err) }
+     pipe.Set(opCtx, full, payload, ttl)
+    }
+    return nil
+   })
+   if err == nil { changed = true }
+   return err
+  }, full)
+  if errors.Is(err, redis.TxFailedErr) { continue }
+  if err != nil {
+   if errors.Is(err, cache.ErrInvalidReservation) { return false, err }
+   return false, i.store.resultErr(ctx, operation, key, err)
+  }
+  return changed, nil
+ }
+ return false, fmt.Errorf("%w: %s transaction conflict", cache.ErrUnavailable, operation)
+}
+
 func (i *idempotencyStore) Complete(ctx context.Context, key, owner string, response cache.IdempotencyRecord, ttl time.Duration) (bool, error) {
-	full, err := i.validate(key, owner, ttl)
-	if err != nil {
-		return false, err
-	}
-	if response.Status < 100 || response.Status > 599 {
-		return false, fmt.Errorf("%w: invalid response status", cache.ErrInvalidReservation)
-	}
-	// The owner and fingerprint of the original reservation remain authoritative.
-	// The caller supplies only the response; Lua retains the original fingerprint.
-	response.State = cache.IdempotencyCompleted
-	response.Owner = owner
-	opCtx, cancel := i.store.opContext(ctx)
-	defer cancel()
-	// The fingerprint must be preserved from the processing record, not trusted
-	// from the caller. Lua performs the merge inside the atomic transition.
-	payload, err := json.Marshal(response)
-	if err != nil {
-		return false, fmt.Errorf("cache: encode idempotency response: %w", err)
-	}
-	result, err := completeReservation.Run(opCtx, i.store.state.client, []string{full}, owner, string(payload), ttl.Milliseconds()).Int64()
-	if err != nil {
-		return false, i.store.resultErr(ctx, "idempotency_complete", key, err)
-	}
-	return result == 1, nil
+ full, err := i.validate(key, owner, ttl)
+ if err != nil { return false, err }
+ if response.Status < 100 || response.Status > 599 {
+  return false, fmt.Errorf("%w: invalid response status", cache.ErrInvalidReservation)
+ }
+ return i.transition(ctx, key, full, owner, "idempotency_complete", &response, ttl)
 }
 
 func (i *idempotencyStore) Release(ctx context.Context, key, owner string) (bool, error) {
-	full, err := i.store.key(key)
-	if err != nil {
-		return false, err
-	}
-	if owner == "" {
-		return false, fmt.Errorf("%w: empty owner", cache.ErrInvalidReservation)
-	}
-	if i.store.state.closed.Load() {
-		return false, cache.ErrClosed
-	}
-	opCtx, cancel := i.store.opContext(ctx)
-	defer cancel()
-	result, err := releaseReservation.Run(opCtx, i.store.state.client, []string{full}, owner).Int64()
-	if err != nil {
-		return false, i.store.resultErr(ctx, "idempotency_release", key, err)
-	}
-	return result == 1, nil
+ full, err := i.store.key(key)
+ if err != nil { return false, err }
+ if owner == "" { return false, fmt.Errorf("%w: empty owner", cache.ErrInvalidReservation) }
+ if i.store.state.closed.Load() { return false, cache.ErrClosed }
+ return i.transition(ctx, key, full, owner, "idempotency_release", nil, 0)
 }
