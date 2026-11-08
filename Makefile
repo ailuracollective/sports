@@ -1,6 +1,6 @@
 PORT ?= 8080
 
-.PHONY: dev dev-web dev-api build test lint format
+.PHONY: dev dev-web dev-api build test lint format sonar
 
 dev:
 	@$(MAKE) -j2 dev-web dev-api
@@ -28,6 +28,9 @@ lint:
 	(cd web && pnpm exec vp lint) || status=1; \
 	$(MAKE) -C api lint || status=1; \
 	exit $$status
+
+sonar:
+	$(MAKE) -C api sonar
 
 format:
 	@status=0; \

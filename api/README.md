@@ -21,6 +21,7 @@ make test       # go test ./... (integration tests skip without CACHE_TEST_ADDR)
 make test-cache # cache unit + integration tests against a real Valkey
 make lint       # go vet ./...
 make format     # gofmt -l -w .
+make sonar      # SonarQube analysis (needs SONAR_TOKEN and Docker)
 ```
 
 They also work from the repo root: `make dev-api`, `make -C api test`, etc.

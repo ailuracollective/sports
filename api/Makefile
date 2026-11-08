@@ -12,7 +12,12 @@ CACHE_TEST_ADDR     ?= 127.0.0.1:6379
 CACHE_TEST_PASSWORD ?= sports-dev
 CACHE_TEST_DB       ?= 15
 
-.PHONY: dev build test test-cache lint format
+SONAR_HOST_URL ?= http://127.0.0.1:9000
+# Scanner runs from the sonarsource/sonar-scanner-cli image; SONAR_TOKEN
+# must be exported in the shell. Find it under My Account > Security in SonarQube.
+SCANNER_IMAGE ?= sonarsource/sonar-scanner-cli
+
+.PHONY: dev build test test-cache lint format sonar
 
 dev:
 	@command -v $(AIR) >/dev/null || { echo "air not found: go install github.com/air-verse/air@latest"; exit 1; }
@@ -32,3 +37,10 @@ lint:
 
 format:
 	gofmt -l -w .
+
+sonar:
+	@test -n "$(SONAR_TOKEN)" || { echo "SONAR_TOKEN not set (My Account > Security in SonarQube)"; exit 1; }
+	go test -coverprofile=coverage.out ./...
+	docker run --rm --network host -u "$(shell id -u):$(shell id -g)" \
+		-e SONAR_HOST_URL=$(SONAR_HOST_URL) -e SONAR_TOKEN=$(SONAR_TOKEN) \
+		-v $(CURDIR):/usr/src $(SCANNER_IMAGE)
