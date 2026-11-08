@@ -61,16 +61,17 @@
 
 ## Tasks
 
-- **T1** — ODD record and Engram mirror. ✅ pending commit.
+- **T1** — ODD record and Engram mirror. ✅ `bf5b05a` (Engram id 86).
 - **T2** — Request identity: validation, scoping and deterministic
   fingerprint. `api/internal/platform/idempotency/request.go`,
-  `errors.go`. ✅ pending commit.
+  `errors.go`. ✅ `bf5b05a`.
 - **T3** — Orchestration service: decisions, retention policy, storage error
   handling and tests. `api/internal/platform/idempotency/service.go`,
-  `service_test.go`. ✅ pending commit.
+  `service_test.go`. ✅ `7bd5b9c`.
 - **T4** — Documentation: service guide, README, AGENTS.md and storage guide
-  cross-link. ✅ pending commit.
-- **T5** — `gofmt`, `go vet` and `go test ./...`; RDD assess after each commit.
+  cross-link. ✅ docs commit in this change.
+- **T5** — `gofmt`, `go vet`, `go test ./...` and `go test -race` on the
+  package; RDD assess after each commit. ✅ verified locally.
 
 ## Log
 

@@ -46,8 +46,9 @@ via the existing `statemachine.Registry`. The application layer can use
 before invoking `cache.IdempotencyStore.Complete`. The FSM is an in-memory
 pre-check; the storage adapter must still verify the persisted state and owner
 atomically. A claim creates `processing`; release or expiry removes the record,
-so neither is modeled as a persisted FSM transition. The lifecycle helper is
-not yet wired into HTTP middleware or an application orchestration service.
+so neither is modeled as a persisted FSM transition. The reusable
+[Idempotency service](idempotency-service.md) wires this pre-check into request
+orchestration.
 
 ## Operations
 
@@ -142,8 +143,9 @@ if !saved {
 ```
 
 For a handler failure where no response should be retained, call
-`Release(ctx, key, owner)` instead. The HTTP service will determine which
-outcomes are retained or released.
+`Release(ctx, key, owner)` instead. The reusable [Idempotency
+service](idempotency-service.md) applies the policy: 2xx responses are retained,
+every other outcome is released.
 
 ## Tests
 
