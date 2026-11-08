@@ -1,8 +1,8 @@
 # Valkey idempotency storage
 
-This document covers the storage primitives introduced by issue #24. HTTP
-idempotency middleware, request fingerprinting, JSON:API error responses and
-OpenAPI route documentation are separate work in issues #25–#27.
+This document describes the Valkey-backed idempotency storage contract.
+HTTP middleware, request fingerprinting, JSON:API error responses and
+OpenAPI route documentation are outside the scope of this storage layer.
 
 ## Contract and construction
 
@@ -39,8 +39,8 @@ the lease/retention TTL must be at least one millisecond. Persistent records
 are not supported. The response status must be in the HTTP 100–599 range.
 
 Use an unpredictable, unique owner token for each processing attempt. Do not
-reuse owner tokens or expose them to clients. The service in issue #25 will
-define the request identity and fingerprint construction.
+reuse owner tokens or expose them to clients. The HTTP idempotency service is responsible for request identity and
+fingerprint construction.
 
 ## Atomicity and concurrency
 
