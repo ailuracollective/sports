@@ -219,7 +219,11 @@ func (s *Service) Execute(ctx context.Context, request Request, operation Operat
 }
 
 // run executes the operation under an owned reservation and stores the
-// response when the retention policy allows it.
+// response when the retention policy allows it. Once the operation has
+// succeeded, no failure returns an error: failing the request would invite the
+// client to retry a side effect that already happened, so any such failure only
+// degrades replay. Errors remain on the operation itself, where a retry is
+// safe.
 func (s *Service) run(ctx context.Context, request Request, operation Operation, key, owner string) (Result, error) {
 	response, err := operation(ctx)
 	if err != nil {
@@ -228,12 +232,12 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 	}
 
 	if err := validateStatus(response.Status); err != nil {
-		s.release(ctx, key, owner)
-		return Result{}, err
+		s.notRetained(ctx, request, key, owner, err)
+		return Result{Decision: DecisionExecuted}, nil
 	}
 
-	// Retention limits and header selection only matter for responses that are
-	// stored; an unsuccessful response is released regardless of its size.
+	// An unsuccessful response carries no retained bytes: it is released
+	// regardless of its size, so a retry can run the operation again.
 	if !retainable(response.Status) {
 		s.release(ctx, key, owner)
 		s.logDecision(request, DecisionExecuted)
@@ -242,18 +246,13 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 
 	record, err := s.record(response)
 	if err != nil {
-		s.release(ctx, key, owner)
-		return Result{}, err
+		s.notRetained(ctx, request, key, owner, err)
+		return Result{Decision: DecisionExecuted}, nil
 	}
 
-	allowed, err := s.lifecycle.CanComplete(cache.IdempotencyProcessing)
-	if err != nil {
-		s.release(ctx, key, owner)
-		return Result{}, fmt.Errorf("idempotency: lifecycle: %w", err)
-	}
-	if !allowed {
-		s.release(ctx, key, owner)
-		return Result{}, fmt.Errorf("idempotency: lifecycle: completion is not allowed from %q", cache.IdempotencyProcessing)
+	if err := s.canComplete(); err != nil {
+		s.notRetained(ctx, request, key, owner, err)
+		return Result{Decision: DecisionExecuted}, nil
 	}
 
 	saved, err := s.reservations.Complete(ctx, key, owner, record, s.retentionTTL)
@@ -269,6 +268,29 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 
 	s.logDecision(request, DecisionExecuted)
 	return Result{Decision: DecisionExecuted, Retained: saved && err == nil}, nil
+}
+
+// canComplete applies the lifecycle pre-check: completion is allowed from a
+// processing reservation. Any other answer is a configuration bug; it degrades
+// replay like every other failure after a successful operation.
+func (s *Service) canComplete() error {
+	allowed, err := s.lifecycle.CanComplete(cache.IdempotencyProcessing)
+	if err != nil {
+		return fmt.Errorf("idempotency: lifecycle: %w", err)
+	}
+	if !allowed {
+		return fmt.Errorf("idempotency: lifecycle: completion is not allowed from %q", cache.IdempotencyProcessing)
+	}
+	return nil
+}
+
+// notRetained releases a reservation after a successful operation whose
+// response cannot be retained. The failure is logged, never returned: the
+// caller already owes the client the operation's outcome.
+func (s *Service) notRetained(ctx context.Context, request Request, key, owner string, cause error) {
+	s.release(ctx, key, owner)
+	s.logger.Error().Err(cause).Msg("idempotency: response not retained")
+	s.logDecision(request, DecisionExecuted)
 }
 
 // inspect classifies an unclaimed request. retry reports that the reservation

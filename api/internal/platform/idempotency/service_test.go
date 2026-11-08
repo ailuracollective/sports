@@ -485,7 +485,7 @@ func TestExecuteDegradesWhenCompletionFails(t *testing.T) {
 	}
 }
 
-func TestExecuteValidatesResponse(t *testing.T) {
+func TestExecuteDegradesOnUnretainableResponse(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		options  Options
@@ -504,19 +504,46 @@ func TestExecuteValidatesResponse(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			var output bytes.Buffer
+			logger := zerolog.New(&output).Level(zerolog.DebugLevel)
+			tc.options.Logger = &logger
+
 			store := newFakeStore()
 			service := testService(t, store, tc.options)
 
-			_, err := service.Execute(context.Background(), testRequest(), func(context.Context) (Response, error) {
+			result, err := service.Execute(context.Background(), testRequest(), func(context.Context) (Response, error) {
 				return tc.response, nil
 			})
-			if !errors.Is(err, ErrInvalidResponse) {
-				t.Fatalf("error = %v, want ErrInvalidResponse", err)
+			if err != nil {
+				t.Fatalf("Execute returned an error after the operation succeeded: %v", err)
+			}
+			if result.Decision != DecisionExecuted || result.Retained {
+				t.Fatalf("result = %+v, want executed and not retained", result)
 			}
 			if store.stored() != 0 {
-				t.Fatal("invalid response left a reservation behind")
+				t.Fatal("unretainable response left a reservation behind")
+			}
+			if !strings.Contains(output.String(), "idempotency: response not retained") {
+				t.Errorf("logs do not report the retention failure: %s", output.String())
 			}
 		})
+	}
+}
+
+func TestExecuteReplayFailsOnCorruptStoredResponse(t *testing.T) {
+	store := newFakeStore()
+	service := testService(t, store, Options{MaxResponseBodyBytes: 4})
+	request := testRequest()
+	stored := completedRecord(request, okResponse())
+	stored.Body = []byte("larger than the retention limit")
+	store.records[request.storageKey()] = stored
+
+	_, err := service.Execute(context.Background(), request, func(context.Context) (Response, error) {
+		t.Error("operation ran on replay")
+		return okResponse(), nil
+	})
+	if !errors.Is(err, ErrStorage) || !errors.Is(err, ErrInvalidResponse) {
+		t.Fatalf("error = %v, want ErrStorage wrapping ErrInvalidResponse", err)
 	}
 }
 

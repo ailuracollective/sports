@@ -80,3 +80,8 @@
   `ailuracollective/sports` repository.
 - **L2** — Routing: `Ruta: inline (trigger: none)` for T2–T4; the change is one
   cohesive, independently testable unit and no routing trigger applied.
+- **L3** — Review fix: every failure after a successful operation degrades
+  replay (`Retained == false`, logged, no error), not only a failed `Complete`;
+  the errors table now covers `ErrInvalidResponse` on the replay path
+  (`ErrStorage` wrapping it for a corrupt stored response), and the log note
+  states that failure logs name the scoped digest key, never the raw key.

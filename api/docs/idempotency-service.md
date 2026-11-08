@@ -62,8 +62,8 @@ Only successful responses are retained:
 Retained data is bounded and selected:
 
 - The retained response body is limited to 64 KiB by default. A larger
-  successful body fails with `ErrInvalidResponse` and releases the reservation;
-  unsuccessful responses are released whatever their size.
+  successful body is not stored (`Retained == false`); unsuccessful responses
+  are released whatever their size.
 - Only `Content-Type`, `Content-Language`, `Location` and `Link` are retained,
   as single values. Cookies, credentials, caching directives and hop-by-hop
   headers are dropped before storage.
@@ -72,27 +72,30 @@ Retained data is bounded and selected:
 - The completed response is kept for the retention TTL (24 hours by default);
   the in-progress reservation uses the lease TTL (30 seconds by default).
 
-This is a best-effort guarantee, not exactly-once execution. If the operation
-succeeds but `Complete` fails or the lease expires first, the service returns
-`DecisionExecuted` with `Retained == false` instead of an error: failing the
-request would invite the client to retry a side effect that already happened.
-A later retry can execute the operation again. Likewise, a handler that panics
-leaves its reservation until the lease expires.
+This is a best-effort guarantee, not exactly-once execution. Once the
+operation succeeds, the service never returns an error: every failure after
+that point — a status outside 100-599, an oversized body, an unsafe header, a
+lifecycle pre-check failure, a lost reservation or a failed `Complete` —
+releases the reservation and returns `DecisionExecuted` with `Retained ==
+false`, and the failure is logged. Failing the request instead would invite
+the client to retry a side effect that already happened. A later retry can
+execute the operation again. Likewise, a handler that panics leaves its
+reservation until the lease expires.
 
 ## Errors
 
 | Error | When |
 | --- | --- |
 | `ErrInvalidRequest` | Missing or malformed scope, actor, key, method or route; oversized body; nil operation. The store is not touched. |
-| `ErrInvalidResponse` | A response status outside 100–599, an oversized retained body or an unsafe retained header. The reservation is released. |
-| `ErrStorage` | The reservation store failed. The underlying `cache.ErrMiss` or `cache.ErrUnavailable` stays in the error chain. |
+| `ErrInvalidResponse` | A status outside 100-599, an oversized retained body or an unsafe header. A live response with these problems only degrades replay (`Retained == false`); a stored response with them fails the replay wrapped in `ErrStorage`. |
+| `ErrStorage` | The reservation store failed, or the stored response can no longer be accepted. The underlying `cache.ErrMiss`, `cache.ErrUnavailable` or `ErrInvalidResponse` stays in the error chain. |
 
 Reservation operations fail closed: the operation never runs without a
 successful claim, and a claim or read failure is returned as `ErrStorage`. When
 a reservation expires between `Claim` and `Read`, the service retries the claim
 a bounded number of times and then reports `ErrStorage` wrapping
-`cache.ErrMiss`. Release and completion failures after the operation ran are
-logged and do not mask its outcome.
+`cache.ErrMiss`. Release, retention and completion failures after the operation
+ran are logged and do not mask its outcome.
 
 ## Wiring it
 
@@ -153,7 +156,9 @@ case idempotency.DecisionExecuted:
 The HTTP status codes, error documents, route selection and the OpenAPI
 contract belong to the HTTP layer; this package returns decisions and typed
 errors only. Do not log the idempotency key, the actor, the fingerprint or the
-bodies: the service logs only the decision and the endpoint scope.
+request or response bodies. Decision logs carry only the decision and the
+endpoint scope; failure logs carry the storage error, which the Valkey adapter
+writes with the scoped digest key (`v1-<sha256>`), never the raw client key.
 
 ## Options
 
