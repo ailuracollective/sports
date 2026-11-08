@@ -18,6 +18,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
+	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -50,7 +51,9 @@ func Bootstrap(cfg config.Config, db *bun.DB) error {
 
 // Register mounts the authentication routes on r. store is the process-wide
 // cache from the composition root; only the auth namespace is touched.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) error {
+// idempotencyService backs the opt-in route middleware; a nil service fails
+// startup instead of leaving a protected route without its contract.
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, idempotencyService *idempotency.Service) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
@@ -122,6 +125,13 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) e
 		GetUser:     getUser,
 	})
 
+	// Only the administration mutations whose retry changes the answer opt in.
+	// Building the middleware validates every scope at startup.
+	idem, err := newIdempotentAdminHandlers(idempotencyService)
+	if err != nil {
+		return err
+	}
+
 	// Registration, login, refresh and password recovery share a per-address
 	// budget; login and recovery also have their own per-email budgets inside
 	// the handler.
@@ -149,16 +159,55 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store) e
 
 	admin.GET("/permissions", web.RequirePermission(access, domain.PermissionPermissionsList), accessHandler.ListPermissions)
 	admin.GET("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsRead), accessHandler.GetPermission)
-	admin.POST("/permissions", web.RequirePermission(access, domain.PermissionPermissionsCreate), accessHandler.CreatePermission)
+	admin.POST("/permissions", web.RequirePermission(access, domain.PermissionPermissionsCreate), idem.createPermission, accessHandler.CreatePermission)
 	admin.PATCH("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsUpdate), accessHandler.UpdatePermission)
-	admin.DELETE("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsDelete), accessHandler.DeletePermission)
+	admin.DELETE("/permissions/:id", web.RequirePermission(access, domain.PermissionPermissionsDelete), idem.deletePermission, accessHandler.DeletePermission)
 
 	admin.GET("/roles", web.RequirePermission(access, domain.PermissionRolesList), accessHandler.ListRoles)
 	admin.GET("/roles/:id", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.GetRole)
-	admin.POST("/roles", web.RequirePermission(access, domain.PermissionRolesCreate), accessHandler.CreateRole)
+	admin.POST("/roles", web.RequirePermission(access, domain.PermissionRolesCreate), idem.createRole, accessHandler.CreateRole)
 	admin.PATCH("/roles/:id", web.RequirePermission(access, domain.PermissionRolesUpdate), accessHandler.UpdateRole)
-	admin.DELETE("/roles/:id", web.RequirePermission(access, domain.PermissionRolesDelete), accessHandler.DeleteRole)
+	admin.DELETE("/roles/:id", web.RequirePermission(access, domain.PermissionRolesDelete), idem.deleteRole, accessHandler.DeleteRole)
 	admin.GET("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesRead), accessHandler.RolePermissions)
 	admin.PUT("/roles/:id/permissions", web.RequirePermission(access, domain.PermissionRolesPermissionsUpdate), accessHandler.SyncRolePermissions)
 	return nil
+}
+
+// idempotentAdminHandlers are the opt-in middleware of the administration
+// mutations. Each one sits between the permission check and the handler, so an
+// unauthorised caller keeps the existing 403 and never needs a key.
+type idempotentAdminHandlers struct {
+	createPermission gin.HandlerFunc
+	createRole       gin.HandlerFunc
+	deletePermission gin.HandlerFunc
+	deleteRole       gin.HandlerFunc
+}
+
+// newIdempotentAdminHandlers builds one middleware per protected operation and
+// validates its scope now, so a composition mistake fails at startup.
+func newIdempotentAdminHandlers(service *idempotency.Service) (idempotentAdminHandlers, error) {
+	var handlers idempotentAdminHandlers
+	var err error
+	if handlers.createPermission, err = idempotentHandler(service, "admin.permissions.create"); err != nil {
+		return idempotentAdminHandlers{}, err
+	}
+	if handlers.createRole, err = idempotentHandler(service, "admin.roles.create"); err != nil {
+		return idempotentAdminHandlers{}, err
+	}
+	if handlers.deletePermission, err = idempotentHandler(service, "admin.permissions.delete"); err != nil {
+		return idempotentAdminHandlers{}, err
+	}
+	if handlers.deleteRole, err = idempotentHandler(service, "admin.roles.delete"); err != nil {
+		return idempotentAdminHandlers{}, err
+	}
+	return handlers, nil
+}
+
+// idempotentHandler builds and names the middleware of one protected scope.
+func idempotentHandler(service *idempotency.Service, scope string) (gin.HandlerFunc, error) {
+	handler, err := web.Idempotent(service, web.IdempotencyConfig{Scope: scope})
+	if err != nil {
+		return nil, fmt.Errorf("idempotency %s: %w", scope, err)
+	}
+	return handler, nil
 }

@@ -46,3 +46,8 @@ jobs:
           CACHE_TEST_ADDR: 127.0.0.1:6379
           CACHE_TEST_DB: "15"
         run: go test -race ./internal/platform/cache/... -count=1
+      - name: idempotency route integration tests
+        env:
+          CACHE_TEST_ADDR: 127.0.0.1:6379
+          CACHE_TEST_DB: "15"
+        run: go test -race . -run TestIntegration -count=1

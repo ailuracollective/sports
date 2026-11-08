@@ -90,7 +90,10 @@ func Idempotent(service *idempotency.Service, cfg IdempotencyConfig) (gin.Handle
 			return
 		}
 
-		result, err := service.Execute(c.Request.Context(), idempotency.Request{
+		// The client hanging up cancels the request context. The reservation
+		// must outlive it: Complete and Release run afterwards, so a retry
+		// replays the stored response instead of executing the mutation again.
+		result, err := service.Execute(context.WithoutCancel(c.Request.Context()), idempotency.Request{
 			Scope:  cfg.Scope,
 			Actor:  principal,
 			Key:    key,

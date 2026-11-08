@@ -750,9 +750,14 @@ paths:
         - Admin
       operationId: createPermission
       summary: Create a permission
-      description: Requires the `permissions.create` permission.
+      description: |
+        Requires the `permissions.create` permission. The route is protected by
+        idempotency: send an `Idempotency-Key` and retry with the same key and
+        body to replay the stored response.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -767,17 +772,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/PermissionDocument"
         "400":
-          $ref: "#/components/responses/BadDocument"
+          description: |
+            The request body is not a valid JSON:API document, or the
+            `Idempotency-Key` header is missing (`idempotency_key_required`) or
+            invalid (`invalid_idempotency_key`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          description: |
+            The name is already taken, or a request with the same
+            `Idempotency-Key` is still in progress (`idempotency_in_progress`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "422":
-          $ref: "#/components/responses/Validation"
+          description: |
+            An attribute is missing or invalid, or the `Idempotency-Key` was
+            already used for a different request (`idempotency_key_reused`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/admin/permissions/{id}:
     get:
       tags:
@@ -853,21 +879,52 @@ paths:
         Requires the `permissions.delete` permission. Every role grant and direct
         grant of the permission is removed with it. A route that declares the
         deleted permission name becomes unreachable until it is recreated.
+
+        The route is protected by idempotency: send an `Idempotency-Key` and
+        retry with the same key to replay the stored `204` instead of getting
+        `404` for the already-deleted resource.
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "204":
           description: The permission was deleted.
+        "400":
+          description: |
+            The `Idempotency-Key` header is missing (`idempotency_key_required`)
+            or invalid (`invalid_idempotency_key`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          description: |
+            A request with the same `Idempotency-Key` is still in progress
+            (`idempotency_in_progress`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "422":
+          description: |
+            The `Idempotency-Key` was already used for a different request
+            (`idempotency_key_reused`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/admin/roles:
     get:
       tags:
@@ -895,9 +952,14 @@ paths:
         - Admin
       operationId: createRole
       summary: Create a role
-      description: Requires the `roles.create` permission.
+      description: |
+        Requires the `roles.create` permission. The route is protected by
+        idempotency: send an `Idempotency-Key` and retry with the same key and
+        body to replay the stored response.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -912,17 +974,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/RoleDocument"
         "400":
-          $ref: "#/components/responses/BadDocument"
+          description: |
+            The request body is not a valid JSON:API document, or the
+            `Idempotency-Key` header is missing (`idempotency_key_required`) or
+            invalid (`invalid_idempotency_key`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          description: |
+            The name is already taken, or a request with the same
+            `Idempotency-Key` is still in progress (`idempotency_in_progress`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "422":
-          $ref: "#/components/responses/Validation"
+          description: |
+            An attribute is missing or invalid, or the `Idempotency-Key` was
+            already used for a different request (`idempotency_key_reused`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/admin/roles/{id}:
     get:
       tags:
@@ -998,13 +1081,26 @@ paths:
         Requires the `roles.delete` permission. Every account assignment and
         permission grant of the role is removed with it. The built-in `user` and
         `admin` roles cannot be deleted.
+
+        The route is protected by idempotency: send an `Idempotency-Key` and
+        retry with the same key to replay the stored `204` instead of getting
+        `404` for the already-deleted resource.
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "204":
           description: The role was deleted.
+        "400":
+          description: |
+            The `Idempotency-Key` header is missing (`idempotency_key_required`)
+            or invalid (`invalid_idempotency_key`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1012,9 +1108,25 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          description: |
+            The role is built in, or a request with the same `Idempotency-Key`
+            is still in progress (`idempotency_in_progress`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
+        "422":
+          description: |
+            The `Idempotency-Key` was already used for a different request
+            (`idempotency_key_reused`).
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ErrorDocument"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/admin/roles/{id}/permissions:
     get:
       tags:
@@ -1094,6 +1206,25 @@ components:
       schema:
         type: string
         format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Client-generated key that identifies one logical request across
+        retries and double submissions. 1–255 printable ASCII characters
+        without spaces. A completed response is replayed for the retention TTL;
+        reusing the key with a different body or route is rejected with `422`.
+
+        On the `DELETE` routes the resource id is part of the path and is not
+        fingerprinted: use a new key for each resource. Reusing one key across
+        two ids replays the first response and leaves the second resource
+        untouched.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        pattern: "^[!-~]+$"
   responses:
     BadDocument:
       description: The request body is not a valid JSON:API document.
@@ -1147,6 +1278,15 @@ components:
             $ref: "#/components/schemas/ErrorDocument"
     InternalError:
       description: Unexpected server failure.
+      content:
+        application/vnd.api+json:
+          schema:
+            $ref: "#/components/schemas/ErrorDocument"
+    IdempotencyUnavailable:
+      description: |
+        The idempotency reservation store (Valkey) is unavailable, so the
+        protected operation did not run. The error code is
+        `idempotency_unavailable`; retry later with the same key.
       content:
         application/vnd.api+json:
           schema:
