@@ -4,7 +4,9 @@
 double-submitted request runs at most once. The reusable service lives in
 `internal/platform/idempotency`; it depends on the provider-neutral
 `cache.IdempotencyStore` contract and imports no HTTP framework, so it can be
-tested without Gin.
+tested without Gin. The Gin middleware that exposes it over HTTP lives in
+`internal/platform/web/idempotency.go` and is described in
+[Gin middleware](#gin-middleware).
 
 The storage contract, its atomicity guarantees and its failure behavior are
 documented in [Idempotency storage contract](idempotency-storage.md). This
@@ -153,12 +155,69 @@ case idempotency.DecisionExecuted:
 }
 ```
 
-The HTTP status codes, error documents, route selection and the OpenAPI
-contract belong to the HTTP layer; this package returns decisions and typed
-errors only. Do not log the idempotency key, the actor, the fingerprint or the
-request or response bodies. Decision logs carry only the decision and the
-endpoint scope; failure logs carry the storage error, which the Valkey adapter
-writes with the scoped digest key (`v1-<sha256>`), never the raw client key.
+The status codes, error documents and the Gin middleware are documented in
+[Gin middleware](#gin-middleware); route selection and the OpenAPI contract
+belong to the endpoint integration that opts in. Do not log the idempotency key,
+the actor, the fingerprint or the request or response bodies. Decision logs
+carry only the decision and the endpoint scope; failure logs carry the storage
+error, which the Valkey adapter writes with the scoped digest key
+(`v1-<sha256>`), never the raw client key.
+
+## Gin middleware
+
+`web.Idempotent` mounts the service on one protected route. It is opt-in: the
+shared router never installs it, and an endpoint that does not mount it keeps
+its previous behavior and needs no key. Mount it after `RequireAuth`, because
+the actor is the authenticated subject:
+
+```go
+idempotent, err := web.Idempotent(service, web.IdempotencyConfig{Scope: "teams.create"})
+if err != nil {
+    return nil, err
+}
+protected.POST("/teams", idempotent, handler.Create)
+```
+
+`Scope` names the endpoint and must be a valid cache namespace; it is validated
+once, when the middleware is built, so a composition error fails at startup.
+`IdempotencyConfig.Actor` overrides the subject lookup for a caller that owns a
+different stable principal; leave it nil for the standard wiring. A route
+without a subject fails closed with a logged 500, because anonymous requests
+cannot opt in.
+
+The client sends `Idempotency-Key`. The middleware validates it with the same
+rules `Request.validate` applies (1–255 printable ASCII bytes without spaces),
+reads the body within `MaxRequestBodyBytes`, restores it for the handler, and
+passes the canonical route (`c.FullPath()`) to the service. A missing header is
+400 `idempotency_key_required`; a repeated, invalid or oversized value is 400
+`invalid_idempotency_key`.
+
+| Decision | HTTP answer |
+| --- | --- |
+| `DecisionExecuted` | The handler's response passes through unchanged. |
+| `DecisionReplayed` | The stored status, body and allowlisted headers are written; the handler does not run. |
+| `DecisionConflict` | 409 `idempotency_in_progress`. |
+| `DecisionMismatch` | 422 `idempotency_key_reused`. |
+| `ErrStorage` wrapping `cache.ErrUnavailable` | 503 `idempotency_unavailable`. |
+| Any other service error | Logged 500 `internal_error`. |
+
+Every error answer is a JSON:API error document written with `web.Error`, so the
+API keeps one error format. The protected handler never runs for those answers.
+
+The response is captured by teeing `gin.ResponseWriter`: the client receives the
+handler's bytes as they are written, while a bounded copy is kept for the
+service. A body above `MaxResponseBodyBytes` keeps one extra byte, so the
+service releases it as unretainable instead of storing a truncated response. The
+original writer is restored with `defer`, so a panic reaches `web.Recovery` with
+the writer it expects and leaves the reservation to expire with its lease.
+
+Only the service's allowlist is replayed: `Content-Type`, `Content-Language`,
+`Location` and `Link`. Cookies, credentials, caching directives, hop-by-hop
+headers and headers of the current request (`X-Request-ID`, CORS) are not stored
+and never overwrite the live response.
+
+No route mounts the middleware yet; endpoint selection belongs to the follow-up
+integration.
 
 ## Options
 
@@ -177,8 +236,13 @@ Persistent reservations are rejected: both TTLs must be positive and expire.
 ```sh
 cd api
 go test ./internal/platform/idempotency
+go test ./internal/platform/web -run Idempotent
 ```
 
-The tests use a fake `cache.IdempotencyStore` and cover the decision table,
-concurrent identical and conflicting requests, storage failures, retention
-rules and log redaction.
+The service tests use a fake `cache.IdempotencyStore` and cover the decision
+table, concurrent identical and conflicting requests, storage failures,
+retention rules and log redaction. The middleware tests use `httptest` against
+an assembled Gin router and cover status and body replay, safe-header
+selection, concurrency, mismatch, missing and invalid keys, fail-closed
+storage errors, response-writer edge cases, oversized bodies, unprotected
+routes and request-context preservation.

@@ -264,9 +264,14 @@ replayed, conflicting or mismatched. It scopes keys per endpoint and actor,
 fingerprints the method, canonical route and body, retains only 2xx responses
 and replays an allowlisted set of headers.
 
+`web.Idempotent` exposes the service to one Gin route at a time: it validates
+`Idempotency-Key`, preserves the request body for the handler and maps the
+decisions to JSON:API errors (400, 409, 422) or 503 when the store is
+unavailable. The middleware stays opt-in and no route mounts it yet.
+
 See [Idempotency service](docs/idempotency-service.md) for the decision table,
-retention policy, error contract and wiring example. HTTP middleware and the
-public OpenAPI contract remain separate concerns; no route opts in yet.
+retention policy, HTTP contract and wiring example. The public OpenAPI contract
+belongs to the endpoint integration that selects the protected routes.
 
 ### Running Valkey locally
 
