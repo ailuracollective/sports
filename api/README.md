@@ -245,6 +245,18 @@ value, err := cache.Remember(ctx, profiles, "user:42", 10*time.Minute, func(ctx 
 A loader error is returned and nothing is cached. Writes are atomic Redis
 commands; `Remember` re-checks the key inside the singleflight before loading.
 
+### Idempotency storage primitives
+
+The opt-in HTTP idempotency work introduces a separate, fail-closed
+`cache.IdempotencyStore` contract backed by the existing Valkey connection.
+It uses `SetNX` for claims and `WATCH` + `TxPipelined` for owner-checked
+completion and release, without Lua scripts.
+
+See [Valkey idempotency storage](internal/platform/cache/IDEMPOTENCY.md)
+for the contract, lifecycle example, concurrency guarantees, failure behavior
+and test instructions. HTTP middleware and the public OpenAPI contract are
+tracked separately in issues #25–#27 and are not active with issue #24 alone.
+
 ### Running Valkey locally
 
 `compose.yaml` runs the official `valkey/valkey:8.1-alpine` image with a health
