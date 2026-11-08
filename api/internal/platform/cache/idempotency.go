@@ -28,6 +28,13 @@ type IdempotencyRecord struct {
 	Body        []byte            `json:"body,omitempty"`
 }
 
+// IdempotencyProvider constructs a namespace-scoped idempotency store.
+// It is separate from Store so cache implementations without atomic
+// reservation support do not have to expose this capability.
+type IdempotencyProvider interface {
+ Idempotency(namespace string) (IdempotencyStore, error)
+}
+
 // IdempotencyStore provides atomic, fail-closed request reservation operations.
 // It is deliberately separate from Store so existing cache consumers and fakes
 // do not acquire additional methods. All keys are namespace-scoped.
