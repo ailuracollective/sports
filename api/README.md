@@ -255,7 +255,7 @@ completion and release, without Lua scripts.
 See [Valkey idempotency storage](internal/platform/cache/IDEMPOTENCY.md)
 for the contract, lifecycle example, concurrency guarantees, failure behavior
 and test instructions. HTTP middleware and the public OpenAPI contract are
-tracked separately in issues #25–#27 and are not active with issue #24 alone.
+separate concerns and are not enabled by these storage primitives alone.
 
 ### Running Valkey locally
 
