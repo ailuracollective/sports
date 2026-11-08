@@ -6,7 +6,10 @@ OpenAPI route documentation are outside the scope of this storage layer.
 
 ## Contract and construction
 
-`cache.IdempotencyStore` is a separate interface from `cache.Store`. Consumers depend only on `cache.IdempotencyStore`. The composition root is
+`cache.IdempotencyStore` is a separate interface from `cache.Store`.
+`cache.IdempotencyProvider` is the provider-neutral factory for obtaining a
+namespace-scoped store. Consumers depend only on `cache.IdempotencyStore`.
+The composition root is
 responsible for constructing the selected storage adapter, applying the
 namespace and injecting the resulting interface into the idempotency service.
 Application services and handlers must not import a storage provider.
@@ -23,8 +26,28 @@ func NewService(reservations cache.IdempotencyStore) *Service {
 }
 ```
 
+The composition root may receive a `cache.IdempotencyProvider` to create the
+scoped store without depending on a concrete provider:
+
+```go
+func BuildReservations(provider cache.IdempotencyProvider) (cache.IdempotencyStore, error) {
+    return provider.Idempotency("idempotency")
+}
+```
+
 The adapter-specific initialization belongs in the composition root, not in
 the consuming service.
+
+## Lifecycle validation
+
+The reusable `idempotency.Definition()` registers `processing → completed`
+via the existing `statemachine.Registry`. The application layer can use
+`idempotency.Lifecycle.CanComplete(record.State)` to validate the transition
+before invoking `cache.IdempotencyStore.Complete`. The FSM is an in-memory
+pre-check; the storage adapter must still verify the persisted state and owner
+atomically. A claim creates `processing`; release or expiry removes the record,
+so neither is modeled as a persisted FSM transition. The lifecycle helper is
+not yet wired into HTTP middleware or an application orchestration service.
 
 ## Operations
 
