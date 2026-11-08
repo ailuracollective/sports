@@ -32,7 +32,7 @@ type IdempotencyRecord struct {
 // It is separate from Store so cache implementations without atomic
 // reservation support do not have to expose this capability.
 type IdempotencyProvider interface {
- Idempotency(namespace string) (IdempotencyStore, error)
+	Idempotency(namespace string) (IdempotencyStore, error)
 }
 
 // IdempotencyStore provides atomic, fail-closed request reservation operations.
