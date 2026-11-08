@@ -82,7 +82,10 @@ releases the reservation and returns `DecisionExecuted` with `Retained ==
 false`, and the failure is logged. Failing the request instead would invite
 the client to retry a side effect that already happened. A later retry can
 execute the operation again. Likewise, a handler that panics leaves its
-reservation until the lease expires.
+reservation until the lease expires. The middleware detaches the request
+context with `context.WithoutCancel` before calling the service, so a client
+that hangs up mid-request cannot cancel the store calls: the response of a
+handler that completed is still retained and a retry replays it.
 
 ## Errors
 

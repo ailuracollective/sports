@@ -214,6 +214,51 @@ func TestIntegrationIdempotentConcurrentConflict(t *testing.T) {
 	}
 }
 
+// TestIntegrationIdempotentRetainsAfterClientDisconnect proves a client that
+// hangs up mid-handler still gets replay: the reservation outlives the canceled
+// request context, so the retry does not execute the handler again.
+func TestIntegrationIdempotentRetainsAfterClientDisconnect(t *testing.T) {
+	store := newIntegrationValkey(t, integrationNamespace())
+	reservations, err := store.Idempotency("idempotency")
+	if err != nil {
+		t.Fatalf("Idempotency() error = %v", err)
+	}
+	service, err := newIdempotencyService(config.Config{}, reservations)
+	if err != nil {
+		t.Fatalf("newIdempotencyService() error = %v", err)
+	}
+
+	var calls atomic.Int32
+	cancel := context.CancelFunc(func() {})
+	router := idempotentTestRouter(t, service, "test.disconnect", func(c *gin.Context) {
+		calls.Add(1)
+		// The client hangs up mid-request: the context dies after the
+		// handler ran, before the store retains the response.
+		cancel()
+		c.JSON(http.StatusOK, gin.H{"data": "done"})
+	})
+
+	req := idempotentRequest(http.MethodPost, "/protected", `{"value":1}`, "disconnect-key")
+	reqCtx, stop := context.WithCancel(req.Context())
+	cancel = stop
+	defer stop()
+
+	first := httptest.NewRecorder()
+	router.ServeHTTP(first, req.WithContext(reqCtx))
+	if first.Code != http.StatusOK {
+		t.Fatalf("first status = %d, want %d (body %s)", first.Code, http.StatusOK, first.Body)
+	}
+
+	replay := httptest.NewRecorder()
+	router.ServeHTTP(replay, idempotentRequest(http.MethodPost, "/protected", `{"value":1}`, "disconnect-key"))
+	if replay.Code != http.StatusOK {
+		t.Fatalf("replay status = %d, want %d (body %s)", replay.Code, http.StatusOK, replay.Body)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Errorf("handler calls = %d, want 1: the reservation did not survive the canceled context", got)
+	}
+}
+
 // TestIntegrationIdempotentExpiry proves a completed response stops replaying
 // once its retention TTL elapses.
 func TestIntegrationIdempotentExpiry(t *testing.T) {

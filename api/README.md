@@ -283,7 +283,9 @@ mount it today:
 
 Callers of those four routes must send `Idempotency-Key`; every other route
 keeps its previous contract and needs no key. The header is in the default
-`ALLOWED_HEADERS`, so browser preflights pass. The TTLs and size limits come
+`ALLOWED_HEADERS`, so browser preflights pass. If your environment sets
+`ALLOWED_HEADERS` itself, add `Idempotency-Key` to that list or preflight will
+reject the header. The TTLs and size limits come
 from the `IDEMPOTENCY_*` variables above and are validated at startup.
 
 See [Idempotency service](docs/idempotency-service.md) for the decision table,
