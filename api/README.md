@@ -256,6 +256,17 @@ for the contract, lifecycle example, concurrency guarantees, failure behavior
 and test instructions. HTTP middleware and the public OpenAPI contract are
 separate concerns and are not enabled by these storage primitives alone.
 
+### Idempotency service
+
+`internal/platform/idempotency` classifies a protected request as executed,
+replayed, conflicting or mismatched. It scopes keys per endpoint and actor,
+fingerprints the method, canonical route and body, retains only 2xx responses
+and replays an allowlisted set of headers.
+
+See [Idempotency service](docs/idempotency-service.md) for the decision table,
+retention policy, error contract and wiring example. HTTP middleware and the
+public OpenAPI contract remain separate concerns; no route opts in yet.
+
 ### Running Valkey locally
 
 `compose.yaml` runs the official `valkey/valkey:8.1-alpine` image with a health

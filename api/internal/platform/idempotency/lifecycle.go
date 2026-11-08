@@ -1,4 +1,7 @@
-// Package idempotency defines the request lifecycle independently of storage.
+// Package idempotency implements the HTTP-neutral idempotency lifecycle on top
+// of a provider-neutral reservation store: request scoping and fingerprinting,
+// the executed/replayed/conflict/mismatch decisions, and bounded response
+// replay. It imports no HTTP framework; the Gin middleware lives elsewhere.
 package idempotency
 
 import (
