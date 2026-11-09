@@ -14,6 +14,7 @@ import (
 func Migrations() *migrate.Migrations {
 	m := migrate.NewMigrations()
 	registerRulesets(m)
+	registerTransitions(m)
 	return m
 }
 

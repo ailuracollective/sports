@@ -56,6 +56,22 @@ type fakeVersions struct {
 	updatedAt      time.Time
 	updatedResult  domain.Version
 	updatedErr     error
+
+	transitionCalls []transitionCall
+
+	transitionResult domain.Version
+	transitionErr    error
+	audit            []domain.TransitionRecord
+}
+
+type transitionCall struct {
+	id              string
+	from            string
+	to              string
+	event           string
+	actor           string
+	expectedVersion int
+	at              time.Time
 }
 
 func (f *fakeVersions) Create(_ context.Context, version domain.Version) (domain.Version, error) {
@@ -85,6 +101,24 @@ func (f *fakeVersions) UpdateDraft(_ context.Context, id string, expectedVersion
 	f.updatedCaps = capabilities
 	f.updatedAt = at
 	return f.updatedResult, f.updatedErr
+}
+
+func (f *fakeVersions) Transitions(_ context.Context, versionID string) ([]domain.TransitionRecord, error) {
+	return f.audit, nil
+}
+
+func (f *fakeVersions) Transition(_ context.Context, id, from, to, event, actor string, expectedVersion int, at time.Time) (domain.Version, error) {
+	f.transitionCalls = append(f.transitionCalls, transitionCall{
+		id: id, from: from, to: to, event: event, actor: actor,
+		expectedVersion: expectedVersion, at: at,
+	})
+	if f.transitionErr != nil {
+		return domain.Version{}, f.transitionErr
+	}
+	if f.transitionResult.ID != "" {
+		return f.transitionResult, nil
+	}
+	return domain.Version{ID: id, State: to, Version: expectedVersion + 1}, nil
 }
 
 func fixedNow(now time.Time) func() time.Time {
