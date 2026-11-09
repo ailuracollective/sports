@@ -61,7 +61,8 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   server: plain text, HTML alternative, attachment, permanent and temporary
   refusals, cancellation, a stalled server, Bcc kept out of the headers, and
   eight concurrent sends.
-- **L4** — RDD: every commit reports `review_due=high_risk`. `review start`
-  freezes a high-risk candidate (11 files, 1437 lines) and requires explicit
-  human consent, which is still pending; no review record claims otherwise. The
-  issue is still `status/needs-review`, so no pull request was opened.
+- **L4** — RDD: every commit reported `review_due=high_risk`. With explicit
+  consent, `review start` froze the 11-file, 1481-line candidate at `2e43c47`
+  and the risk, resilience, readability and reliability lenses approved it with
+  no findings. The issue moved to `status/ready` and the draft pull request is
+  #59.
