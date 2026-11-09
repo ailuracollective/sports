@@ -1,4 +1,4 @@
-package mailtest
+package memory
 
 import (
 	"context"

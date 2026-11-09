@@ -99,7 +99,7 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
 - **L9** — Follow-up [#44](https://github.com/ailuracollective/sports/issues/44)
   (`feat: provide SMTP and test mailer adapters`): the SMTP and logger
   adapters shipped in `#59`; the missing piece was the test adapter.
-  `internal/platform/mail/mailtest` is an in-memory `mail.Transport` that
+  `internal/platform/mail/memory` is an in-memory `mail.Transport` that
   records messages for assertions without a network, with `FailWith` for
   provider failures and a copied `Messages` result. The auth adapter test now
   uses it instead of its private `recordingTransport`. `smtp_test` gained the

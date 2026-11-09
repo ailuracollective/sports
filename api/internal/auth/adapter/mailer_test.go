@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
-	"github.com/ailuracollective/sports/api/internal/platform/mail/mailtest"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/memory"
 )
 
 func TestPasswordResetEmailContainsTheLink(t *testing.T) {
@@ -39,7 +39,7 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 }
 
 func TestMailerSendsThroughTheTransport(t *testing.T) {
-	transport := mailtest.New()
+	transport := memory.New()
 	mailer, err := NewMailer(MailerConfig{
 		From:      "Sports <no-reply@example.com>",
 		WebURL:    "https://sports.example/",
@@ -74,7 +74,7 @@ func TestMailerSendsThroughTheTransport(t *testing.T) {
 }
 
 func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
-	transport := mailtest.New()
+	transport := memory.New()
 	mailer, err := NewMailer(MailerConfig{
 		From:      "no-reply@example.com",
 		WebURL:    "https://sports.example",
@@ -99,7 +99,7 @@ func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
 }
 
 func TestMailerPropagatesTransportFailures(t *testing.T) {
-	transport := mailtest.New()
+	transport := memory.New()
 	transport.FailWith(mail.ErrUnavailable)
 	mailer, err := NewMailer(MailerConfig{
 		From:      "no-reply@example.com",
@@ -120,7 +120,7 @@ func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
 	if _, err := NewMailer(MailerConfig{
 		From:      "not-an-address",
 		WebURL:    "https://sports.example",
-		Transport: mailtest.New(),
+		Transport: memory.New(),
 	}); err == nil {
 		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
 	}

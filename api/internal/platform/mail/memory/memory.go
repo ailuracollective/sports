@@ -1,9 +1,9 @@
-// Package mailtest provides an in-memory mail.Transport for tests.
+// Package memory provides an in-memory mail.Transport for tests.
 //
 // A Transport records every message it is asked to send instead of contacting a
 // provider, so tests assert on what a caller built without a network or an SMTP
 // server. It is safe for concurrent use.
-package mailtest
+package memory
 
 import (
 	"context"
