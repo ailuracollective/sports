@@ -132,6 +132,16 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   `CACHE_TEST_ADDR`; run `make test-cache` after
   `docker compose up -d valkey`.
 
+## File size and responsibility boundaries
+
+- **Hard limit: every Go source file, including `*_test.go`, must be 500 lines or fewer.** Count physical lines, including comments and blank lines. Do not add to an existing file if the change would exceed this limit.
+- If a file exceeds 500 lines, split it into two or more cohesive files as part of the change. Split by feature, route scope, behavior, or responsibility; never split at an arbitrary line number solely to satisfy the limit.
+- Prefer multiple files in the same Go package when only file size is the problem. Introduce a new package/directory only when it provides a meaningful responsibility or dependency boundary; avoid needless packages and import cycles.
+- For large route registrations, split by actual route scope (for example, `routes/auth.go` and `routes/admin.go` when separate route packages are justified, or `routes_auth.go` and `routes_admin.go` within the existing package). Preserve the public routes, middleware order, permissions, and idempotency configuration.
+- Apply the same principle to handlers, repositories, services, configuration, and tests. Keep related tests close to the behavior they verify; do not retain redundant tests simply to fill a file.
+- Do not introduce generic `utils`, `common`, `actions`, `commands`, `contracts`, or other folders without a demonstrated responsibility in this repository.
+- During refactors, preserve observable behavior and update imports, documentation, and tests. Run `gofmt`, `go vet ./...`, and `go test ./...` when the environment permits.
+
 ## Commands (from `api/`)
 
 ```bash
