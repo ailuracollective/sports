@@ -29,11 +29,11 @@ func NewResetPassword(users UserRepository, resets PasswordResetRepository, sess
 // the token it revokes every login session and stores the new hash. Access
 // tokens issued before the change are rejected by the password-change cutoff.
 func (u *ResetPassword) Execute(ctx context.Context, token, password string) error {
-	if err := domain.ValidatePassword("password", password); err != nil {
-		return err
-	}
 	if token == "" {
 		return domain.ErrInvalidResetToken
+	}
+	if err := domain.ValidatePassword("password", password); err != nil {
+		return err
 	}
 
 	userID, err := u.resets.Consume(ctx, token)
