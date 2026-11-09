@@ -37,6 +37,23 @@ func TestCacheWiring(t *testing.T) {
 	}
 }
 
+// TestMigrationsCoverEverySlice covers the composition root merging the feature
+// and outbox migrations into the set applied at startup.
+func TestMigrationsCoverEverySlice(t *testing.T) {
+	names := make(map[string]bool)
+	for _, migration := range allMigrations().Sorted() {
+		names[migration.Name] = true
+	}
+	for _, want := range []string{
+		"20260101000000",
+		"20260108000000",
+	} {
+		if !names[want] {
+			t.Errorf("migrations are missing %q", want)
+		}
+	}
+}
+
 // TestNewMailTransportPicksTheAdapter covers the MAIL_ADAPTER selection: the
 // default is the logger adapter, the development delivery; "smtp" needs a host,
 // which smtp.New validates; anything else stops startup.

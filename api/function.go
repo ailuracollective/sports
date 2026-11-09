@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	zlog "github.com/rs/zerolog/log"
 	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/migrate"
 
 	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/docs"
@@ -25,6 +26,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
+	outboxmigrations "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
@@ -183,7 +185,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 
 		ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
 		defer cancel()
-		if err := database.Migrate(ctx, db, auth.Migrations()); err != nil {
+		if err := database.Migrate(ctx, db, allMigrations()); err != nil {
 			_ = db.Close()
 			databaseErr = fmt.Errorf("migrate database: %w", err)
 			return
@@ -192,6 +194,18 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 		appDB = db
 	})
 	return appDB, databaseErr
+}
+
+// allMigrations merges every slice's migrations into one set, so a single
+// startup pass applies the whole schema. Bun orders the set by migration name.
+func allMigrations() *migrate.Migrations {
+	merged := migrate.NewMigrations()
+	for _, set := range []*migrate.Migrations{auth.Migrations(), outboxmigrations.Migrations()} {
+		for _, migration := range set.Sorted() {
+			merged.Add(migration)
+		}
+	}
+	return merged
 }
 
 // openCache builds the process-wide cache once. Opening a Valkey store does not
