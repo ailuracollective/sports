@@ -96,3 +96,15 @@
   immutability, the same code under two modalities, a v9 snapshot read back
   verbatim without consulting the registry, and the schema columns staying
   structure-free. Risk: item 1 applied to T2 only (migration).
+- **L6** — Review fix: `Create` read `MAX(revision)+1` in a deferred
+  transaction and assumed the unique index turns races into
+  `apperr.ErrConflict`. A probe with two pooled connections showed the loser
+  getting `SQLITE_BUSY` (5) instead — deferred transactions do not wait out
+  a started snapshot — which escaped the constraint mapping as a 500. The
+  adapter now maps `database.IsBusy` (codes 5 and 517) to
+  `apperr.ErrConflict`, with `TestIsBusy` (a real lock on a file database)
+  and `TestVersionRepositoryConcurrentCreatesConflict` (six goroutines over a
+  WAL database, every loser conflicts) covering it. The review's `List`
+  N+1 suggestion stays deferred as originally decided: admin-scale history
+  lists are small, and a batch fetch is cheaper once the read path is wired
+  in #19.

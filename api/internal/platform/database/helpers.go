@@ -24,6 +24,24 @@ func IsNotFound(err error) bool {
 	return errors.Is(err, sql.ErrNoRows)
 }
 
+// SQLite result codes for a contended writer.
+const (
+	sqliteBusy         = 5   // SQLITE_BUSY
+	sqliteBusySnapshot = 517 // SQLITE_BUSY_SNAPSHOT
+)
+
+// IsBusy reports whether err is a SQLite busy error, which means another
+// transaction holds the write lock or the snapshot. Deferred transactions in
+// WAL cannot always wait it out, so callers map it to a conflict instead of
+// failing the request with an internal error.
+func IsBusy(err error) bool {
+	var sqliteErr *sqlite.Error
+	if !errors.As(err, &sqliteErr) {
+		return false
+	}
+	return sqliteErr.Code() == sqliteBusy || sqliteErr.Code() == sqliteBusySnapshot
+}
+
 // IsConstraintViolation reports whether err is a SQLite primary key or unique
 // constraint violation, which adapters usually map to a 409 conflict.
 func IsConstraintViolation(err error) bool {

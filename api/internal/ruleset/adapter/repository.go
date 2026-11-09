@@ -59,9 +59,10 @@ func NewVersionRepository(db *bun.DB) *VersionRepository {
 
 // Create stores a new revision with the next revision number of its ruleset.
 // The number and the capability rows are written in one transaction, so a
-// failure cannot leave a revision without its parameters. The unique index on
-// (ruleset_id, revision) turns a raced duplicate into apperr.ErrConflict
-// instead of a gap.
+// failure cannot leave a revision without its parameters. With more than one
+// database connection, concurrent creators can collide on the read-then-write
+// of the number: a busy write or a raced duplicate becomes
+// apperr.ErrConflict instead of an internal error.
 func (r *VersionRepository) Create(ctx context.Context, version domain.Version) (domain.Version, error) {
 	stored := domain.Version{}
 	err := r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -97,6 +98,9 @@ func (r *VersionRepository) Create(ctx context.Context, version domain.Version) 
 		return nil
 	})
 	if err != nil {
+		if database.IsBusy(err) {
+			return domain.Version{}, fmt.Errorf("create version: %w", apperr.ErrConflict)
+		}
 		return domain.Version{}, err
 	}
 	return stored, nil

@@ -3,6 +3,8 @@ package adapter
 import (
 	"context"
 	"errors"
+	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -305,6 +307,55 @@ func TestVersionRepositoryReadsOldSchemasWithoutRevalidating(t *testing.T) {
 	params := got.Capabilities[0].Parameters
 	if params["per_side"] != float64(11) || params["retired_parameter"] != true {
 		t.Errorf("parameters = %+v, want the stored values verbatim", params)
+	}
+}
+
+func TestVersionRepositoryConcurrentCreatesConflict(t *testing.T) {
+	// Two connections on a WAL database, like the production DSN, so several
+	// transactions really run at once. Losers must get apperr.ErrConflict,
+	// never an internal busy error.
+	db, err := database.Open("file:"+filepath.Join(t.TempDir(), "rulesets.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", 2)
+	if err != nil {
+		t.Fatalf("open database: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	ctx := context.Background()
+	if err := database.Migrate(ctx, db, migrations.Migrations()); err != nil {
+		t.Fatalf("migrate database: %v", err)
+	}
+
+	rulesets := NewRulesetRepository(db)
+	repo := NewVersionRepository(db)
+	createdAt := time.Now().UTC()
+	if err := rulesets.Create(ctx, testRuleset("ruleset-1", "modality-1", "fifa-2026", createdAt)); err != nil {
+		t.Fatalf("seed ruleset: %v", err)
+	}
+
+	const n = 6
+	errs := make([]error, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			_, err := repo.Create(context.Background(), testVersion(uuid.NewString(), "ruleset-1", "admin", createdAt, sides(11)))
+			errs[i] = err
+		}(i)
+	}
+	wg.Wait()
+
+	succeeded := 0
+	for i, err := range errs {
+		switch {
+		case err == nil:
+			succeeded++
+		case errors.Is(err, apperr.ErrConflict):
+		default:
+			t.Errorf("Create(goroutine %d) error = %v, want apperr.ErrConflict", i, err)
+		}
+	}
+	if succeeded == 0 {
+		t.Error("no concurrent create succeeded")
 	}
 }
 
