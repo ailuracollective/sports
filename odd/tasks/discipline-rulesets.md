@@ -40,20 +40,19 @@
     and the absence of foreign-key enforcement.
   - Bun v1.3.0 `migrate/migrations.go`, `migration.go` and `migrator.go` — name
     derivation, persisted columns, ordering, applied matching and validation.
-- **S5** — Deliverable: two documents and a README pointer, no code:
-  `api/docs/migration-composition.md` (S2 criteria 1 and 2),
-  `api/docs/discipline-boundaries.md` (S2 criteria 3 and 4), and a link from
-  the README database section.
+- **S5** — Deliverable: one decision document and a README pointer, no code.
+  `api/docs/discipline-boundaries.md` answers S2 criteria 1–4; its migration
+  section covers the first two. The README database section links to it.
 - **S6** — Downstream: issues #13–#22 implement the decisions. #17 needs the
   state-machine registry hoisted; #18 needs the new permission migration; #20
   needs the `Bootstrap` seeds.
 
 ## Tasks
 
-- **T1** — Migration composition strategy: one collection, prefix identity,
-  global ordering, collision guards, frozen applied prefixes, idempotency,
-  seed split and referential-integrity constraints.
-  ✅ `4309bd0` (`api/docs/migration-composition.md`).
+- **T1** — Migration integration: one composed collection, prefix identity,
+  frozen prefixes, collision guards and the `domain.Catalog()` trap, folded into
+  `api/docs/discipline-boundaries.md` after review.
+  ✅ `790454c`.
   Ruta: inline (trigger: none).
 - **T2** — Discipline decision record: vocabulary, model, invariants, the
   no-structure rule, code-owned versus admin-managed matrix, module layout,
@@ -100,7 +99,7 @@
   two slices (`discipline`, `ruleset`) joined by a consumer-declared port over
   `platform/capability`; organizations, competitions and categories recorded as
   unresolved seams with named-index and immutable-snapshot mitigations.
-- **L4** — Completion: T1–T4 done. `4309bd0` contains the two documents and the
+- **L4** — Completion: T1–T4 done. `4309bd0` delivered the two documents and the
   README pointer. Origin/main advanced to `7e4cc81` (#33, the idempotency
   integration) while the spike was being written, so the branch was rebased onto
   it and the composition-root passage was corrected to match the merged
@@ -114,3 +113,9 @@
   and the `bun:"-"` tag were replaced by the four consequences they produce and
   a pointer to the pinned `migrate` package; ordering and collision internals
   were compressed the same way. The actionable rules are unchanged.
+- **L6** — Second review round: compressing was not enough, because the topic
+  still read as a Bun primer and repeated rules `api/AGENTS.md` already states.
+  Migrations now occupy one section of `api/docs/discipline-boundaries.md` — one
+  composed collection, the frozen prefixes, two collision guards and the
+  `domain.Catalog()` trap — and `api/docs/migration-composition.md` is deleted.
+  The issue's migration criteria stay covered, so #12 needs no amendment.
