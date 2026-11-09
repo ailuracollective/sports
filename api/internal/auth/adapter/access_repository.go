@@ -363,31 +363,28 @@ func (r *UserAccessRepository) SetDirectPermissions(ctx context.Context, userID 
 }
 
 // HasPermission reports whether the account holds the permission directly or
-// through a role.
+// through a role. One round trip answers both the account's existence and the
+// grant, so middleware keeps its 401/403 split.
 func (r *UserAccessRepository) HasPermission(ctx context.Context, userID, permission string) (bool, error) {
-	var exists int
-	if err := r.db.QueryRowContext(ctx,
-		`SELECT EXISTS(SELECT 1 FROM users WHERE id = ?)`, userID).Scan(&exists); err != nil {
-		return false, fmt.Errorf("find permission account: %w", err)
-	}
-	if exists == 0 {
-		return false, fmt.Errorf("find permission account: %w", apperr.ErrNotFound)
-	}
-
-	var allowed int
+	var userExists, allowed int
 	err := r.db.QueryRowContext(ctx, `
-SELECT EXISTS(
-	SELECT 1 FROM user_permissions up
-	JOIN permissions p ON p.id = up.permission_id
-	WHERE up.user_id = ? AND p.name = ?
-) OR EXISTS(
-	SELECT 1 FROM user_roles ur
-	JOIN role_permissions rp ON rp.role_id = ur.role_id
-	JOIN permissions p ON p.id = rp.permission_id
-	WHERE ur.user_id = ? AND p.name = ?
-)`, userID, permission, userID, permission).Scan(&allowed)
+SELECT
+	EXISTS(SELECT 1 FROM users WHERE id = ?),
+	EXISTS(
+		SELECT 1 FROM user_permissions up
+		JOIN permissions p ON p.id = up.permission_id
+		WHERE up.user_id = ? AND p.name = ?
+	) OR EXISTS(
+		SELECT 1 FROM user_roles ur
+		JOIN role_permissions rp ON rp.role_id = ur.role_id
+		JOIN permissions p ON p.id = rp.permission_id
+		WHERE ur.user_id = ? AND p.name = ?
+	)`, userID, userID, permission, userID, permission).Scan(&userExists, &allowed)
 	if err != nil {
 		return false, fmt.Errorf("check permission %s: %w", permission, err)
+	}
+	if userExists == 0 {
+		return false, fmt.Errorf("check permission %s: %w", permission, apperr.ErrNotFound)
 	}
 	return allowed != 0, nil
 }
