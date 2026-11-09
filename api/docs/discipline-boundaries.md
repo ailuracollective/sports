@@ -200,7 +200,7 @@ that feature's internals.
 Order matters at four points:
 
 1. Configuration, logger, database. Compose migrations, apply once (see
-   [Migration composition](migration-composition.md)).
+   [Migrations](#migrations)).
 2. Build the capability registry: `Register(builtin.Definitions()...)`, validate,
    `Freeze()`. A duplicate or malformed definition stops startup.
 3. Build one state-machine service and freeze its registry only after every
@@ -216,10 +216,51 @@ Order matters at four points:
 
 ### Migrations
 
-`discipline` and `ruleset` each own a `migrations/` package and register into
-the one collection. Their tables are independent: no migration reads another
-module's rows, and the built-in catalog is seeded by `Bootstrap`, not by a
-migration, so a new built-in reaches an already-migrated database.
+One collection, composed by `function.go` and applied once per process. A
+migration is identified by its 14-digit prefix — the only value
+`bun_migrations` stores — so a module can add migrations without renaming or
+reordering an applied one. These prefixes are frozen:
+
+| Prefix | Migration |
+|--------|-----------|
+| `20260101000000` | `create_users` |
+| `20260102000000` | `create_revoked_tokens` |
+| `20260103000000` | `create_refresh_tokens` |
+| `20260104000000` | `add_password_resets` |
+| `20260105000000` | `add_user_roles` |
+| `20260106000000` | `repair_users_columns` |
+| `20260107000000` | `add_permissions` |
+
+The rules:
+
+- `discipline` and `ruleset` each own a `migrations/` package and register into
+  the same collection before `database.Migrate`.
+- A new prefix is UTC `YYYYMMDDHHMMSS` and must exceed every prefix already
+  merged, in every module.
+- The up function, the down function and their `registerX` helper stay in the
+  `<prefix>_<slug>.go` file, because Bun derives the name from the caller.
+- `database.ValidateMigrations` fails startup on a duplicate prefix, and a
+  composition test globs `internal/*/migrations/*.go` to check one registry
+  entry per file.
+- Statements are idempotent: `WithMarkAppliedOnSuccess` re-runs the whole up
+  function after a partial failure. `AGENTS.md` already states this rule.
+- No migration reads another module's rows or a catalog that can grow.
+
+The last rule is not hypothetical. `20260107000000_add_permissions` seeds
+`domain.Catalog()` at run time, so adding a permission there would change what a
+fresh database seeds while a migrated database never receives it. That catalog
+is frozen by test, and new permissions ship in a new migration.
+
+```go
+// function.go — the only place that knows every slice
+func composeMigrations() *migrate.Migrations {
+    m := database.NewMigrations()
+    auth.RegisterMigrations(m)
+    discipline.RegisterMigrations(m)
+    ruleset.RegisterMigrations(m)
+    return m
+}
+```
 
 ### Authorization
 
