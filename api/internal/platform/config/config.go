@@ -103,8 +103,8 @@ func Load() (Config, error) {
 	if err := env.Parse(&cfg); err != nil {
 		return Config{}, fmt.Errorf("parse environment: %w", err)
 	}
-	if cfg.DBMaxOpenConns < 0 {
-		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must not be negative, got %d", cfg.DBMaxOpenConns)
+	if cfg.DBMaxOpenConns <= 0 {
+		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must be positive, got %d", cfg.DBMaxOpenConns)
 	}
 	if len(cfg.JWTSecret) < MinJWTSecretLength {
 		return Config{}, fmt.Errorf("JWT_SECRET must be at least %d bytes, got %d", MinJWTSecretLength, len(cfg.JWTSecret))
