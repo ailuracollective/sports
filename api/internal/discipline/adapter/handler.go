@@ -15,6 +15,7 @@ type Handler struct {
 	disciplines   *usecase.CreateDiscipline
 	list          *usecase.ListDisciplines
 	get           *usecase.GetDiscipline
+	update        *usecase.UpdateDiscipline
 	deactivate    *usecase.DeactivateDiscipline
 	createMod     *usecase.CreateModality
 	listMod       *usecase.ListModalities
@@ -28,6 +29,7 @@ type Dependencies struct {
 	Disciplines   *usecase.CreateDiscipline
 	List          *usecase.ListDisciplines
 	Get           *usecase.GetDiscipline
+	Update        *usecase.UpdateDiscipline
 	Deactivate    *usecase.DeactivateDiscipline
 	CreateMod     *usecase.CreateModality
 	ListMod       *usecase.ListModalities
@@ -42,6 +44,7 @@ func NewHandler(deps Dependencies) *Handler {
 		disciplines:   deps.Disciplines,
 		list:          deps.List,
 		get:           deps.Get,
+		update:        deps.Update,
 		deactivate:    deps.Deactivate,
 		createMod:     deps.CreateMod,
 		listMod:       deps.ListMod,
@@ -90,6 +93,32 @@ func (h *Handler) CreateDiscipline(c *gin.Context) {
 	web.JSONAPI(c, http.StatusCreated, toDisciplineResource(discipline))
 }
 
+// UpdateDiscipline handles PATCH /api/admin/disciplines/:id.
+func (h *Handler) UpdateDiscipline(c *gin.Context) {
+	id, ok := disciplineID(c)
+	if !ok {
+		return
+	}
+
+	var document requests.UpdateDisciplineRequest
+	if !web.DecodeJSONAPI(c, &document) {
+		return
+	}
+	if !web.CheckDocumentID(c, document.ID, id) {
+		return
+	}
+	if !web.ValidateJSONAPI(c, &document) {
+		return
+	}
+
+	discipline, err := h.update.Execute(c.Request.Context(), id, document.Name, document.Description)
+	if err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, toDisciplineResource(discipline))
+}
+
 // DeactivateDiscipline handles POST /api/admin/disciplines/:id/deactivate.
 func (h *Handler) DeactivateDiscipline(c *gin.Context) {
 	id, ok := disciplineID(c)
@@ -130,7 +159,7 @@ func (h *Handler) CreateModality(c *gin.Context) {
 		return
 	}
 
-	modality, err := h.createMod.Execute(c.Request.Context(), id, document.Code, document.Name, document.Description)
+	modality, err := h.createMod.Execute(c.Request.Context(), id, document.ID, document.Code, document.Name, document.Description)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
@@ -192,8 +221,8 @@ func (h *Handler) DeactivateModality(c *gin.Context) {
 	web.JSONAPI(c, http.StatusOK, toModalityResource(modality))
 }
 
-// disciplineID binds the discipline :id parameter as a UUID or writes the
-// existing 404, the same mapping the admin routes use.
+// disciplineID binds the discipline :id parameter or writes the existing 404,
+// the same mapping the admin routes use.
 func disciplineID(c *gin.Context) (string, bool) {
 	id, err := web.PathID(c)
 	if err != nil {
@@ -203,8 +232,7 @@ func disciplineID(c *gin.Context) (string, bool) {
 	return id, true
 }
 
-// modalityID binds the modality :id parameter as a UUID or writes the
-// existing 404.
+// modalityID binds the modality :id parameter or writes the existing 404.
 func modalityID(c *gin.Context) (string, bool) {
 	return disciplineID(c)
 }

@@ -358,9 +358,14 @@ func TestPathID(t *testing.T) {
 		t.Errorf("PathID() = %q, want the path value", id)
 	}
 
-	c.Params = gin.Params{{Key: "id", Value: "not-a-uuid"}}
+	c.Params = gin.Params{{Key: "id", Value: "modality-basketball-3x3"}}
+	if id, err := PathID(c); err != nil || id != "modality-basketball-3x3" {
+		t.Errorf("PathID() = %q, %v; want the seeded readable id accepted", id, err)
+	}
+
+	c.Params = gin.Params{{Key: "id", Value: ""}}
 	if _, err := PathID(c); err == nil {
-		t.Error("PathID() error = nil, want an error for a non-UUID")
+		t.Error("PathID() error = nil, want an error for an empty id")
 	}
 }
 

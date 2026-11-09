@@ -15,6 +15,9 @@ type DisciplineRepository interface {
 	ByID(ctx context.Context, id string) (domain.Discipline, error)
 	// List returns every discipline in a stable order.
 	List(ctx context.Context) ([]domain.Discipline, error)
+	// Update changes the display name and description and returns the stored
+	// row. The code never changes.
+	Update(ctx context.Context, id, name, description string, at time.Time) (domain.Discipline, error)
 	// Deactivate marks a discipline inactive. Deactivating an inactive
 	// discipline is a no-op that returns the stored row.
 	Deactivate(ctx context.Context, id string, at time.Time) (domain.Discipline, error)

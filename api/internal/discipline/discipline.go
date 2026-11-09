@@ -36,6 +36,7 @@ func Register(r *gin.Engine, deps Deps) {
 		Disciplines:   usecase.NewCreateDiscipline(disciplines),
 		List:          usecase.NewListDisciplines(disciplines),
 		Get:           usecase.NewGetDiscipline(disciplines),
+		Update:        usecase.NewUpdateDiscipline(disciplines),
 		Deactivate:    usecase.NewDeactivateDiscipline(disciplines),
 		CreateMod:     usecase.NewCreateModality(disciplines, modalities),
 		ListMod:       usecase.NewListModalities(disciplines, modalities),
@@ -48,6 +49,7 @@ func Register(r *gin.Engine, deps Deps) {
 	admin.GET("/disciplines", web.RequirePermission(deps.Checker, authz.PermissionDisciplinesRead), handler.ListDisciplines)
 	admin.POST("/disciplines", web.RequirePermission(deps.Checker, authz.PermissionDisciplinesCreate), handler.CreateDiscipline)
 	admin.GET("/disciplines/:id", web.RequirePermission(deps.Checker, authz.PermissionDisciplinesRead), handler.GetDiscipline)
+	admin.PATCH("/disciplines/:id", web.RequirePermission(deps.Checker, authz.PermissionDisciplinesUpdate), handler.UpdateDiscipline)
 	admin.POST("/disciplines/:id/deactivate", web.RequirePermission(deps.Checker, authz.PermissionDisciplinesDeactivate), handler.DeactivateDiscipline)
 
 	admin.GET("/disciplines/:id/modalities", web.RequirePermission(deps.Checker, authz.PermissionModalitiesRead), handler.ListModalities)

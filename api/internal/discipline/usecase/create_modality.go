@@ -28,8 +28,9 @@ func NewCreateModality(disciplines DisciplineRepository, modalities ModalityRepo
 // immutable and unique within the discipline. An unknown parent is
 // apperr.ErrNotFound; an inactive parent is apperr.ErrConflict, because a
 // retired discipline must not gain live variants. Built-in modalities are
-// seeded at startup and never come through this use case.
-func (c *CreateModality) Execute(ctx context.Context, disciplineID, code, name, description string) (domain.Modality, error) {
+// seeded at startup and never come through this use case. A non-empty
+// clientID is kept as the id; the binding guarantees it is a UUID.
+func (c *CreateModality) Execute(ctx context.Context, disciplineID, clientID, code, name, description string) (domain.Modality, error) {
 	disciplineID = domain.NormalizeText(disciplineID)
 	code = domain.NormalizeCode(code)
 	name = domain.NormalizeText(name)
@@ -46,9 +47,12 @@ func (c *CreateModality) Execute(ctx context.Context, disciplineID, code, name, 
 		return domain.Modality{}, fmt.Errorf("create modality: %w", apperr.ErrConflict)
 	}
 
+	if clientID == "" {
+		clientID = uuid.NewString()
+	}
 	now := c.now().UTC()
 	modality := domain.Modality{
-		ID:           uuid.NewString(),
+		ID:           clientID,
 		DisciplineID: disciplineID,
 		Code:         code,
 		Name:         name,

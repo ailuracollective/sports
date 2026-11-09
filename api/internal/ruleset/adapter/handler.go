@@ -250,8 +250,7 @@ func actor(c *gin.Context) string {
 	return subject.ID
 }
 
-// rulesetID binds the ruleset :id parameter as a UUID or writes the
-// existing 404.
+// rulesetID binds the ruleset :id parameter or writes the existing 404.
 func rulesetID(c *gin.Context) (string, bool) {
 	id, err := web.PathID(c)
 	if err != nil {
@@ -261,8 +260,7 @@ func rulesetID(c *gin.Context) (string, bool) {
 	return id, true
 }
 
-// versionID binds the revision :id parameter as a UUID or writes the
-// existing 404.
+// versionID binds the revision :id parameter or writes the existing 404.
 func versionID(c *gin.Context) (string, bool) {
 	return rulesetID(c)
 }

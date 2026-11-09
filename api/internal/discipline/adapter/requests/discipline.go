@@ -23,6 +23,21 @@ func (r *CreateDisciplineRequest) NormalizeRequest() {
 	r.Description = domain.NormalizeText(r.Description)
 }
 
+// UpdateDisciplineRequest is the JSON:API document that patches a discipline.
+// Omitted attributes keep their current value, so the rules allow empty
+// values; the code never changes.
+type UpdateDisciplineRequest struct {
+	ID          string `jsonapi:"primary,disciplines" json:"id" binding:"documentid"`
+	Name        string `jsonapi:"attribute" json:"name" binding:"omitempty,max=120"`
+	Description string `jsonapi:"attribute" json:"description" binding:"omitempty,max=255"`
+}
+
+// NormalizeRequest trims the fields before validation.
+func (r *UpdateDisciplineRequest) NormalizeRequest() {
+	r.Name = domain.NormalizeText(r.Name)
+	r.Description = domain.NormalizeText(r.Description)
+}
+
 // CreateModalityRequest is the JSON:API document that creates a modality
 // under the discipline named by the URL.
 type CreateModalityRequest struct {

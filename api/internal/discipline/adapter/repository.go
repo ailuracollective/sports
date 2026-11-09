@@ -64,6 +64,21 @@ func (r *DisciplineRepository) List(ctx context.Context) ([]domain.Discipline, e
 	return disciplines, nil
 }
 
+// Update changes the mutable metadata of a discipline. The code and the source
+// are not updated, so an administrator cannot re-code a definition.
+func (r *DisciplineRepository) Update(ctx context.Context, id, name, description string, at time.Time) (domain.Discipline, error) {
+	if _, err := r.db.NewUpdate().
+		Model((*disciplineModel)(nil)).
+		Set("name = ?", name).
+		Set("description = ?", description).
+		Set("updated_at = ?", at.UTC()).
+		Where("dis.id = ?", id).
+		Exec(ctx); err != nil {
+		return domain.Discipline{}, fmt.Errorf("update discipline: %w", err)
+	}
+	return r.ByID(ctx, id)
+}
+
 // Deactivate marks a discipline inactive, preserving the row. Deactivating an
 // inactive discipline is a no-op that returns the stored row, so a retried
 // request stays safe. A discipline with an active modality cannot be

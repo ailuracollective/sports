@@ -54,6 +54,7 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 		Disciplines:   usecase.NewCreateDiscipline(disciplines),
 		List:          usecase.NewListDisciplines(disciplines),
 		Get:           usecase.NewGetDiscipline(disciplines),
+		Update:        usecase.NewUpdateDiscipline(disciplines),
 		Deactivate:    usecase.NewDeactivateDiscipline(disciplines),
 		CreateMod:     usecase.NewCreateModality(disciplines, modalities),
 		ListMod:       usecase.NewListModalities(disciplines, modalities),
@@ -70,6 +71,7 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 	admin.GET("/disciplines", web.RequirePermission(checker, "disciplines.read"), handler.ListDisciplines)
 	admin.POST("/disciplines", web.RequirePermission(checker, "disciplines.create"), handler.CreateDiscipline)
 	admin.GET("/disciplines/:id", web.RequirePermission(checker, "disciplines.read"), handler.GetDiscipline)
+	admin.PATCH("/disciplines/:id", web.RequirePermission(checker, "disciplines.update"), handler.UpdateDiscipline)
 	admin.POST("/disciplines/:id/deactivate", web.RequirePermission(checker, "disciplines.deactivate"), handler.DeactivateDiscipline)
 	admin.GET("/disciplines/:id/modalities", web.RequirePermission(checker, "modalities.read"), handler.ListModalities)
 	admin.POST("/disciplines/:id/modalities", web.RequirePermission(checker, "modalities.create"), handler.CreateModality)

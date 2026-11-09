@@ -102,14 +102,17 @@ func ValidateStruct(v any) error {
 	return binding.Validator.ValidateStruct(v)
 }
 
-// PathID binds and validates the :id path parameter as a UUID. The caller
-// decides how an invalid identifier maps to its route's error contract.
+// PathID binds and validates the :id path parameter. Identifiers are not
+// restricted to UUIDs because seeded built-in rows use stable readable ids
+// (for example "modality-basketball-3x3"); an unknown id is rejected later by
+// the repository, still as a 404. The caller decides how an invalid
+// identifier maps to its route's error contract.
 func PathID(c *gin.Context) (string, error) {
 	if err := ConfigureValidator(); err != nil {
 		return "", err
 	}
 	var params struct {
-		ID string `uri:"id" binding:"required,uuid"`
+		ID string `uri:"id" binding:"required"`
 	}
 	if err := c.ShouldBindUri(&params); err != nil {
 		return "", err

@@ -1278,6 +1278,44 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin
+      operationId: updateDiscipline
+      summary: Rename a discipline
+      description: |
+        Requires a Bearer access token whose account holds the `disciplines.update`
+        permission. Only the display name and description change; the code never
+        does. Omitted attributes keep their current value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateDisciplineDocument"
+      responses:
+        "200":
+          description: The updated discipline.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/DisciplineDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/admin/disciplines/{id}/deactivate:
     post:
       tags:
@@ -1875,10 +1913,9 @@ components:
       name: id
       in: path
       required: true
-      description: Resource UUID.
+      description: Resource id (UUID for API-created rows, stable readable id for seeded built-ins).
       schema:
         type: string
-        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -2026,7 +2063,6 @@ components:
           const: users
         id:
           type: string
-          format: uuid
           description: Account id (also the JWT subject).
         attributes:
           type: object
@@ -2178,7 +2214,6 @@ components:
           const: tokens
         id:
           type: string
-          format: uuid
           description: JWT id (the `jti` claim).
         attributes:
           type: object
@@ -2348,7 +2383,6 @@ components:
           const: permissions
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -2442,7 +2476,6 @@ components:
           const: roles
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -2544,7 +2577,6 @@ components:
                   - permissions
               id:
                 type: string
-                format: uuid
     DisciplineDocument:
       type: object
       description: JSON:API document wrapping one catalog entry.
@@ -2571,7 +2603,6 @@ components:
           const: disciplines
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -2654,6 +2685,32 @@ components:
                 description:
                   type: string
                   maxLength: 255
+    UpdateDisciplineDocument:
+      type: object
+      description: JSON:API document that renames a discipline.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: disciplines
+            id:
+              type: string
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
     ModalityDocument:
       type: object
       description: JSON:API document wrapping one modality.
@@ -2680,7 +2737,6 @@ components:
           const: modalities
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -2727,7 +2783,6 @@ components:
                       const: disciplines
                     id:
                       type: string
-                      format: uuid
     ModalitiesDocument:
       type: object
       description: JSON:API document wrapping the modality collection.
@@ -2795,7 +2850,6 @@ components:
               const: modalities
             id:
               type: string
-              format: uuid
             attributes:
               type: object
               properties:
@@ -2896,7 +2950,6 @@ components:
           const: rulesets
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -2934,7 +2987,6 @@ components:
                       const: modalities
                     id:
                       type: string
-                      format: uuid
     CreateRulesetDocument:
       type: object
       description: JSON:API document that creates a ruleset identity.
@@ -2992,7 +3044,6 @@ components:
                           const: modalities
                         id:
                           type: string
-                          format: uuid
     RulesetVersionDocument:
       type: object
       description: JSON:API document wrapping one ruleset revision.
@@ -3022,7 +3073,6 @@ components:
           const: ruleset-versions
         id:
           type: string
-          format: uuid
         attributes:
           type: object
           required:
@@ -3079,7 +3129,6 @@ components:
                       const: rulesets
                     id:
                       type: string
-                      format: uuid
     CapabilityValue:
       type: object
       description: One typed capability parameter snapshot inside a revision.
@@ -3154,7 +3203,6 @@ components:
               const: ruleset-versions
             id:
               type: string
-              format: uuid
             attributes:
               type: object
               required:
@@ -3245,4 +3293,3 @@ components:
                       const: ruleset-versions
                     id:
                       type: string
-                      format: uuid

@@ -314,7 +314,7 @@ func (h *AccessHandler) SyncUserPermissions(c *gin.Context) {
 	web.JSONAPI(c, http.StatusOK, toPermissionResources(permissions))
 }
 
-// accessID binds the :id parameter as a UUID or writes the existing 404. The
+// accessID binds the :id parameter or writes the existing 404. The
 // validation itself lives in web.PathID; the route keeps 404 so a malformed id
 // is indistinguishable from an unknown resource.
 func accessID(c *gin.Context) (string, bool) {

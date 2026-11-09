@@ -75,7 +75,7 @@ func TestCreateModalityStoresCustomDefinition(t *testing.T) {
 	create := NewCreateModality(activeDiscipline(), modalities)
 	create.now = fixedNow(now)
 
-	got, err := create.Execute(context.Background(), " discipline-1 ", " Football-7 ", " Football 7 ", " Seven a side ")
+	got, err := create.Execute(context.Background(), " discipline-1 ", "", " Football-7 ", " Football 7 ", " Seven a side ")
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -117,7 +117,7 @@ func TestCreateModalityRejectsInvalidDefinition(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			modalities := &fakeModalityRepository{}
-			_, err := NewCreateModality(activeDiscipline(), modalities).Execute(context.Background(), tc.disciplineID, tc.code, "Football 7", "")
+			_, err := NewCreateModality(activeDiscipline(), modalities).Execute(context.Background(), tc.disciplineID, "", tc.code, "Football 7", "")
 
 			var validation *apperr.ValidationError
 			if !errors.As(err, &validation) {
@@ -133,7 +133,7 @@ func TestCreateModalityRejectsInvalidDefinition(t *testing.T) {
 func TestCreateModalityRejectsUnknownDiscipline(t *testing.T) {
 	disciplines := &fakeDisciplineRepository{byIDErr: apperr.ErrNotFound}
 	modalities := &fakeModalityRepository{}
-	_, err := NewCreateModality(disciplines, modalities).Execute(context.Background(), "missing", "football-7", "Football 7", "")
+	_, err := NewCreateModality(disciplines, modalities).Execute(context.Background(), "missing", "", "football-7", "Football 7", "")
 	if !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrNotFound", err)
 	}
@@ -145,7 +145,7 @@ func TestCreateModalityRejectsUnknownDiscipline(t *testing.T) {
 func TestCreateModalityRejectsInactiveDiscipline(t *testing.T) {
 	disciplines := &fakeDisciplineRepository{byID: domain.Discipline{ID: "discipline-1", Active: false}}
 	modalities := &fakeModalityRepository{}
-	_, err := NewCreateModality(disciplines, modalities).Execute(context.Background(), "discipline-1", "football-7", "Football 7", "")
+	_, err := NewCreateModality(disciplines, modalities).Execute(context.Background(), "discipline-1", "", "football-7", "Football 7", "")
 	if !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrConflict", err)
 	}
@@ -156,7 +156,7 @@ func TestCreateModalityRejectsInactiveDiscipline(t *testing.T) {
 
 func TestCreateModalityPropagatesDuplicateCode(t *testing.T) {
 	modalities := &fakeModalityRepository{createErr: apperr.ErrConflict}
-	_, err := NewCreateModality(activeDiscipline(), modalities).Execute(context.Background(), "discipline-1", "football-7", "Football 7", "")
+	_, err := NewCreateModality(activeDiscipline(), modalities).Execute(context.Background(), "discipline-1", "", "football-7", "Football 7", "")
 	if !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrConflict", err)
 	}

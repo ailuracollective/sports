@@ -22,6 +22,13 @@ type fakeDisciplineRepository struct {
 	list    []domain.Discipline
 	listErr error
 
+	updatedID          string
+	updatedName        string
+	updatedDescription string
+	updatedAt          time.Time
+	updateResult       domain.Discipline
+	updateErr          error
+
 	deactivatedID    string
 	deactivatedAt    time.Time
 	deactivateResult domain.Discipline
@@ -39,6 +46,14 @@ func (f *fakeDisciplineRepository) ByID(_ context.Context, _ string) (domain.Dis
 
 func (f *fakeDisciplineRepository) List(_ context.Context) ([]domain.Discipline, error) {
 	return f.list, f.listErr
+}
+
+func (f *fakeDisciplineRepository) Update(_ context.Context, id, name, description string, at time.Time) (domain.Discipline, error) {
+	f.updatedID = id
+	f.updatedName = name
+	f.updatedDescription = description
+	f.updatedAt = at
+	return f.updateResult, f.updateErr
 }
 
 func (f *fakeDisciplineRepository) Deactivate(_ context.Context, id string, at time.Time) (domain.Discipline, error) {
@@ -178,5 +193,27 @@ func TestDeactivateDisciplineNotFound(t *testing.T) {
 	_, err := NewDeactivateDiscipline(repo).Execute(context.Background(), "missing")
 	if !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrNotFound", err)
+	}
+}
+
+func TestUpdateDisciplineKeepsCodeAndNormalizes(t *testing.T) {
+	now := time.Date(2026, 11, 9, 19, 0, 0, 0, time.UTC)
+	stored := domain.Discipline{ID: "discipline-1", Code: "football", Name: "Football", Description: "old"}
+	repo := &fakeDisciplineRepository{byID: stored, updateResult: stored}
+	update := NewUpdateDiscipline(repo)
+	update.now = fixedNow(now)
+
+	got, err := update.Execute(context.Background(), stored.ID, " Soccer ", "")
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if got.Code != stored.Code {
+		t.Errorf("Execute() moved code: %+v", got)
+	}
+	if repo.updatedName != "Soccer" || repo.updatedDescription != "old" {
+		t.Errorf("Update() recorded %q, %q; want normalized name and kept description", repo.updatedName, repo.updatedDescription)
+	}
+	if !repo.updatedAt.Equal(now) {
+		t.Errorf("Update() at = %v, want %v", repo.updatedAt, now)
 	}
 }
