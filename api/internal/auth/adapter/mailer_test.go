@@ -142,8 +142,17 @@ func TestMailerPropagatesTransportFailures(t *testing.T) {
 }
 
 func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
-	if _, err := NewMailer(MailerConfig{From: "not-an-address", WebURL: "https://sports.example"}); err == nil {
+	if _, err := NewMailer(MailerConfig{
+		From:      "not-an-address",
+		WebURL:    "https://sports.example",
+		Transport: &recordingTransport{},
+	}); err == nil {
 		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
+	}
+	// Without a transport the sender is never used, so a malformed SMTP_FROM
+	// must not stop an API that only logs the reset link.
+	if _, err := NewMailer(MailerConfig{From: "not-an-address", WebURL: "https://sports.example"}); err != nil {
+		t.Fatalf("NewMailer() error = %v, want nil without a transport", err)
 	}
 }
 

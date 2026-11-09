@@ -14,7 +14,8 @@ import (
 
 // MailerConfig configures password reset email delivery.
 type MailerConfig struct {
-	// From is the sender, either bare or as "Name <address>".
+	// From is the sender, either bare or as "Name <address>". It is only
+	// validated when a transport is set: the dev fallback never sends.
 	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
 	WebURL string
@@ -35,25 +36,28 @@ type Mailer struct {
 
 // NewMailer returns the password reset mailer.
 func NewMailer(cfg MailerConfig) (*Mailer, error) {
-	from, err := mail.ParseAddress(cfg.From)
-	if err != nil {
-		return nil, fmt.Errorf("password reset mailer: %w", err)
-	}
-	return &Mailer{
+	m := &Mailer{
 		transport: cfg.Transport,
-		from:      from,
 		webURL:    strings.TrimRight(cfg.WebURL, "/"),
 		logf: func(format string, args ...any) {
 			log.Warn().Msgf(format, args...)
 		},
-	}, nil
+	}
+	if cfg.Transport != nil {
+		from, err := mail.ParseAddress(cfg.From)
+		if err != nil {
+			return nil, fmt.Errorf("password reset mailer: %w", err)
+		}
+		m.from = from
+	}
+	return m, nil
 }
 
 // SendPasswordReset emails the reset link to to. Without a transport it logs the
 // link instead; that development mode is the only place the token is written to
 // the logs.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
-	name = headerSafeName(name)
+	name = mail.SafeName(name)
 	subject, body := passwordResetEmail(m.webURL, name, token, expiresAt)
 	if m.transport == nil {
 		m.logf("api: SMTP is not configured; password reset email for %s: %s",
@@ -75,19 +79,6 @@ func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, 
 
 func passwordResetURL(webURL, token string) string {
 	return strings.TrimRight(webURL, "/") + "/reset-password?token=" + url.QueryEscape(token)
-}
-
-// headerSafeName returns name unless it contains a control character, in which
-// case it returns "". A display name is user input and must not break out of the
-// header; the transport rejects such a message, and dropping the name keeps the
-// reset email deliverable instead of silently failing.
-func headerSafeName(name string) string {
-	for _, r := range name {
-		if (r < 0x20 && r != '\t') || r == 0x7f {
-			return ""
-		}
-	}
-	return name
 }
 
 func passwordResetEmail(webURL, name, token string, expiresAt time.Time) (subject, body string) {

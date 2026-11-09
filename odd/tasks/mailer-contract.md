@@ -66,3 +66,10 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   and the risk, resilience, readability and reliability lenses approved it with
   no findings. The issue moved to `status/ready` and the draft pull request is
   #59.
+- **L5** — Review fixes on the PR candidate: `NewMailer` now validates
+  `SMTP_FROM` only when a transport is set, so a malformed sender no longer
+  stops an API that only logs the reset link (dev mode keeps working without a
+  mail server); the adapter's display-name guard moved onto the contract as
+  `mail.SafeName`, deleting the duplicate `headerSafeName`. Tests cover both:
+  the invalid sender still fails with a transport, and `SafeName` drops
+  injected names. Format, vet, the full Go suite and the race run pass.

@@ -191,6 +191,17 @@ func IsUnavailable(err error) bool {
 	return errors.Is(err, ErrUnavailable)
 }
 
+// SafeName returns name unless it contains a control character, in which case
+// it returns "". A display name is user input and must not break out of its
+// header; dropping the name keeps the message deliverable instead of failing
+// validation.
+func SafeName(name string) string {
+	if hasControl(name) {
+		return ""
+	}
+	return name
+}
+
 func validateAddress(field string, address Address) error {
 	switch {
 	case address.Email == "":

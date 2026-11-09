@@ -246,6 +246,19 @@ func TestAddressString(t *testing.T) {
 	}
 }
 
+func TestSafeNameDropsNamesWithControlCharacters(t *testing.T) {
+	cases := []struct{ name, want string }{
+		{"Ada Lovelace", "Ada Lovelace"},
+		{"", ""},
+		{"Ada\r\nBcc: attacker@example.com", ""},
+	}
+	for _, tc := range cases {
+		if got := SafeName(tc.name); got != tc.want {
+			t.Errorf("SafeName(%q) = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 func TestIsUnavailable(t *testing.T) {
 	retryable := fmt.Errorf("smtp: %w", ErrUnavailable)
 	if !IsUnavailable(retryable) {
