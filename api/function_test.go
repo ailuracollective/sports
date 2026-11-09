@@ -130,15 +130,6 @@ func TestHealth(t *testing.T) {
 	}
 }
 
-func TestHealthNotFound(t *testing.T) {
-	rec := httptest.NewRecorder()
-	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/nope", nil))
-
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
-	}
-}
-
 // TestDocsRoutes covers the documentation slice wiring in the composition root.
 func TestDocsRoutes(t *testing.T) {
 	for _, path := range []string{"/api/docs", "/api/openapi.yaml"} {

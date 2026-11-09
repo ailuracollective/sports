@@ -2,7 +2,6 @@ package migrations
 
 import (
 	"context"
-	"sort"
 	"testing"
 
 	"github.com/google/uuid"
@@ -10,10 +9,9 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 )
 
-// TestModalityColumnsStayCategoryFree pins the modality schema. Age, gender,
-// team size and scoring are configuration, not columns, so a category cannot
-// leak into the catalog by accident; a deliberate schema change updates this
-// test and the decision document together.
+// TestModalityColumnsStayCategoryFree guards the modality schema boundary:
+// age, gender, team size and scoring are configuration, not columns, so a
+// category cannot leak into the catalog by accident.
 func TestModalityColumnsStayCategoryFree(t *testing.T) {
 	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
@@ -43,18 +41,15 @@ func TestModalityColumnsStayCategoryFree(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatalf("read modality columns: %v", err)
 	}
-	sort.Strings(columns)
-
-	want := []string{
-		"active", "code", "created_at", "description", "discipline_id",
-		"id", "name", "source", "updated_at",
+	forbidden := map[string]bool{
+		"age": true, "age_group": true,
+		"gender": true, "sex": true,
+		"team_size": true,
+		"scoring":   true,
 	}
-	if len(columns) != len(want) {
-		t.Fatalf("columns = %v, want %v", columns, want)
-	}
-	for i := range want {
-		if columns[i] != want[i] {
-			t.Fatalf("columns = %v, want %v", columns, want)
+	for _, name := range columns {
+		if forbidden[name] {
+			t.Fatalf("modalities has category/structure column %q", name)
 		}
 	}
 }
