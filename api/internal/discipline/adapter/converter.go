@@ -1,3 +1,4 @@
+// Package adapter implements the discipline HTTP handlers and repository.
 package adapter
 
 import (

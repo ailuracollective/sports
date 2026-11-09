@@ -105,12 +105,12 @@ func ValidateKey(key string) error {
 // validateVisibleASCII rejects empty, oversized and non-printable values. The
 // request identity fields are compared and hashed, so whitespace and control
 // characters would make equivalent-looking requests disagree.
-func validateVisibleASCII(field, value string, max int) error {
+func validateVisibleASCII(field, value string, limit int) error {
 	switch {
 	case value == "":
 		return fmt.Errorf("%w: %s is required", ErrInvalidRequest, field)
-	case len(value) > max:
-		return fmt.Errorf("%w: %s is longer than %d bytes", ErrInvalidRequest, field, max)
+	case len(value) > limit:
+		return fmt.Errorf("%w: %s is longer than %d bytes", ErrInvalidRequest, field, limit)
 	}
 	for i := 0; i < len(value); i++ {
 		if value[i] < 0x21 || value[i] > 0x7e {

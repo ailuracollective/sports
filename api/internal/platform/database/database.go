@@ -6,6 +6,7 @@ import (
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/sqlitedialect"
+	// Blank import registers the SQLite driver for sql.Open("sqlite", dsn).
 	_ "modernc.org/sqlite"
 )
 

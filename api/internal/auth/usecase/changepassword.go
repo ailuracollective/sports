@@ -1,3 +1,4 @@
+// Package usecase implements the auth account use cases.
 package usecase
 
 import (

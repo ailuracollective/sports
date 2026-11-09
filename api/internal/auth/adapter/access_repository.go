@@ -85,7 +85,7 @@ func NewUserAccessRepository(db *bun.DB) *UserAccessRepository {
 	return &UserAccessRepository{db: db}
 }
 
-// CreatePermission inserts a permission. A duplicate name becomes
+// Create inserts a permission. A duplicate name becomes
 // apperr.ErrConflict.
 func (r *PermissionRepository) Create(ctx context.Context, permission domain.Permission) error {
 	model := toPermissionModel(permission)
@@ -98,7 +98,7 @@ func (r *PermissionRepository) Create(ctx context.Context, permission domain.Per
 	return nil
 }
 
-// UpdatePermission stores the name and description of an existing permission.
+// Update stores the name and description of an existing permission.
 func (r *PermissionRepository) Update(ctx context.Context, permission domain.Permission) error {
 	result, err := r.db.NewUpdate().
 		Model((*permissionModel)(nil)).
@@ -116,7 +116,7 @@ func (r *PermissionRepository) Update(ctx context.Context, permission domain.Per
 	return requireAffected(result, "update permission")
 }
 
-// DeletePermission removes the permission and every relationship that points
+// Delete removes the permission and every relationship that points
 // at it.
 func (r *PermissionRepository) Delete(ctx context.Context, id string) error {
 	return r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -137,7 +137,7 @@ func (r *PermissionRepository) Delete(ctx context.Context, id string) error {
 	})
 }
 
-// PermissionByID returns the permission with the given id.
+// ByID returns the permission with the given id.
 func (r *PermissionRepository) ByID(ctx context.Context, id string) (domain.Permission, error) {
 	var model permissionModel
 	if err := r.db.NewSelect().Model(&model).Where("perm.id = ?", id).Scan(ctx); err != nil {
@@ -146,7 +146,7 @@ func (r *PermissionRepository) ByID(ctx context.Context, id string) (domain.Perm
 	return toPermissionDomain(model), nil
 }
 
-// PermissionByName returns the permission with the given name.
+// ByName returns the permission with the given name.
 func (r *PermissionRepository) ByName(ctx context.Context, name string) (domain.Permission, error) {
 	var model permissionModel
 	if err := r.db.NewSelect().Model(&model).Where("perm.name = ?", name).Scan(ctx); err != nil {
@@ -155,7 +155,7 @@ func (r *PermissionRepository) ByName(ctx context.Context, name string) (domain.
 	return toPermissionDomain(model), nil
 }
 
-// ListPermissions returns every permission ordered by name.
+// List returns every permission ordered by name.
 func (r *PermissionRepository) List(ctx context.Context) ([]domain.Permission, error) {
 	var models []permissionModel
 	if err := r.db.NewSelect().Model(&models).Order("perm.name ASC").Scan(ctx); err != nil {
@@ -164,7 +164,7 @@ func (r *PermissionRepository) List(ctx context.Context) ([]domain.Permission, e
 	return toPermissionDomains(models), nil
 }
 
-// CreateRole inserts a role. A duplicate name becomes apperr.ErrConflict.
+// Create inserts a role. A duplicate name becomes apperr.ErrConflict.
 func (r *RoleRepository) Create(ctx context.Context, role domain.Role) error {
 	model := toRoleModel(role)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
@@ -176,7 +176,7 @@ func (r *RoleRepository) Create(ctx context.Context, role domain.Role) error {
 	return nil
 }
 
-// UpdateRole stores the name and description of an existing role.
+// Update stores the name and description of an existing role.
 func (r *RoleRepository) Update(ctx context.Context, role domain.Role) error {
 	result, err := r.db.NewUpdate().
 		Model((*roleModel)(nil)).
@@ -194,7 +194,7 @@ func (r *RoleRepository) Update(ctx context.Context, role domain.Role) error {
 	return requireAffected(result, "update role")
 }
 
-// DeleteRole removes the role and every relationship that points at it.
+// Delete removes the role and every relationship that points at it.
 func (r *RoleRepository) Delete(ctx context.Context, id string) error {
 	return r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewDelete().Model((*rolePermissionModel)(nil)).
@@ -214,7 +214,7 @@ func (r *RoleRepository) Delete(ctx context.Context, id string) error {
 	})
 }
 
-// RoleByID returns the role with the given id.
+// ByID returns the role with the given id.
 func (r *RoleRepository) ByID(ctx context.Context, id string) (domain.Role, error) {
 	var model roleModel
 	if err := r.db.NewSelect().Model(&model).Where("role.id = ?", id).Scan(ctx); err != nil {
@@ -223,7 +223,7 @@ func (r *RoleRepository) ByID(ctx context.Context, id string) (domain.Role, erro
 	return toRoleDomain(model), nil
 }
 
-// RoleByName returns the role with the given name.
+// ByName returns the role with the given name.
 func (r *RoleRepository) ByName(ctx context.Context, name string) (domain.Role, error) {
 	var model roleModel
 	if err := r.db.NewSelect().Model(&model).Where("role.name = ?", name).Scan(ctx); err != nil {
@@ -232,7 +232,7 @@ func (r *RoleRepository) ByName(ctx context.Context, name string) (domain.Role, 
 	return toRoleDomain(model), nil
 }
 
-// ListRoles returns every role ordered by name.
+// List returns every role ordered by name.
 func (r *RoleRepository) List(ctx context.Context) ([]domain.Role, error) {
 	var models []roleModel
 	if err := r.db.NewSelect().Model(&models).Order("role.name ASC").Scan(ctx); err != nil {
@@ -241,7 +241,7 @@ func (r *RoleRepository) List(ctx context.Context) ([]domain.Role, error) {
 	return toRoleDomains(models), nil
 }
 
-// RolePermissions returns the permissions granted by the role.
+// Permissions returns the permissions granted by the role.
 func (r *RoleRepository) Permissions(ctx context.Context, roleID string) ([]domain.Permission, error) {
 	var models []permissionModel
 	if err := r.db.NewSelect().
@@ -255,7 +255,7 @@ func (r *RoleRepository) Permissions(ctx context.Context, roleID string) ([]doma
 	return toPermissionDomains(models), nil
 }
 
-// SetRolePermissions replaces every permission of the role.
+// SetPermissions replaces every permission of the role.
 func (r *RoleRepository) SetPermissions(ctx context.Context, roleID string, permissionIDs []string) error {
 	ids := uniqueIDs(permissionIDs)
 	return r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {

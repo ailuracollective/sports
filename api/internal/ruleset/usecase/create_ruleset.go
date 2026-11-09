@@ -1,3 +1,4 @@
+// Package usecase implements the ruleset use cases.
 package usecase
 
 import (

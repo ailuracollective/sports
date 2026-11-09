@@ -1,3 +1,4 @@
+// Package adapter implements the ruleset HTTP handlers and repository.
 package adapter
 
 import (

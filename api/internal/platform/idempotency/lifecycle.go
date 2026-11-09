@@ -35,6 +35,7 @@ type Lifecycle struct {
 	machines statemachine.Service
 }
 
+// NewLifecycle builds a Lifecycle over machines, failing if Definition() is not registered.
 func NewLifecycle(machines statemachine.Service) (*Lifecycle, error) {
 	if machines == nil {
 		return nil, fmt.Errorf("idempotency: state machine service is required")

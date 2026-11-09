@@ -80,6 +80,9 @@ jobs:
             exit 1
           fi
       - run: go vet ./...
+      # Pinned revive version; keep in sync with REVIVE_VERSION in api/Makefile.
+      - name: revive
+        run: go run github.com/mgechev/revive@v1.17.1 -config revive.toml ./...
       - run: go test ./...
       - name: cache integration tests
         env:

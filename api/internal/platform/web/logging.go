@@ -69,7 +69,7 @@ func newLogger(cfg config.Config, out io.Writer) (zerolog.Logger, error) {
 		return zerolog.Logger{}, fmt.Errorf("LOG_COLOR %q must be auto, always or never", color)
 	}
 
-	var writer io.Writer = out
+	var writer = out
 	switch format {
 	case "json":
 	case "console":

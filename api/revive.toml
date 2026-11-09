@@ -1,0 +1,12 @@
+# revive config. Without a config file only the built-in (golint) defaults
+# run and every finding exits 1. With a config file only the listed rules run,
+# so enable-default-rules keeps the previous behavior, and the severity/codes
+# below preserve "any finding fails" (defaults.toml alone would exit 0).
+enable-default-rules = true
+severity = "error"
+error-code = 1
+
+# api/AGENTS.md "File size and responsibility boundaries": 500 physical lines,
+# including comments and blank lines (the rule's defaults).
+[rule.file-length-limit]
+arguments = [{ max = 500 }]
