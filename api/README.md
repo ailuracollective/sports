@@ -351,6 +351,42 @@ after connections are killed. `CACHE_TEST_DB` defaults to `0` when calling
 tests do not touch development keys. CI runs the same tests with `-race`
 against a `valkey/valkey:8.1-alpine` service container.
 
+## Mail transport
+
+The API exposes a provider-neutral mail contract in `internal/platform/mail` and
+implements it over SMTP in `internal/platform/mail/smtp`. Features build a
+`mail.Message` and depend on `mail.Transport`, so the SMTP client never leaks
+into a slice:
+
+```
+internal/platform/mail/        Message, Address, Attachment, Result, validation and errors
+internal/platform/mail/smtp/   SMTP adapter (one session per Send)
+```
+
+`mail.ValidateMessage` rejects a malformed message before any provider is
+contacted: missing sender, no recipient, a display name inside the address
+field, control characters in headers or names (header injection), no text or
+HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
+`MaxTotalAttachmentBytes`). A rejection wraps `mail.ErrInvalidMessage`.
+
+Provider failures are classified for retry policies: `mail.ErrUnavailable` for a
+transient failure a retry may fix, and `mail.ErrRejected` for a permanent refusal
+such as an unknown recipient or rejected credentials. A cancelled or expired
+context returns an error matching `ctx.Err()` and is never classified as
+retryable; `mail.IsUnavailable` checks the retryable case.
+
+A nil error means the provider accepted the message for delivery. Neither the
+contract nor `mail.Result` confirms inbox delivery: bounces and delivery
+receipts are a separate concern, and queuing, retries, templates and dispatch
+are out of scope.
+
+The SMTP adapter validates its configuration in `smtp.New` (host required, port
+between 1 and 65535, a 10 second timeout by default), so a typo fails startup.
+The composition root builds the transport once and injects it into the slice
+that sends mail. Every `Send` opens, authenticates, delivers and closes its own
+session, which makes it safe for concurrent use; the exchange is bounded by the
+configured timeout.
+
 ## Endpoints
 
 | Method | Path                | Response                                  |
@@ -694,6 +730,8 @@ internal/
     cache/valkey/    Valkey adapter (go-redis client, namespaces, fail-open)
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
+    mail/            provider-neutral mail.Transport contract, validation and errors
+    mail/smtp/       SMTP adapter (go-mail client, one session per Send)
     query/           paging and sorting values shared with the HTTP layer
     statemachine/    provider-neutral state machine contract, registry and errors
     statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
@@ -726,9 +764,10 @@ opens the process-wide cache, runs each slice's bootstrap side effects
 feature that needs caching accepts a `cache.Store`; it never imports
 `cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
 transitions accepts a `statemachine.Service`; it never imports
-`statemachine/looplab` or `github.com/looplab/fsm`. Module definitions are
-registered and frozen during bootstrap, and the service builds one isolated
-machine per entity from its persisted state. See
+`statemachine/looplab` or `github.com/looplab/fsm`. A feature that sends mail
+accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail. Module
+definitions are registered and frozen during bootstrap, and the service builds
+one isolated machine per entity from its persisted state. See
 [State machine service](internal/platform/statemachine/README.md) for the
 contract, registration, callbacks and persistence/concurrency guidance.
 
