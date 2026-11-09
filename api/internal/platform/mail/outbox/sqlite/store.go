@@ -182,6 +182,31 @@ RETURNING id, dedupe_key, state, message, attempts, max_attempts, last_error,
 	return jobs, nil
 }
 
+// ReclaimStale returns sending jobs whose lease expired to the queue. The
+// updated_at written by Claim is the lease heartbeat: a job older than before
+// was claimed by a process that did not finish, so another worker may retry it
+// as long as attempts remain. A stale job that exhausted its attempts becomes
+// failed here instead of silently disappearing from the queue.
+func (s *Store) ReclaimStale(ctx context.Context, before time.Time) (int64, error) {
+	now := s.now().UTC()
+	result, err := s.db.NewUpdate().
+		Model((*jobRow)(nil)).
+		Set("state = CASE WHEN attempts >= max_attempts THEN ? ELSE ? END", string(outbox.StateFailed), string(outbox.StatePending)).
+		Set("next_attempt_at = ?", now).
+		Set("last_error = ?", "lease expired").
+		Set("updated_at = ?", now).
+		Where("o.state = ? AND o.updated_at < ?", string(outbox.StateSending), before.UTC()).
+		Exec(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("mail outbox: reclaim stale: %w", err)
+	}
+	reclaimed, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("mail outbox: reclaim stale: %w", err)
+	}
+	return reclaimed, nil
+}
+
 // MarkSent records delivery of a claimed job.
 func (s *Store) MarkSent(ctx context.Context, id outbox.JobID) error {
 	result, err := s.db.NewUpdate().
