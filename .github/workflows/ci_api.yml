@@ -3,14 +3,54 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ["api/**", ".github/workflows/ci_api.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["api/**", ".github/workflows/ci_api.yml"]
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    name: Detect API changes
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ steps.filter.outputs.affected }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine affected files
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          affected=true
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base=$(git merge-base "$BASE_SHA" "$HEAD_SHA") || base=""
+          else
+            base="$BEFORE"
+          fi
+          if [[ -n "$base" && ! "$base" =~ ^0+$ ]] && git cat-file -e "$base^{commit}" && git cat-file -e "$HEAD_SHA^{commit}"; then
+            affected=false
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                api/*.md|api/**/*.md) ;;
+                api/*|.github/workflows/ci_api.yml) affected=true; break ;;
+              esac
+            done < <(git diff --no-renames --name-only -z "$base" "$HEAD_SHA")
+          fi
+          echo "affected=$affected" >> "$GITHUB_OUTPUT"
+          echo "API affected: $affected"
   ci:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    name: Go checks
+    needs: changes
+    if: needs.changes.outputs.affected == 'true' && (github.event_name == 'push' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,3 +91,20 @@ jobs:
           CACHE_TEST_ADDR: 127.0.0.1:6379
           CACHE_TEST_DB: "15"
         run: go test -race . -run TestIntegration -count=1
+
+  status:
+    name: API / ci
+    needs: [changes, ci]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify API checks
+        env:
+          DETECTION: ${{ needs.changes.result }}
+          AFFECTED: ${{ needs.changes.outputs.affected }}
+          CHECKS: ${{ needs.ci.result }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          if [[ "$DETECTION" != "success" ]]; then exit 1; fi
+          if [[ "$AFFECTED" == "false" || "$DRAFT" == "true" ]]; then exit 0; fi
+          [[ "$CHECKS" == "success" ]]
