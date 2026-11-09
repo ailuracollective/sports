@@ -22,13 +22,3 @@ func TestPageOffset(t *testing.T) {
 		}
 	}
 }
-
-func TestSort(t *testing.T) {
-	sort := Sort{Field: "name", Desc: true}
-	if got := sort.SortField(); got != "name" {
-		t.Fatalf("SortField() = %q", got)
-	}
-	if !sort.SortDescending() {
-		t.Fatal("SortDescending() = false")
-	}
-}

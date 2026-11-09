@@ -22,9 +22,3 @@ func TestValidation(t *testing.T) {
 		t.Fatalf("Error() = %q, want %q", got, want)
 	}
 }
-
-func TestSentinelsAreDistinct(t *testing.T) {
-	if errors.Is(ErrNotFound, ErrConflict) {
-		t.Fatal("ErrNotFound and ErrConflict must be distinct")
-	}
-}

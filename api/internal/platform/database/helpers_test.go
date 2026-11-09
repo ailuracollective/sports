@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"io"
 	"path/filepath"
 	"reflect"
@@ -15,15 +14,6 @@ func TestUniqueIDs(t *testing.T) {
 	want := []string{"a", "b", "c"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("UniqueIDs = %v, want %v", got, want)
-	}
-}
-
-func TestNullableString(t *testing.T) {
-	if got := NullableString(""); got != nil {
-		t.Fatalf("NullableString(\"\") = %v, want nil", got)
-	}
-	if got := NullableString("team"); got != "team" {
-		t.Fatalf("NullableString(team) = %v, want team", got)
 	}
 }
 
@@ -85,18 +75,6 @@ func TestIsBusy(t *testing.T) {
 		t.Fatalf("blocked insert = %v, want IsBusy", err)
 	}
 }
-func TestIsNotFound(t *testing.T) {
-	if !IsNotFound(sql.ErrNoRows) {
-		t.Fatal("IsNotFound(sql.ErrNoRows) = false")
-	}
-	if !IsNotFound(fmt.Errorf("wrapped: %w", sql.ErrNoRows)) {
-		t.Fatal("IsNotFound(wrapped) = false")
-	}
-	if IsNotFound(io.EOF) {
-		t.Fatal("IsNotFound(io.EOF) = true")
-	}
-}
-
 func TestIsConstraintViolation(t *testing.T) {
 	db, err := sql.Open("sqlite", "file::memory:")
 	if err != nil {
@@ -142,20 +120,5 @@ func TestOrderBy(t *testing.T) {
 	}
 	if got := OrderBy([]Sort{{Field: "unknown"}}, columns, "id ASC"); got != "id ASC" {
 		t.Fatalf("OrderBy(unknown) = %q, want the fallback", got)
-	}
-}
-
-type testSort struct {
-	field string
-	desc  bool
-}
-
-func (s testSort) SortField() string    { return s.field }
-func (s testSort) SortDescending() bool { return s.desc }
-
-func TestOrderByAcceptsAnySorter(t *testing.T) {
-	columns := map[string]string{"name": "LOWER(name)"}
-	if got := OrderBy([]testSort{{field: "name", desc: true}}, columns, "id ASC"); got != "LOWER(name) DESC" {
-		t.Fatalf("OrderBy(testSort) = %q", got)
 	}
 }

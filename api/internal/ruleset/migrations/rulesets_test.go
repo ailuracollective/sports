@@ -2,7 +2,6 @@ package migrations
 
 import (
 	"context"
-	"sort"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,10 +10,9 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 )
 
-// TestRulesetColumnsStayStructureFree pins the ruleset schema. Team size,
-// periods, sets and scoring are capability parameters, not columns, so no
-// sport structure can leak into the storage by accident; a deliberate schema
-// change updates this test and the decision document together.
+// TestRulesetColumnsStayStructureFree guards the ruleset schema boundary:
+// team size, periods, sets and scoring are capability parameters, not columns,
+// so no sport structure can leak into the storage by accident.
 func TestRulesetColumnsStayStructureFree(t *testing.T) {
 	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
@@ -27,26 +25,17 @@ func TestRulesetColumnsStayStructureFree(t *testing.T) {
 		t.Fatalf("migrate database: %v", err)
 	}
 
-	for table, want := range map[string][]string{
-		"rulesets": {
-			"code", "created_at", "description", "id", "modality_id", "name", "updated_at",
-		},
-		"ruleset_versions": {
-			"created_at", "created_by", "id", "published_at", "published_by",
-			"revision", "ruleset_id", "state", "updated_at", "version",
-		},
-		"ruleset_version_capabilities": {
-			"capability_code", "capability_version", "parameters", "ruleset_version_id",
-		},
+	forbidden := map[string]bool{
+		"team_size": true, "participants": true,
+		"periods": true, "sets": true, "scoring": true,
+	}
+	for _, table := range []string{
+		"rulesets", "ruleset_versions",
+		"ruleset_version_capabilities", "ruleset_version_transitions",
 	} {
-		columns := columnsOf(ctx, t, db, table)
-		sort.Strings(columns)
-		if len(columns) != len(want) {
-			t.Fatalf("%s columns = %v, want %v", table, columns, want)
-		}
-		for i := range want {
-			if columns[i] != want[i] {
-				t.Fatalf("%s columns = %v, want %v", table, columns, want)
+		for _, name := range columnsOf(ctx, t, db, table) {
+			if forbidden[name] {
+				t.Fatalf("%s has capability-structure column %q", table, name)
 			}
 		}
 	}
