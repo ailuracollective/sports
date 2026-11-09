@@ -414,7 +414,7 @@ that sends mail. Every `Send` opens, authenticates, delivers and closes its own
 session, which makes it safe for concurrent use; the exchange is bounded by the
 configured timeout.
 
-### Hybrid dispatch and the durable outbox
+### Dispatch and the durable outbox
 
 Cloud Run does not guarantee that a detached goroutine finishes, so deferred
 mail is persisted instead of kept in memory. `internal/platform/mail/outbox`
@@ -424,74 +424,30 @@ adds the hybrid dispatch contract on top of the transport:
 internal/platform/mail/outbox/            Dispatcher, Request, Job, Store contract, validation
 internal/platform/mail/outbox/sqlite/     Bun/SQLite Store adapter
 internal/platform/mail/outbox/migrations/ mail_outbox table and indexes
+internal/platform/mail/outbox/processor/  retry policy, worker and protected endpoint
 ```
 
-A caller either sends immediately with `Dispatcher.SendNow`, which invokes the
-transport and returns the provider result or error, or defers the message with
-`Dispatcher.Enqueue`, which returns a `JobID` only after the job is persisted.
-A job carries a unique identifier, an optional caller deduplication key, a
-lifecycle state (`pending`, `sending`, `sent`, `failed`), retry metadata
-(`attempts`, `max_attempts`, `last_error`, `next_attempt_at`) and timestamps.
-Jobs live in the `mail_outbox` table, never in the cache, a goroutine or process
-memory, so pending jobs survive a restart. The composition root applies the
-migration at startup.
+`Dispatcher.SendNow` delivers immediately and returns the provider result or
+error; `Dispatcher.Enqueue` persists the message in `mail_outbox` and returns a
+`JobID` only after the write succeeded. Enqueueing is atomic and idempotent: a
+caller key deduplicates, and `Store.EnqueueInTx` joins a Bun transaction so a
+deferred message commits or rolls back with a business write. Pending jobs
+survive a restart because they live in SQLite, never in the cache, a goroutine
+or process memory. The composition root applies the migration at startup.
 
-Enqueueing is atomic and idempotent: a rejected message or a failed insert
-returns no identifier, and enqueueing an existing key returns the original job
-identifier instead of storing a second job. Callers that need the enqueue to
-commit with a business write pass their Bun transaction to `Store.EnqueueInTx`
-inside `RunInTx`, so a rollback removes both writes. `Store.Claim` moves due
-pending jobs to `sending` in one statement, which keeps concurrent claimers from
-receiving the same job; `MarkSent`, `MarkRetry` and `MarkFailed` only apply to a
-claimed job, and `MarkRetry` fails a job that exhausted `DefaultMaxAttempts`.
+One worker invocation reclaims claims older than `MAIL_WORKER_LEASE`, claims up
+to `MAIL_WORKER_BATCH` due jobs and delivers them. Transient failures retry with
+exponential backoff (`MAIL_WORKER_BACKOFF_BASE`, `_MAX` and `_JITTER`), a
+permanent refusal or an invalid message fails immediately, and `max_attempts`
+bounds every retry. The worker is invoked with `POST /internal/mail/process` and
+an `Authorization: Bearer <MAIL_WORKER_TOKEN>` header; the endpoint is mounted
+only when the token is configured, so an unset secret exposes no worker. It
+answers a JSON report of `reclaimed`, `claimed`, `sent`, `retried`, `failed` and
+`errored` counts. Delivery is at least once.
 
-### Processing the outbox
-
-`internal/platform/mail/outbox/processor` delivers the queued jobs:
-
-```
-internal/platform/mail/outbox/processor/  retry policy, worker loop and the protected endpoint
-```
-
-One invocation reclaims claims older than `MAIL_WORKER_LEASE` (which must
-outlast one batch) with `Store.ReclaimStale`, claims up to `MAIL_WORKER_BATCH`
-due jobs and sends each one through the configured `mail.Transport`. A transient
-failure schedules the next attempt with exponential backoff from
-`MAIL_WORKER_BACKOFF_BASE`, capped at `MAIL_WORKER_BACKOFF_MAX` and spread by
-`MAIL_WORKER_JITTER`. A permanent provider refusal (`mail.ErrRejected`) or an
-invalid message marks the job `failed` immediately, and `max_attempts` still
-bounds every retry, so an exhausted job becomes `failed` instead of retrying
-forever. An interrupted claim is recoverable: a job left `sending` by a dead
-process returns to `pending` once its lease expires.
-
-The worker is invoked with `POST /internal/mail/process` and an
-`Authorization: Bearer <MAIL_WORKER_TOKEN>` header. The endpoint is mounted only
-when `MAIL_WORKER_TOKEN` is configured, so an unset secret exposes no worker at
-all; the token is compared in constant time. The response is a JSON report of
-`reclaimed`, `claimed`, `sent`, `retried`, `failed` and `errored` counts. In
-production, deploy it behind a Cloud Run service that requires authentication
-(no `--allow-unauthenticated`) and point a Cloud Scheduler job at it with the
-same Bearer token; the route sits outside `/api/`, so it is not part of the
-public contract.
-
-Delivery is at least once: the job is claimed before the transport is invoked
-and marked sent only after the provider accepted the message. If the process
-dies in that window, lease recovery requeues the job and the message may be
-delivered twice. Exactly-once delivery is not guaranteed by SMTP or the worker,
-so idempotent content and recipients remain the caller's responsibility. The
-worker logs only the job identifier, attempt and outcome — never recipients,
-subjects, bodies or provider error text — and writes one run summary per
-invocation.
-
-The outbox package takes no logger, so message content (recipients, bodies,
-attachments) is never logged; only the job identifier and a bounded failure
-cause appear in errors and the `last_error` column. Retention policy: terminal
-jobs (`sent`, `failed`) may be purged after `DefaultRetention` (30 days) with
-`Store.Purge`; `pending` and `sending` jobs are never purged, so a deliverable
-message is never lost. Stored bodies can contain one-time secrets such as
-password reset links, so deployments that do not need 30 days should purge more
-often, and database access control and at-rest encryption remain deployment
-responsibilities.
+See [Mail delivery](docs/mail.md) for dispatch examples, transaction
+boundaries, the retry and lease rules, the worker report, failure recovery,
+retention, security and the deployment recipe.
 
 ## Endpoints
 
