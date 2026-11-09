@@ -14,9 +14,10 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   - `internal/platform/` — shared contracts and infrastructure: `apperr`
     (error vocabulary), `cache` (contract + Valkey adapter), `config`
     (env/.env), `idempotency` (request decisions and replay), `mail` (contract
-    + SMTP and logger adapters), `query` (paging and sorting values), `database`
-    (Bun on SQLite), `statemachine` (provider-neutral FSM contract) and `web`
-    (Gin middleware, CORS, JSON:API and structured logging).
+    + SMTP, logger and in-memory test adapters), `query` (paging and sorting
+    values), `database` (Bun on SQLite), `statemachine` (provider-neutral FSM
+    contract) and `web` (Gin middleware, CORS, JSON:API and structured
+    logging).
   - `internal/docs` and `internal/health` — leaf slices (contract reference
     and liveness) with a plain `Register`.
   - `function.go` — composition root; the only file that knows every slice.
