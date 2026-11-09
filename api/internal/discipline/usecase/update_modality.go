@@ -29,6 +29,12 @@ func (u *UpdateModality) Execute(ctx context.Context, id, name, description stri
 
 	name = domain.NormalizeText(name)
 	description = domain.NormalizeText(description)
+	if name == "" {
+		name = current.Name
+	}
+	if description == "" {
+		description = current.Description
+	}
 	if err := domain.ValidateModalityDefinition(current.DisciplineID, current.Code, name, description); err != nil {
 		return domain.Modality{}, err
 	}

@@ -23,8 +23,9 @@ func NewCreateRuleset(modalities ModalityCatalog, rulesets RulesetRepository) *C
 
 // Execute validates and stores a new ruleset. The code is normalized,
 // immutable and unique within the modality; an unknown modality is
-// apperr.ErrNotFound and a retired one apperr.ErrConflict.
-func (c *CreateRuleset) Execute(ctx context.Context, modalityID, code, name, description string) (domain.Ruleset, error) {
+// apperr.ErrNotFound and a retired one apperr.ErrConflict. A non-empty
+// clientID is kept as the id; the binding guarantees it is a UUID.
+func (c *CreateRuleset) Execute(ctx context.Context, clientID, modalityID, code, name, description string) (domain.Ruleset, error) {
 	modalityID = domain.NormalizeText(modalityID)
 	code = domain.NormalizeCode(code)
 	name = domain.NormalizeText(name)
@@ -36,9 +37,12 @@ func (c *CreateRuleset) Execute(ctx context.Context, modalityID, code, name, des
 		return domain.Ruleset{}, err
 	}
 
+	if clientID == "" {
+		clientID = uuid.NewString()
+	}
 	now := c.now().UTC()
 	ruleset := domain.Ruleset{
-		ID:          uuid.NewString(),
+		ID:          clientID,
 		ModalityID:  modalityID,
 		Code:        code,
 		Name:        name,

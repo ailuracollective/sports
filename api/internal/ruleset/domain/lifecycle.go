@@ -43,6 +43,9 @@ func Definition() statemachine.Definition {
 // they fired, and when. Records are append-only, so the full history of a
 // revision survives every rewrite of its current state.
 type TransitionRecord struct {
+	// ID is the audit row identity; it is unique per transition and is the
+	// JSON:API id of the record.
+	ID        int64
 	VersionID string
 	From      string
 	To        string

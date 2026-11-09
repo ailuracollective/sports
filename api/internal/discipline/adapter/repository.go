@@ -176,3 +176,17 @@ func (r *ModalityRepository) Deactivate(ctx context.Context, id string, at time.
 	}
 	return r.ByID(ctx, id)
 }
+
+// ActiveModality satisfies the ruleset slice's ModalityCatalog port: it
+// reports apperr.ErrNotFound for an unknown id and apperr.ErrConflict for a
+// retired modality, so a ruleset cannot be written under a retired parent.
+func (r *ModalityRepository) ActiveModality(ctx context.Context, id string) error {
+	modality, err := r.ByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !modality.Active {
+		return fmt.Errorf("modality: %w", apperr.ErrConflict)
+	}
+	return nil
+}
