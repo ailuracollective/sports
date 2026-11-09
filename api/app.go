@@ -1,6 +1,7 @@
 package function
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/gin-gonic/gin"
@@ -52,6 +53,9 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 
 	if err := auth.Bootstrap(cfg, db); err != nil {
 		return nil, err
+	}
+	if err := discipline.Bootstrap(context.Background(), db, capabilityRegistry); err != nil {
+		return nil, fmt.Errorf("seed built-in disciplines: %w", err)
 	}
 	transport, err := newMailTransport(cfg)
 	if err != nil {
