@@ -1,6 +1,6 @@
 # API — agent guide
 
-Go 1.25 HTTP API deployed as Cloud Run functions (Gin + Functions Framework).
+Go 1.26 HTTP API deployed as Cloud Run functions (Gin + Functions Framework).
 Setup, endpoints and configuration: see `README.md` in this folder.
 
 ## Rules
@@ -29,7 +29,7 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   `.env` is loaded from the working directory and real environment variables
   win. Invalid values fail at startup instead of falling back to a default.
 - Keep `caarlos0/env/v11` at v11.4.1: v11.4.2 requires Go 1.26 and the module
-  declares `go 1.25.0`.
+  declares `go 1.26.10`.
 - CORS values are comma-separated: `ALLOWED_ORIGIN`, `ALLOWED_METHODS`,
   `ALLOWED_HEADERS`.
 - Logs are structured with zerolog. `web.NewLogger` configures the global
@@ -97,7 +97,7 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   roles cannot be renamed or deleted. Do not reintroduce Casbin or a
   `users.role` column.
 - Keep `gin-contrib/cors` at v1.7.8: later versions require Go 1.26 and the
-  module declares `go 1.25.0`.
+  module declares `go 1.26.10`.
 - Keep `github.com/go-playground/validator/v10` at v10.30.3, the version Gin
   already selects; bump Gin and validator together and rerun the validation
   tests.
@@ -119,7 +119,7 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   non-degraded cache error; a degraded outage returns a zero count and lets the
   request through.
 - Keep `github.com/redis/go-redis/v9` at v9.22.0: v9.23 requires Go 1.26 and
-  the module declares `go 1.25.0`. Valkey is RESP-compatible; the adapter is
+  the module declares `go 1.26.10`. Valkey is RESP-compatible; the adapter is
   the only place that knows the client.
 - Cache integration tests need a real Valkey and are skipped without
   `CACHE_TEST_ADDR`; run `make test-cache` after

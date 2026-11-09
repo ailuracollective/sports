@@ -1,11 +1,11 @@
 # API
 
-Go 1.25 HTTP API deployed as Cloud Run functions through the Functions
+Go 1.26 HTTP API deployed as Cloud Run functions through the Functions
 Framework. Gin handles routing and CORS.
 
 ## Requirements
 
-- Go 1.25+
+- Go 1.26+
 - Air for live reload: `go install github.com/air-verse/air@latest`
 - A Valkey 8+ server for the cache. Docker with Compose is the easiest local
   option; production points `CACHE_*` at a managed instance.
@@ -144,7 +144,7 @@ Persistence uses [Bun](https://bun.uptrace.dev) with SQLite through the pure-Go
 the default DSN in `.env.example` creates `sports.db` on the first query.
 
 `modernc.org/sqlite` is pinned to v1.59.0: v1.60+ requires Go 1.26 and the module
-declares `go 1.25.0`.
+declares `go 1.26.10`.
 
 `database.Open` is meant to be called once per process and the result shared:
 `*bun.DB` wraps `*sql.DB`, which is itself the connection pool (connections are
