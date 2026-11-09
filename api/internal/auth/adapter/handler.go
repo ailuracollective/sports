@@ -198,7 +198,10 @@ func (h *Handler) ForgotPassword(c *gin.Context) {
 			web.ServiceError(c, err, nil)
 			return
 		}
-		log.Error().Err(err).Msg("api: password reset request")
+		log.Error().
+			Err(err).
+			Str("request_id", web.RequestIDFrom(c)).
+			Msg("api: password reset request failed; the client gets 204")
 	}
 	c.Status(http.StatusNoContent)
 }
