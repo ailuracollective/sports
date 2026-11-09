@@ -7,20 +7,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rs/zerolog/log"
-
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 )
 
 // MailerConfig configures password reset email delivery.
 type MailerConfig struct {
-	// From is the sender, either bare or as "Name <address>". It is only
-	// validated when a transport is set: the dev fallback never sends.
+	// From is the sender, either bare or as "Name <address>".
 	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
 	WebURL string
-	// Transport delivers the message. A nil transport logs the link instead of
-	// sending it, so local development needs no mail server.
+	// Transport delivers the message and is required: the composition root
+	// injects SMTP or the logger adapter.
 	Transport mail.Transport
 }
 
@@ -31,40 +28,30 @@ type Mailer struct {
 	transport mail.Transport
 	from      mail.Address
 	webURL    string
-	logf      func(format string, args ...any)
 }
 
 // NewMailer returns the password reset mailer.
 func NewMailer(cfg MailerConfig) (*Mailer, error) {
-	m := &Mailer{
+	if cfg.Transport == nil {
+		return nil, fmt.Errorf("password reset mailer: transport is required")
+	}
+	from, err := mail.ParseAddress(cfg.From)
+	if err != nil {
+		return nil, fmt.Errorf("password reset mailer: %w", err)
+	}
+	return &Mailer{
 		transport: cfg.Transport,
+		from:      from,
 		webURL:    strings.TrimRight(cfg.WebURL, "/"),
-		logf: func(format string, args ...any) {
-			log.Warn().Msgf(format, args...)
-		},
-	}
-	if cfg.Transport != nil {
-		from, err := mail.ParseAddress(cfg.From)
-		if err != nil {
-			return nil, fmt.Errorf("password reset mailer: %w", err)
-		}
-		m.from = from
-	}
-	return m, nil
+	}, nil
 }
 
-// SendPasswordReset emails the reset link to to. Without a transport it logs the
-// link instead; that development mode is the only place the token is written to
-// the logs.
+// SendPasswordReset emails the reset link to to by handing it to the injected
+// transport. The logger adapter is the development delivery: it logs the
+// message, which is the only place the token is written to the logs.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
 	name = mail.SafeName(name)
 	subject, body := passwordResetEmail(m.webURL, name, token, expiresAt)
-	if m.transport == nil {
-		m.logf("api: SMTP is not configured; password reset email for %s: %s",
-			to, passwordResetURL(m.webURL, token))
-		return nil
-	}
-
 	message := mail.Message{
 		From:    m.from,
 		To:      []mail.Address{{Name: name, Email: to}},

@@ -24,6 +24,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
@@ -113,12 +114,12 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	return r, nil
 }
 
-// newMailTransport builds the process-wide mail transport, or returns nil when
-// SMTP is not configured so the auth slice keeps its development fallback that
-// logs the reset link instead of sending it.
+// newMailTransport builds the process-wide mail transport: SMTP when
+// SMTP_HOST is set, otherwise the logger adapter, which records each message
+// instead of sending it so local development needs no mail server.
 func newMailTransport(cfg config.Config) (mail.Transport, error) {
 	if cfg.SMTPHost == "" {
-		return nil, nil
+		return logger.New(&zlog.Logger), nil
 	}
 	transport, err := smtp.New(smtp.Config{
 		Host:     cfg.SMTPHost,

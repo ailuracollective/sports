@@ -3,7 +3,6 @@ package adapter
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -36,32 +35,6 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 
 	if !strings.HasPrefix(body, "Hi,\n") {
 		t.Errorf("body starts with %q, want a generic greeting", strings.SplitN(body, "\n", 2)[0])
-	}
-}
-
-func TestMailerWithoutHostLogsTheLinkInsteadOfSending(t *testing.T) {
-	mailer, err := NewMailer(MailerConfig{
-		From:   "no-reply@example.com",
-		WebURL: "https://sports.example",
-	})
-	if err != nil {
-		t.Fatalf("NewMailer() error = %v", err)
-	}
-
-	var logged []string
-	mailer.logf = func(format string, args ...any) {
-		logged = append(logged, fmt.Sprintf(format, args...))
-	}
-
-	expiresAt := time.Date(2026, 2, 1, 10, 30, 0, 0, time.UTC)
-	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token-1", expiresAt); err != nil {
-		t.Fatalf("SendPasswordReset() error = %v", err)
-	}
-	if len(logged) != 1 {
-		t.Fatalf("logged = %v, want one line", logged)
-	}
-	if !strings.Contains(logged[0], "ada@example.com") || !strings.Contains(logged[0], "token-1") {
-		t.Errorf("log = %q, want the address and the reset link", logged[0])
 	}
 }
 
@@ -149,10 +122,11 @@ func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
 	}); err == nil {
 		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
 	}
-	// Without a transport the sender is never used, so a malformed SMTP_FROM
-	// must not stop an API that only logs the reset link.
-	if _, err := NewMailer(MailerConfig{From: "not-an-address", WebURL: "https://sports.example"}); err != nil {
-		t.Fatalf("NewMailer() error = %v, want nil without a transport", err)
+}
+
+func TestNewMailerRequiresATransport(t *testing.T) {
+	if _, err := NewMailer(MailerConfig{From: "no-reply@example.com", WebURL: "https://sports.example"}); err == nil {
+		t.Fatal("NewMailer() error = nil, want an error for a nil transport")
 	}
 }
 

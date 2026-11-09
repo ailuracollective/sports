@@ -30,8 +30,9 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   attempt and there is no queue, retry or template layer (issue Scope).
 - **S6** — The auth slice builds the password-reset message in its adapter and
   sends it through the `mail.Transport` the composition root injects.
-  `PasswordResetNotifier` is unchanged. With `SMTP_HOST` empty the root injects
-  nil and the adapter still logs the reset link, which keeps local development
+  `PasswordResetNotifier` is unchanged. With `SMTP_HOST` empty the root
+  injects the `mail/logger` adapter, which logs each message instead of
+  sending it — the development delivery keeps local development
   self-contained and keeps tokens out of production logs.
 - **S7** — Unit tests cover validation, delivery (plain text, HTML alternative,
   attachment), temporary and permanent provider failures, context cancellation,
@@ -73,3 +74,12 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   `mail.SafeName`, deleting the duplicate `headerSafeName`. Tests cover both:
   the invalid sender still fails with a transport, and `SafeName` drops
   injected names. Format, vet, the full Go suite and the race run pass.
+- **L6** — Review follow-up: the development delivery became a real adapter.
+  New `internal/platform/mail/logger` implements `mail.Transport` by logging
+  each validated message (subject, recipients, body) through the process
+  logger; `function.go` injects it when `SMTP_HOST` is empty instead of nil.
+  The auth mailer's nil-transport special path and its `logf` hook were
+  deleted, `Transport` is now required in `MailerConfig`, and `SMTP_FROM` is
+  validated at startup in every mode (the `.env.example` sender is valid, so
+  local development boots out of the box). Docs and S6 updated; format, vet,
+  the full Go suite and the race run pass.

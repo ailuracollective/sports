@@ -361,13 +361,20 @@ into a slice:
 ```
 internal/platform/mail/        Message, Address, Attachment, Result, validation and errors
 internal/platform/mail/smtp/   SMTP adapter (one session per Send)
+internal/platform/mail/logger/ logger adapter (logs the message; the development delivery)
 ```
 
 `mail.ValidateMessage` rejects a malformed message before any provider is
 contacted: missing sender, no recipient, a display name inside the address
 field, control characters in headers or names (header injection), no text or
 HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
-`MaxTotalAttachmentBytes`). A rejection wraps `mail.ErrInvalidMessage`.
+`MaxTotalAttachmentBytes`). A rejection wraps `mail.ErrInvalidMessage`. Every
+`Transport.Send` runs it, so nothing invalid reaches a provider or the logger.
+
+Without `SMTP_HOST` the composition root injects the logger adapter, which
+records each message (subject, recipients, body) where SMTP deployments would
+deliver one, so local development needs no mail server and the reset link stays
+visible in the API output.
 
 Provider failures are classified for retry policies: `mail.ErrUnavailable` for a
 transient failure a retry may fix, and `mail.ErrRejected` for a permanent refusal
@@ -733,6 +740,7 @@ internal/
     database/        Bun + SQLite connection (database.Open) and migration runner
     mail/            provider-neutral mail.Transport contract, validation and errors
     mail/smtp/       SMTP adapter (go-mail client, one session per Send)
+    mail/logger/     logger adapter (records messages; the development delivery)
     query/           paging and sorting values shared with the HTTP layer
     statemachine/    provider-neutral state machine contract, registry and errors
     statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
