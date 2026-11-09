@@ -65,6 +65,30 @@ func TestRequirePermissionAllows(t *testing.T) {
 	}
 }
 
+func TestRequirePermissionCoversCatalogPermissions(t *testing.T) {
+	for _, permission := range []string{"disciplines.read", "modalities.create", "capabilities.read", "rulesets.publish"} {
+		checker := &fakePermissionChecker{allowed: true}
+		gin.SetMode(gin.TestMode)
+		r := gin.New()
+		r.Use(func(c *gin.Context) {
+			c.Set(subjectKey, Subject{ID: "user-1"})
+			c.Next()
+		})
+		r.GET("/api/admin/catalog", RequirePermission(checker, permission), func(c *gin.Context) {
+			c.Status(http.StatusNoContent)
+		})
+
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/catalog", nil))
+		if rec.Code != http.StatusNoContent {
+			t.Errorf("%s: status = %d, want %d", permission, rec.Code, http.StatusNoContent)
+		}
+		if len(checker.asked) != 1 || checker.asked[0] != permission {
+			t.Errorf("%s: checked = %v, want [%s]", permission, checker.asked, permission)
+		}
+	}
+}
+
 func TestRequirePermissionDenies(t *testing.T) {
 	r := newPermissionRouter(&fakePermissionChecker{allowed: false}, &Subject{ID: "user-1"})
 

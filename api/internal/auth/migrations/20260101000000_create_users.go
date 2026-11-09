@@ -20,6 +20,7 @@ func Migrations() *migrate.Migrations {
 	registerUserRoles(m)
 	registerRepairUsersColumns(m)
 	registerPermissions(m)
+	registerCatalogPermissions(m)
 	return m
 }
 
