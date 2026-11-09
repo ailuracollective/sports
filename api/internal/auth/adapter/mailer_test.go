@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/memory"
 )
 
 func TestPasswordResetEmailContainsTheLink(t *testing.T) {
@@ -39,7 +39,7 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 }
 
 func TestMailerSendsThroughTheTransport(t *testing.T) {
-	transport := &recordingTransport{}
+	transport := memory.New()
 	mailer, err := NewMailer(MailerConfig{
 		From:      "Sports <no-reply@example.com>",
 		WebURL:    "https://sports.example/",
@@ -54,7 +54,7 @@ func TestMailerSendsThroughTheTransport(t *testing.T) {
 		t.Fatalf("SendPasswordReset() error = %v", err)
 	}
 
-	sent := transport.messages()
+	sent := transport.Messages()
 	if len(sent) != 1 {
 		t.Fatalf("transport received %d messages, want 1", len(sent))
 	}
@@ -74,7 +74,7 @@ func TestMailerSendsThroughTheTransport(t *testing.T) {
 }
 
 func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
-	transport := &recordingTransport{}
+	transport := memory.New()
 	mailer, err := NewMailer(MailerConfig{
 		From:      "no-reply@example.com",
 		WebURL:    "https://sports.example",
@@ -89,7 +89,7 @@ func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
 		t.Fatalf("SendPasswordReset() error = %v, want the mail to still be sent", err)
 	}
 
-	message := transport.messages()[0]
+	message := transport.Messages()[0]
 	if got := message.To[0].Name; got != "" {
 		t.Errorf("To[0].Name = %q, want it dropped", got)
 	}
@@ -99,10 +99,12 @@ func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
 }
 
 func TestMailerPropagatesTransportFailures(t *testing.T) {
+	transport := memory.New()
+	transport.FailWith(mail.ErrUnavailable)
 	mailer, err := NewMailer(MailerConfig{
 		From:      "no-reply@example.com",
 		WebURL:    "https://sports.example",
-		Transport: &recordingTransport{err: mail.ErrUnavailable},
+		Transport: transport,
 	})
 	if err != nil {
 		t.Fatalf("NewMailer() error = %v", err)
@@ -118,7 +120,7 @@ func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
 	if _, err := NewMailer(MailerConfig{
 		From:      "not-an-address",
 		WebURL:    "https://sports.example",
-		Transport: &recordingTransport{},
+		Transport: memory.New(),
 	}); err == nil {
 		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
 	}
@@ -128,27 +130,4 @@ func TestNewMailerRequiresATransport(t *testing.T) {
 	if _, err := NewMailer(MailerConfig{From: "no-reply@example.com", WebURL: "https://sports.example"}); err == nil {
 		t.Fatal("NewMailer() error = nil, want an error for a nil transport")
 	}
-}
-
-// recordingTransport records what a Mailer hands to the contract.
-type recordingTransport struct {
-	mu   sync.Mutex
-	sent []mail.Message
-	err  error
-}
-
-func (r *recordingTransport) Send(_ context.Context, msg mail.Message) (mail.Result, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.err != nil {
-		return mail.Result{}, r.err
-	}
-	r.sent = append(r.sent, msg)
-	return mail.Result{}, nil
-}
-
-func (r *recordingTransport) messages() []mail.Message {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return append([]mail.Message(nil), r.sent...)
 }

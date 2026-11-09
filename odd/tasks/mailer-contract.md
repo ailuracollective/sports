@@ -96,3 +96,13 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   variable; acceptable because the repository has no deployments yet. README,
   `.env.example` and config validation/messages updated; full Go suite and
   lint pass.
+- **L9** — Follow-up [#44](https://github.com/ailuracollective/sports/issues/44)
+  (`feat: provide SMTP and test mailer adapters`): the SMTP and logger
+  adapters shipped in `#59`; the missing piece was the test adapter.
+  `internal/platform/mail/memory` is an in-memory `mail.Transport` that
+  records messages for assertions without a network, with `FailWith` for
+  provider failures and a copied `Messages` result. The auth adapter test now
+  uses it instead of its private `recordingTransport`. `smtp_test` gained the
+  TLS case: a mandatory TLS policy against a plaintext server fails as
+  `ErrUnavailable` and delivers nothing. README and `api/AGENTS.md` list the
+  test adapter. Go suite passes. Route: inline (trigger: none).

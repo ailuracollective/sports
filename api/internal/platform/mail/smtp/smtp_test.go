@@ -408,6 +408,32 @@ func TestSendIsSafeForConcurrentUse(t *testing.T) {
 	}
 }
 
+func TestSendRequiresTLSWhenConfigured(t *testing.T) {
+	server := startTestServer(t, serverOptions{})
+	host, portText, err := net.SplitHostPort(server.ln.Addr().String())
+	if err != nil {
+		t.Fatalf("split server address: %v", err)
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil {
+		t.Fatalf("parse server port: %v", err)
+	}
+	transport, err := New(Config{Host: host, Port: port, TLS: true, Timeout: time.Second})
+	if err != nil {
+		t.Fatalf("New() error = %v", err)
+	}
+
+	// The test server speaks plaintext SMTP and advertises no STARTTLS, so a
+	// mandatory TLS policy must refuse instead of downgrading.
+	_, err = transport.Send(context.Background(), plainTextMessage())
+	if !mail.IsUnavailable(err) {
+		t.Fatalf("Send() error = %v, want ErrUnavailable", err)
+	}
+	if got := len(server.captured()); got != 0 {
+		t.Errorf("server captured %d messages, want none without TLS", got)
+	}
+}
+
 func TestNewValidatesConfig(t *testing.T) {
 	cases := map[string]Config{
 		"empty host":   {Port: 587},

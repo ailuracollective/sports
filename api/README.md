@@ -361,9 +361,10 @@ implements it over SMTP in `internal/platform/mail/smtp`. Features build a
 into a slice:
 
 ```
-internal/platform/mail/        Message, Address, Attachment, Result, validation and errors
-internal/platform/mail/smtp/   SMTP adapter (one session per Send)
-internal/platform/mail/logger/ logger adapter (logs the message; the development delivery)
+internal/platform/mail/         Message, Address, Attachment, Result, validation and errors
+internal/platform/mail/smtp/    SMTP adapter (one session per Send)
+internal/platform/mail/logger/  logger adapter (logs the message; the development delivery)
+internal/platform/mail/memory/  in-memory adapter (records messages; tests assert without a network)
 ```
 
 `mail.ValidateMessage` rejects a malformed message before any provider is
@@ -373,12 +374,16 @@ HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
 `MaxTotalAttachmentBytes`). A rejection wraps `mail.ErrInvalidMessage`. Every
 `Transport.Send` runs it, so nothing invalid reaches a provider or the logger.
 
-Without `SMTP_HOST` the composition root injects the logger adapter, which
-`MAIL_ADAPTER` selects (`logger`, the default, and `smtp`; any other value
-stops startup). The logger adapter records each message (subject, recipients,
-body) where SMTP deployments would deliver one, so development needs no mail
-server and the reset link stays visible in the API output. Deployments set
-`MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
+The composition root injects the adapter `MAIL_ADAPTER` selects (`logger`, the
+default, and `smtp`; any other value stops startup). The logger adapter records
+each message (subject, recipients, body) where SMTP deployments would deliver
+one, so development needs no mail server and the reset link stays visible in the
+API output. Deployments set `MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
+
+Tests use the in-memory adapter in `internal/platform/mail/memory`: it records
+every message handed to it, so a test asserts on what a caller built without a
+provider or a network. `Messages` returns a copy and `FailWith` simulates a
+provider failure.
 
 Provider failures are classified for retry policies: `mail.ErrUnavailable` for a
 transient failure a retry may fix, and `mail.ErrRejected` for a permanent refusal
