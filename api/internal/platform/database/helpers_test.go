@@ -1,9 +1,11 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -39,6 +41,50 @@ func TestLikeContains(t *testing.T) {
 	}
 }
 
+func TestIsBusy(t *testing.T) {
+	if IsBusy(io.EOF) {
+		t.Fatal("IsBusy(io.EOF) = true")
+	}
+	if IsBusy(nil) {
+		t.Fatal("IsBusy(nil) = true")
+	}
+
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "busy.db")+"?_pragma=journal_mode(DELETE)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(2)
+	t.Cleanup(func() { _ = db.Close() })
+	ctx := context.Background()
+
+	if _, err := db.Exec("CREATE TABLE t (id TEXT PRIMARY KEY)"); err != nil {
+		t.Fatal(err)
+	}
+	// A write lock held by one connection makes the other fail the instant
+	// the busy timeout (zero by default) expires.
+	held, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = held.Close() }()
+	if _, err := held.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := held.ExecContext(ctx, "INSERT INTO t (id) VALUES ('held')"); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = held.ExecContext(ctx, "ROLLBACK") }()
+
+	blocked, err := db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = blocked.Close() }()
+	_, err = blocked.ExecContext(ctx, "INSERT INTO t (id) VALUES ('blocked')")
+	if !IsBusy(err) {
+		t.Fatalf("blocked insert = %v, want IsBusy", err)
+	}
+}
 func TestIsNotFound(t *testing.T) {
 	if !IsNotFound(sql.ErrNoRows) {
 		t.Fatal("IsNotFound(sql.ErrNoRows) = false")

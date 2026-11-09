@@ -177,7 +177,11 @@ Each slice owns its tables: `internal/discipline/migrations` adds `disciplines`,
 `modalities` and the named `disciplines_code_key` and
 `modalities_discipline_code_key` indexes. The catalog and modality model, their
 invariants and why they store no teams, periods or sets are in
-[Discipline boundaries](docs/discipline-boundaries.md).
+[Discipline boundaries](docs/discipline-boundaries.md). `internal/ruleset/migrations`
+adds `rulesets`, `ruleset_versions` and `ruleset_version_capabilities` with the
+named `rulesets_modality_code_key` and `ruleset_versions_revision_key` indexes:
+every revision stores the capability version it was validated against, so a later
+schema bump never reinterprets a published snapshot.
 
 ## Cache (Valkey)
 
@@ -821,6 +825,11 @@ internal/
     usecase/         Create, Get, List, Update and Deactivate + their ports
     adapter/         Bun repositories
     migrations/      disciplines and modalities table migrations
+  ruleset/           feature slice: versioned discipline rulesets
+    domain/          Ruleset and Version entities, state and validation rules
+    usecase/         Create, Get, List and UpdateDraft + their ports
+    adapter/         Bun repositories
+    migrations/      rulesets and revision history table migrations
   docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
 

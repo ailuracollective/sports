@@ -36,6 +36,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
+	"github.com/ailuracollective/sports/api/internal/ruleset"
 )
 
 // migrateTimeout bounds the startup migrations so a locked database fails fast
@@ -252,7 +253,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 // applied.
 func allMigrations() (*migrate.Migrations, error) {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), ruleset.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}
