@@ -3,14 +3,54 @@ name: Web
 on:
   push:
     branches: [main]
-    paths: ["api/**", "web/**", ".github/workflows/ci_web.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["api/**", "web/**", ".github/workflows/ci_web.yml"]
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    name: Detect Web changes
+    runs-on: ubuntu-latest
+    outputs:
+      affected: ${{ steps.filter.outputs.affected }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine affected files
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          affected=true
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base=$(git merge-base "$BASE_SHA" "$HEAD_SHA") || base=""
+          else
+            base="$BEFORE"
+          fi
+          if [[ -n "$base" && ! "$base" =~ ^0+$ ]] && git cat-file -e "$base^{commit}" && git cat-file -e "$HEAD_SHA^{commit}"; then
+            affected=false
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                web/*.md|web/**/*.md) ;;
+                web/*|package.json|pnpm-lock.yaml|pnpm-workspace.yaml|.github/workflows/ci_web.yml) affected=true; break ;;
+              esac
+            done < <(git diff --no-renames --name-only -z "$base" "$HEAD_SHA")
+          fi
+          echo "affected=$affected" >> "$GITHUB_OUTPUT"
+          echo "Web affected: $affected"
   ci:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    name: Frontend checks
+    needs: changes
+    if: needs.changes.outputs.affected == 'true' && (github.event_name == 'push' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -23,3 +63,20 @@ jobs:
       - run: vp -C web check
       - run: vp -C web test --passWithNoTests
       - run: vp -C web build
+
+  status:
+    name: Web / ci
+    needs: [changes, ci]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Web checks
+        env:
+          DETECTION: ${{ needs.changes.result }}
+          AFFECTED: ${{ needs.changes.outputs.affected }}
+          CHECKS: ${{ needs.ci.result }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          if [[ "$DETECTION" != "success" ]]; then exit 1; fi
+          if [[ "$AFFECTED" == "false" || "$DRAFT" == "true" ]]; then exit 0; fi
+          [[ "$CHECKS" == "success" ]]
