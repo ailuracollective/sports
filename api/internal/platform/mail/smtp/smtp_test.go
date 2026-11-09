@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -35,6 +36,7 @@ type testServer struct {
 	connections int
 	conns       map[net.Conn]struct{}
 	messages    []string
+	recipients  []string
 }
 
 func startTestServer(t *testing.T, options serverOptions) *testServer {
@@ -125,6 +127,9 @@ func (s *testServer) serve(conn net.Conn) {
 				return
 			}
 		case strings.HasPrefix(command, "RCPT TO"):
+			s.mu.Lock()
+			s.recipients = append(s.recipients, envelopeAddress(line))
+			s.mu.Unlock()
 			if !send(s.options.rcptReply) {
 				return
 			}
@@ -171,6 +176,22 @@ func (s *testServer) dials() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.connections
+}
+
+func (s *testServer) envelopeRecipients() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.recipients...)
+}
+
+// envelopeAddress extracts the address from "RCPT TO:<address>".
+func envelopeAddress(line string) string {
+	start := strings.IndexByte(line, '<')
+	end := strings.LastIndexByte(line, '>')
+	if start < 0 || end <= start {
+		return ""
+	}
+	return line[start+1 : end]
 }
 
 func newTransport(t *testing.T, server *testServer, timeout time.Duration) *Transport {
@@ -251,6 +272,27 @@ func TestSendDeliversHTMLAlternativeAndAttachment(t *testing.T) {
 		if !strings.Contains(captured[0], want) {
 			t.Errorf("message does not contain %q:\n%s", want, captured[0])
 		}
+	}
+}
+
+func TestSendKeepsBccOutOfTheHeaders(t *testing.T) {
+	server := startTestServer(t, serverOptions{})
+	transport := newTransport(t, server, time.Second)
+
+	msg := plainTextMessage()
+	msg.Bcc = []mail.Address{{Email: "audit@example.com"}}
+	if _, err := transport.Send(context.Background(), msg); err != nil {
+		t.Fatalf("Send() error = %v", err)
+	}
+
+	recipients := server.envelopeRecipients()
+	for _, want := range []string{"ada@example.com", "audit@example.com"} {
+		if !slices.Contains(recipients, want) {
+			t.Errorf("envelope recipients = %v, want %q", recipients, want)
+		}
+	}
+	if captured := server.captured(); strings.Contains(captured[0], "audit@example.com") {
+		t.Errorf("headers carry the Bcc address:\n%s", captured[0])
 	}
 }
 
