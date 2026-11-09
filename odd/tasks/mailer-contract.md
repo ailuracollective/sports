@@ -1,0 +1,59 @@
+# Provider-neutral mailer contract
+
+Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
+`feat: introduce provider-neutral mailer contract`.
+
+## Specs
+
+- **S1** — `internal/platform/mail` exposes the transport contract:
+  `Transport.Send(ctx, Message) (Result, error)` plus `Address`, `Message`
+  (`To`, `Cc`, `Bcc`, `Subject`, optional `Text`/`HTML`), `Attachment` and
+  `Result`. Callers send provider-neutral messages and never import an SMTP
+  client (issue Scope, acceptance 1).
+- **S2** — `ValidateMessage` rejects malformed messages with
+  `ErrInvalidMessage` before a provider is contacted: missing sender, no
+  recipients, invalid or non-bare addresses, control characters in headers and
+  names (header injection), missing body, and the size limits. One deterministic
+  error, no partial sends (acceptance 2).
+- **S3** — Provider failures are classified: `ErrUnavailable` for transient
+  failures a retry may fix, `ErrRejected` for permanent refusals such as an
+  unknown recipient or rejected credentials. A cancelled or expired context
+  returns an error matching `ctx.Err()`; it is neither unavailable nor rejected
+  (acceptance 2 and 3).
+- **S4** — A nil error means the provider accepted the message for delivery.
+  Neither the contract nor `Result` claims inbox delivery; bounces are a
+  separate concern (acceptance 4).
+- **S5** — The SMTP implementation lives in `internal/platform/mail/smtp`, the
+  only package that imports `github.com/wneessen/go-mail`. It validates its
+  configuration in `New`, so a typo fails startup instead of falling back.
+  Transport and dispatch/queue stay separate: a `Transport` performs one send
+  attempt and there is no queue, retry or template layer (issue Scope).
+- **S6** — The auth slice builds the password-reset message in its adapter and
+  sends it through the `mail.Transport` the composition root injects.
+  `PasswordResetNotifier` is unchanged. With `SMTP_HOST` empty the root injects
+  nil and the adapter still logs the reset link, which keeps local development
+  self-contained and keeps tokens out of production logs.
+- **S7** — Unit tests cover validation, delivery (plain text, HTML alternative,
+  attachment), temporary and permanent provider failures, context cancellation,
+  a stalled server, and concurrent use (acceptance 3).
+- **S8** — `api/README.md` documents the contract and `api/AGENTS.md` lists the
+  new platform package.
+
+## Tasks
+
+| ID  | S#     | Path                                              | Commit |
+| --- | ------ | ------------------------------------------------- | ------ |
+| T1  | S1-S4  | `api/internal/platform/mail/mail.go` + test        | —      |
+| T2  | S5, S7 | `api/internal/platform/mail/smtp/` + test          | —      |
+| T3  | S6     | `api/internal/auth/adapter/mailer.go`, `api/internal/auth/auth.go`, `api/function.go` | —      |
+| T4  | S8     | `api/README.md`, `api/AGENTS.md`                   | —      |
+
+## Log
+
+- **L1** — Original request: the user asked whether the API had a mail-client
+  abstraction, then pasted issue #43. Chosen scope: contract plus SMTP adapter
+  plus migrating auth (option 1 of the offered plan).
+- **L2** — Route: inline (trigger: none). The change is one contract, one
+  adapter and one caller, with tests and docs in the same unit.
+- **L3** — Verification: see the closing report; `make format`, `make lint` and
+  `make test` plus the focused `go test -race ./internal/platform/mail/...`.
