@@ -393,8 +393,9 @@ retryable; `mail.IsUnavailable` checks the retryable case.
 
 A nil error means the provider accepted the message for delivery. Neither the
 contract nor `mail.Result` confirms inbox delivery: bounces and delivery
-receipts are a separate concern, and queuing, retries, templates and dispatch
-are out of scope.
+receipts are a separate concern. A `Transport` performs one attempt; the durable
+queue and the hybrid dispatch live in `mail/outbox` below, and templates stay
+out of scope.
 
 The SMTP adapter validates its configuration in `smtp.New` (host required, port
 between 1 and 65535, a 10 second timeout by default), so a typo fails startup.
@@ -402,6 +403,52 @@ The composition root builds the transport once and injects it into the slice
 that sends mail. Every `Send` opens, authenticates, delivers and closes its own
 session, which makes it safe for concurrent use; the exchange is bounded by the
 configured timeout.
+
+### Hybrid dispatch and the durable outbox
+
+Cloud Run does not guarantee that a detached goroutine finishes, so deferred
+mail is persisted instead of kept in memory. `internal/platform/mail/outbox`
+adds the hybrid dispatch contract on top of the transport:
+
+```
+internal/platform/mail/outbox/            Dispatcher, Request, Job, Store contract, validation
+internal/platform/mail/outbox/sqlite/     Bun/SQLite Store adapter
+internal/platform/mail/outbox/migrations/ mail_outbox table and indexes
+```
+
+A caller either sends immediately with `Dispatcher.SendNow`, which invokes the
+transport and returns the provider result or error, or defers the message with
+`Dispatcher.Enqueue`, which returns a `JobID` only after the job is persisted.
+A job carries a unique identifier, an optional caller deduplication key, a
+lifecycle state (`pending`, `sending`, `sent`, `failed`), retry metadata
+(`attempts`, `max_attempts`, `last_error`, `next_attempt_at`) and timestamps.
+Jobs live in the `mail_outbox` table, never in the cache, a goroutine or process
+memory, so pending jobs survive a restart. The composition root applies the
+migration at startup.
+
+Enqueueing is atomic and idempotent: a rejected message or a failed insert
+returns no identifier, and enqueueing an existing key returns the original job
+identifier instead of storing a second job. Callers that need the enqueue to
+commit with a business write pass their Bun transaction to `Store.EnqueueInTx`
+inside `RunInTx`, so a rollback removes both writes. `Store.Claim` moves due
+pending jobs to `sending` in one statement, which keeps concurrent claimers from
+receiving the same job; `MarkSent`, `MarkRetry` and `MarkFailed` only apply to a
+claimed job, and `MarkRetry` fails a job that exhausted `DefaultMaxAttempts`.
+
+There is no background processor yet: `Claim`, the `Mark*` methods and `Purge`
+are the contract the processor will drive. The `mail_outbox` table is created by
+the startup migration, so the deferred path is ready for the caller that needs
+it without changing the schema.
+
+The package takes no logger, so message content (recipients, bodies,
+attachments) is never logged; only the job identifier and a bounded failure
+cause appear in errors and the `last_error` column. Retention policy: terminal
+jobs (`sent`, `failed`) may be purged after `DefaultRetention` (30 days) with
+`Store.Purge`; `pending` and `sending` jobs are never purged, so a deliverable
+message is never lost. Stored bodies can contain one-time secrets such as
+password reset links, so deployments that do not need 30 days should purge more
+often, and database access control and at-rest encryption remain deployment
+responsibilities.
 
 ## Endpoints
 
