@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
-	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 )
 
 // PasswordResetNotifierConfig configures password reset email delivery.
@@ -17,44 +16,43 @@ type PasswordResetNotifierConfig struct {
 	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
 	WebURL string
-	// Dispatcher sends the message. The composition root passes the shared
-	// hybrid dispatcher; the notifier only uses its immediate path.
-	Dispatcher outbox.Dispatcher
+	// Transport delivers the message and is required: the composition root
+	// injects SMTP or the logger adapter.
+	Transport mail.Transport
 }
 
 // PasswordResetNotifier builds the password reset message and hands it to the
-// shared mail dispatcher. Message composition stays in the auth slice: the
-// dispatcher, the transport and the SMTP client never know what a reset email
-// is.
+// provider-neutral transport. Message composition stays in the auth slice: the
+// transport and the SMTP client never know what a reset email is.
 //
-// It sends immediately instead of enqueueing: a reset token expires after
-// PASSWORD_RESET_TTL, so deferring the message can deliver a link that is
-// already dead, and the forgot-password request logs an immediate failure
-// instead of hiding it behind a worker.
+// It delivers on the request instead of deferring: a reset token expires after
+// PASSWORD_RESET_TTL, so a deferred link could arrive already dead, and the
+// forgot-password request logs an immediate failure instead of hiding it
+// behind a worker.
 type PasswordResetNotifier struct {
-	dispatcher outbox.Dispatcher
-	from       mail.Address
-	webURL     string
+	transport mail.Transport
+	from      mail.Address
+	webURL    string
 }
 
 // NewPasswordResetNotifier returns the password reset notifier.
 func NewPasswordResetNotifier(cfg PasswordResetNotifierConfig) (*PasswordResetNotifier, error) {
-	if cfg.Dispatcher == nil {
-		return nil, fmt.Errorf("password reset notifier: dispatcher is required")
+	if cfg.Transport == nil {
+		return nil, fmt.Errorf("password reset notifier: transport is required")
 	}
 	from, err := mail.ParseAddress(cfg.From)
 	if err != nil {
 		return nil, fmt.Errorf("password reset notifier: %w", err)
 	}
 	return &PasswordResetNotifier{
-		dispatcher: cfg.Dispatcher,
-		from:       from,
-		webURL:     strings.TrimRight(cfg.WebURL, "/"),
+		transport: cfg.Transport,
+		from:      from,
+		webURL:    strings.TrimRight(cfg.WebURL, "/"),
 	}, nil
 }
 
-// SendPasswordReset emails the reset link to to through the shared dispatcher's
-// immediate path.
+// SendPasswordReset emails the reset link to to by handing it to the injected
+// transport.
 func (n *PasswordResetNotifier) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
 	name = mail.SafeName(name)
 	subject, body := passwordResetEmail(n.webURL, name, token, expiresAt)
@@ -64,7 +62,7 @@ func (n *PasswordResetNotifier) SendPasswordReset(ctx context.Context, to, name,
 		Subject: subject,
 		Text:    body,
 	}
-	if _, err := n.dispatcher.SendNow(ctx, message); err != nil {
+	if _, err := n.transport.Send(ctx, message); err != nil {
 		return fmt.Errorf("send password reset email: %w", err)
 	}
 	return nil

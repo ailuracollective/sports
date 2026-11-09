@@ -9,36 +9,14 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/memory"
-	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 )
 
-// recordingDispatcher records both dispatch paths so a test can prove password
-// reset uses only the immediate one.
-type recordingDispatcher struct {
-	sent     []mail.Message
-	enqueued []outbox.Request
-	err      error
-}
-
-func (d *recordingDispatcher) SendNow(_ context.Context, msg mail.Message) (mail.Result, error) {
-	if d.err != nil {
-		return mail.Result{}, d.err
-	}
-	d.sent = append(d.sent, msg)
-	return mail.Result{}, nil
-}
-
-func (d *recordingDispatcher) Enqueue(_ context.Context, req outbox.Request) (outbox.JobID, error) {
-	d.enqueued = append(d.enqueued, req)
-	return "job-1", nil
-}
-
-func newTestNotifier(t *testing.T, dispatcher outbox.Dispatcher) *PasswordResetNotifier {
+func newTestNotifier(t *testing.T, transport mail.Transport) *PasswordResetNotifier {
 	t.Helper()
 	notifier, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
-		From:       "Sports <no-reply@example.com>",
-		WebURL:     "https://sports.example/",
-		Dispatcher: dispatcher,
+		From:      "Sports <no-reply@example.com>",
+		WebURL:    "https://sports.example/",
+		Transport: transport,
 	})
 	if err != nil {
 		t.Fatalf("NewPasswordResetNotifier() error = %v", err)
@@ -73,22 +51,20 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 	}
 }
 
-func TestNotifierSendsNowInsteadOfEnqueueing(t *testing.T) {
-	dispatcher := &recordingDispatcher{}
-	notifier := newTestNotifier(t, dispatcher)
+func TestNotifierSendsThroughTheTransport(t *testing.T) {
+	transport := memory.New()
+	notifier := newTestNotifier(t, transport)
 
 	expiresAt := time.Date(2026, 2, 1, 10, 30, 0, 0, time.UTC)
 	if err := notifier.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "tok+/=", expiresAt); err != nil {
 		t.Fatalf("SendPasswordReset() error = %v", err)
 	}
 
-	if len(dispatcher.enqueued) != 0 {
-		t.Fatalf("enqueued = %+v, want none: an expiring token must be sent now", dispatcher.enqueued)
+	sent := transport.Messages()
+	if len(sent) != 1 {
+		t.Fatalf("transport received %d messages, want 1", len(sent))
 	}
-	if len(dispatcher.sent) != 1 {
-		t.Fatalf("dispatcher sent %d messages, want 1", len(dispatcher.sent))
-	}
-	message := dispatcher.sent[0]
+	message := sent[0]
 	if got, want := message.From, (mail.Address{Name: "Sports", Email: "no-reply@example.com"}); got != want {
 		t.Errorf("From = %+v, want %+v", got, want)
 	}
@@ -106,43 +82,16 @@ func TestNotifierSendsNowInsteadOfEnqueueing(t *testing.T) {
 	}
 }
 
-func TestNotifierComposesWithTheSharedDispatcher(t *testing.T) {
-	transport := memory.New()
-	dispatcher, err := outbox.New(transport, panicEnqueuer{})
-	if err != nil {
-		t.Fatalf("outbox.New() error = %v", err)
-	}
-	notifier := newTestNotifier(t, dispatcher)
-
-	if err := notifier.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token", time.Now()); err != nil {
-		t.Fatalf("SendPasswordReset() error = %v", err)
-	}
-	if got := len(transport.Messages()); got != 1 {
-		t.Errorf("transport received %d messages, want 1", got)
-	}
-}
-
-// panicEnqueuer fails the test if password reset takes the deferred path.
-type panicEnqueuer struct{}
-
-func (panicEnqueuer) Enqueue(context.Context, outbox.Request) (outbox.JobID, error) {
-	panic("password reset must not enqueue")
-}
-
-func (panicEnqueuer) EnqueueInTx(context.Context, any, outbox.Request) (outbox.JobID, error) {
-	panic("password reset must not enqueue")
-}
-
 func TestNotifierDropsAnUnsafeDisplayName(t *testing.T) {
-	dispatcher := &recordingDispatcher{}
-	notifier := newTestNotifier(t, dispatcher)
+	transport := memory.New()
+	notifier := newTestNotifier(t, transport)
 
 	injected := "Ada\r\nBcc: attacker@example.com"
 	if err := notifier.SendPasswordReset(context.Background(), "ada@example.com", injected, "token", time.Now()); err != nil {
 		t.Fatalf("SendPasswordReset() error = %v, want the mail to still be sent", err)
 	}
 
-	message := dispatcher.sent[0]
+	message := transport.Messages()[0]
 	if got := message.To[0].Name; got != "" {
 		t.Errorf("To[0].Name = %q, want it dropped", got)
 	}
@@ -151,9 +100,10 @@ func TestNotifierDropsAnUnsafeDisplayName(t *testing.T) {
 	}
 }
 
-func TestNotifierPropagatesDispatcherFailures(t *testing.T) {
-	dispatcher := &recordingDispatcher{err: mail.ErrUnavailable}
-	notifier := newTestNotifier(t, dispatcher)
+func TestNotifierPropagatesTransportFailures(t *testing.T) {
+	transport := memory.New()
+	transport.FailWith(mail.ErrUnavailable)
+	notifier := newTestNotifier(t, transport)
 
 	err := notifier.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token", time.Now())
 	if !errors.Is(err, mail.ErrUnavailable) {
@@ -163,19 +113,19 @@ func TestNotifierPropagatesDispatcherFailures(t *testing.T) {
 
 func TestNewPasswordResetNotifierRejectsAnInvalidFrom(t *testing.T) {
 	if _, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
-		From:       "not-an-address",
-		WebURL:     "https://sports.example",
-		Dispatcher: &recordingDispatcher{},
+		From:      "not-an-address",
+		WebURL:    "https://sports.example",
+		Transport: memory.New(),
 	}); err == nil {
 		t.Fatal("NewPasswordResetNotifier() error = nil, want an error for an invalid sender")
 	}
 }
 
-func TestNewPasswordResetNotifierRequiresADispatcher(t *testing.T) {
+func TestNewPasswordResetNotifierRequiresATransport(t *testing.T) {
 	if _, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
 		From:   "no-reply@example.com",
 		WebURL: "https://sports.example",
 	}); err == nil {
-		t.Fatal("NewPasswordResetNotifier() error = nil, want an error for a nil dispatcher")
+		t.Fatal("NewPasswordResetNotifier() error = nil, want an error for a nil transport")
 	}
 }
