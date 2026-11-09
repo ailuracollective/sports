@@ -253,16 +253,11 @@ The last rule is not hypothetical. `20260107000000_add_permissions` seeds
 fresh database seeds while a migrated database never receives it. That catalog
 is frozen by test, and new permissions ship in a new migration.
 
-```go
-// function.go — the only place that knows every slice
-func composeMigrations() *migrate.Migrations {
-    m := database.NewMigrations()
-    auth.RegisterMigrations(m)
-    discipline.RegisterMigrations(m)
-    ruleset.RegisterMigrations(m)
-    return m
-}
-```
+The shape the composition root converges to, once `ruleset` exists, is one
+merged set validated before it is applied. Today `function.go` merges
+`auth.Migrations()`, `discipline.Migrations()` and the outbox migrations, then
+calls `database.ValidateMigrations` and applies the result; #16 and #17 add the
+ruleset set to that list.
 
 ### Authorization
 
@@ -370,7 +365,7 @@ revision, after the read path is measured. Drafts are never cached.
 
 | Criterion | Proof |
 |-----------|-------|
-| Applied migration identifiers preserved | The nine prefixes are listed and frozen here; `TestMigrationsCoverEverySlice` and `database.ValidateMigrations` guard new ones. |
+| Applied migration identifiers preserved | The nine prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
 | Collisions and ordering addressed | Startup validation, the repository-wide test and the prefix rules above. |
 | No assumption of teams, periods or sets | Schema has no such columns; the chess counterexample and a zero-binding modality are valid. |
 | Decision records constraints and unresolved dependencies | This document, sections above. |

@@ -43,7 +43,7 @@
 - **T3** — Bun repository: create, by id, list, deactivate.
   ✅ `f0bad4c`. Ruta: inline (trigger: none).
 - **T4** — Use cases: create, retrieve, list, deactivate.
-  ✅ This commit. Ruta: inline (trigger: none).
+  ✅ `faae034`. Ruta: inline (trigger: none).
 - **T5** — Tests for every layer and the composition root; refresh the decision
   document status and its frozen-prefix table (the outbox prefix was missing).
   ✅ `f0bad4c` and this commit.
@@ -82,3 +82,11 @@
   survives deactivation and a built-in row round-trips. Left as advisories: the
   two-statement deactivation (idempotent and retry-safe) and the generic
   constraint→conflict mapping.
+- **L7** — Second RDD review (`review-f918b04346668b55`, four lenses) found no
+  blockers, six advisories and two documentation contradictions. Fixed the
+  composition snippet (it now describes the current merged set and what #16/#17
+  add), the verification-table claim and the T4 attribution. Left as advisories,
+  because they do not change reviewed behavior: the duplicate-prefix guard lives
+  in the composition root rather than inside `Migrate`; the composition test pins
+  three of the nine prefixes; the `code` tiebreak, duplicate-id and schema-check
+  cases are untested.
