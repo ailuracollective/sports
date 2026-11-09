@@ -56,7 +56,7 @@ task is repo-wide. `web/src/routeTree.gen.ts` is generated; never edit it.
 
 Sports has two deployables:
 
-- `api/` — Go 1.25 HTTP API (Gin + Functions Framework) built as Clean
+- `api/` — Go 1.26 HTTP API (Gin + Functions Framework) built as Clean
   Architecture vertical slices under `internal/<domain>/`, with Bun on SQLite and
   a Valkey cache. It deploys to Cloud Run functions.
 - `web/` — TanStack Start + React 19 app on Cloudflare Workers, built with the
@@ -110,7 +110,7 @@ make dev                                           # web :3000 + API :8080
 `make dev-web` or `make dev-api`. Air reloads the API on `.go`/`.env` changes;
 Vite HMR reloads the web app.
 
-Requirements: Go 1.25+, Node 22.18+/24.11+/26+, pnpm 12, Air for API live reload,
+Requirements: Go 1.26+, Node 22.18+/24.11+/26+, pnpm 12, Air for API live reload,
 and Docker with Compose for Valkey.
 
 ## Testing and validation
