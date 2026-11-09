@@ -52,6 +52,7 @@ func TestMigrationsCoverEverySlice(t *testing.T) {
 		"20260101000000",
 		"20260108000000",
 		"20260109000000",
+		"20260110000000",
 	} {
 		if !names[want] {
 			t.Errorf("migrations are missing %q", want)

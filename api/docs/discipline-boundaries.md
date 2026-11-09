@@ -233,6 +233,7 @@ reordering an applied one. These prefixes are frozen:
 | `20260107000000` | `add_permissions` |
 | `20260108000000` | `create_mail_outbox` |
 | `20260109000000` | `create_disciplines` |
+| `20260110000000` | `create_modalities` |
 
 The rules:
 
@@ -366,7 +367,7 @@ revision, after the read path is measured. Drafts are never cached.
 
 | Criterion | Proof |
 |-----------|-------|
-| Applied migration identifiers preserved | The nine prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
+| Applied migration identifiers preserved | The ten prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
 | Collisions and ordering addressed | Startup validation, the repository-wide test and the prefix rules above. |
 | No assumption of teams, periods or sets | Schema has no such columns; the chess counterexample and a zero-binding modality are valid. |
 | Decision records constraints and unresolved dependencies | This document, sections above. |
