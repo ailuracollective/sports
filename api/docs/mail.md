@@ -168,10 +168,11 @@ curl -s -X POST "$API_URL/internal/mail/process" \
   -H "Authorization: Bearer $MAIL_WORKER_TOKEN"
 ```
 
-The response is a JSON report of counters:
+The response is a JSON:API document (`application/vnd.api+json`) whose
+primary data holds the run report as attributes:
 
 ```json
-{"reclaimed":0,"claimed":3,"sent":2,"retried":1,"failed":0,"errored":0}
+{"data":{"type":"mail-worker-report","id":"last-run","attributes":{"reclaimed":0,"claimed":3,"sent":2,"retried":1,"failed":0,"errored":0}}}
 ```
 
 | Count | Meaning |

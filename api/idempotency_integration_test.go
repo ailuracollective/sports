@@ -25,6 +25,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -96,7 +97,7 @@ func TestIntegrationAdminIdempotency(t *testing.T) {
 		if got, want := replay.Body.String(), first.Body.String(); got != want {
 			t.Errorf("replay body = %s, want the stored body %s", got, want)
 		}
-		permissions, err := adapter.NewPermissionRepository(app.db).List(context.Background())
+		permissions, _, err := adapter.NewPermissionRepository(app.db).List(context.Background(), query.Page{Number: 1, Size: 100}, nil)
 		if err != nil {
 			t.Fatalf("list permissions: %v", err)
 		}

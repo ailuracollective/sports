@@ -10,6 +10,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 	"github.com/ailuracollective/sports/api/internal/ruleset/migrations"
 )
@@ -159,7 +160,7 @@ func TestVersionRepositoryTransitionsListsHistory(t *testing.T) {
 		}
 	}
 
-	records, err := repo.Transitions(ctx, "version-1")
+	records, _, err := repo.Transitions(ctx, "version-1", query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("Transitions() error = %v", err)
 	}
@@ -174,7 +175,7 @@ func TestVersionRepositoryTransitionsListsHistory(t *testing.T) {
 		}
 	}
 
-	empty, err := repo.Transitions(ctx, "no-such-version")
+	empty, _, err := repo.Transitions(ctx, "no-such-version", query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("Transitions(missing) error = %v", err)
 	}

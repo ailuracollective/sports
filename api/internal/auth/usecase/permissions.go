@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // Permissions manages the permission catalog.
@@ -21,9 +22,9 @@ func NewPermissions(permissions PermissionRepository) *Permissions {
 	return &Permissions{permissions: permissions, now: time.Now}
 }
 
-// List returns every permission ordered by name.
-func (p *Permissions) List(ctx context.Context) ([]domain.Permission, error) {
-	return p.permissions.List(ctx)
+// List returns one page of permissions in the requested order.
+func (p *Permissions) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
+	return p.permissions.List(ctx, page, sorts)
 }
 
 // Get returns the permission with the given id.

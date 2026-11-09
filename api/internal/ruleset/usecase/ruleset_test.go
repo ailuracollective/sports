@@ -10,6 +10,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 )
 
@@ -90,9 +91,9 @@ func (f *fakeVersions) ByRevision(_ context.Context, _ string, _ int) (domain.Ve
 	return f.byRevision, nil
 }
 
-func (f *fakeVersions) List(_ context.Context, rulesetID string) ([]domain.Version, error) {
+func (f *fakeVersions) List(_ context.Context, rulesetID string, _ query.Page, _ []query.Sort) ([]domain.Version, int, error) {
 	f.listed = rulesetID
-	return f.list, nil
+	return f.list, len(f.list), nil
 }
 
 func (f *fakeVersions) UpdateDraft(_ context.Context, id string, expectedVersion int, capabilities []domain.CapabilityValue, at time.Time) (domain.Version, error) {
@@ -103,8 +104,8 @@ func (f *fakeVersions) UpdateDraft(_ context.Context, id string, expectedVersion
 	return f.updatedResult, f.updatedErr
 }
 
-func (f *fakeVersions) Transitions(_ context.Context, _ string) ([]domain.TransitionRecord, error) {
-	return f.audit, nil
+func (f *fakeVersions) Transitions(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.TransitionRecord, int, error) {
+	return f.audit, len(f.audit), nil
 }
 
 func (f *fakeVersions) Transition(_ context.Context, id, from, to, event, actor string, expectedVersion int, at time.Time) (domain.Version, error) {
@@ -334,7 +335,7 @@ func TestGetAndListVersions(t *testing.T) {
 
 	history := []domain.Version{{ID: "v1", Revision: 1}, {ID: "v2", Revision: 2}}
 	versions := &fakeVersions{list: history}
-	list, err := NewListVersions(&fakeRulesets{byID: domain.Ruleset{ID: "ruleset-1"}}, versions).Execute(context.Background(), "ruleset-1")
+	list, _, err := NewListVersions(&fakeRulesets{byID: domain.Ruleset{ID: "ruleset-1"}}, versions).Execute(context.Background(), "ruleset-1", query.Page{Number: 1, Size: 10}, nil)
 	if err != nil {
 		t.Fatalf("ListVersions error = %v", err)
 	}
@@ -342,8 +343,8 @@ func TestGetAndListVersions(t *testing.T) {
 		t.Errorf("ListVersions = %+v, want history of ruleset-1", list)
 	}
 
-	if _, err := NewListVersions(&fakeRulesets{byIDErr: apperr.ErrNotFound}, &fakeVersions{}).
-		Execute(context.Background(), "missing"); !errors.Is(err, apperr.ErrNotFound) {
+	if _, _, err := NewListVersions(&fakeRulesets{byIDErr: apperr.ErrNotFound}, &fakeVersions{}).
+		Execute(context.Background(), "missing", query.Page{Number: 1, Size: 10}, nil); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("ListVersions(missing) error = %v, want apperr.ErrNotFound", err)
 	}
 }

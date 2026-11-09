@@ -3,6 +3,7 @@ package web
 
 import (
 	"fmt"
+	"net/http"
 	"slices"
 	"time"
 
@@ -37,6 +38,11 @@ func New(cfg config.Config, logger zerolog.Logger) (*gin.Engine, error) {
 	r.Use(RequestLogger(logger))
 	r.Use(Recovery(logger))
 	r.Use(cors.New(corsConfig(cfg)))
+	// Unknown routes answer the same JSON:API 404 as unknown resources
+	// instead of Gin's plain-text default.
+	r.NoRoute(func(c *gin.Context) {
+		Error(c, http.StatusNotFound, "Resource not found.", "not_found")
+	})
 	return r, nil
 }
 

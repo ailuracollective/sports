@@ -167,7 +167,8 @@ func Recovery(logger zerolog.Logger) gin.HandlerFunc {
 			Str("path", c.Request.URL.Path).
 			Str("stack", string(debug.Stack())).
 			Msgf("panic recovered: %v", recovered)
-		c.AbortWithStatus(http.StatusInternalServerError)
+		Error(c, http.StatusInternalServerError, "Internal server error.", "internal_error")
+		c.Abort()
 	})
 }
 

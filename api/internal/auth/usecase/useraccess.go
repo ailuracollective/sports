@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // UserAccess manages the roles and direct permissions of an account.
@@ -19,12 +20,12 @@ func NewUserAccess(users UserRepository, roles RoleRepository, permissions Permi
 	return &UserAccess{users: users, roles: roles, permissions: permissions, access: access}
 }
 
-// Roles returns the roles assigned to the account.
-func (u *UserAccess) Roles(ctx context.Context, userID string) ([]domain.Role, error) {
+// Roles returns one page of the roles assigned to the account.
+func (u *UserAccess) Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
 	if _, err := u.users.ByID(ctx, userID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return u.access.Roles(ctx, userID)
+	return u.access.Roles(ctx, userID, page, sorts)
 }
 
 // SetRoles replaces every role of the account and returns the new set.
@@ -32,7 +33,7 @@ func (u *UserAccess) SetRoles(ctx context.Context, userID string, roleIDs []stri
 	if _, err := u.users.ByID(ctx, userID); err != nil {
 		return nil, err
 	}
-	known, err := u.roles.List(ctx)
+	known, err := listAll(ctx, u.roles.List)
 	if err != nil {
 		return nil, err
 	}
@@ -42,16 +43,18 @@ func (u *UserAccess) SetRoles(ctx context.Context, userID string, roleIDs []stri
 	if err := u.access.SetRoles(ctx, userID, roleIDs); err != nil {
 		return nil, err
 	}
-	return u.access.Roles(ctx, userID)
+	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
+		return u.access.Roles(ctx, userID, page, sorts)
+	})
 }
 
-// Permissions returns the effective permissions of the account: its direct
-// permissions plus the permissions of every assigned role.
-func (u *UserAccess) Permissions(ctx context.Context, userID string) ([]domain.Permission, error) {
+// Permissions returns one page of the effective permissions of the account:
+// its direct permissions plus the permissions of every assigned role.
+func (u *UserAccess) Permissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
 	if _, err := u.users.ByID(ctx, userID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return u.access.EffectivePermissions(ctx, userID)
+	return u.access.EffectivePermissions(ctx, userID, page, sorts)
 }
 
 // SetDirectPermissions replaces the permissions granted directly to the
@@ -61,7 +64,7 @@ func (u *UserAccess) SetDirectPermissions(ctx context.Context, userID string, pe
 	if _, err := u.users.ByID(ctx, userID); err != nil {
 		return nil, err
 	}
-	known, err := u.permissions.List(ctx)
+	known, err := listAll(ctx, u.permissions.List)
 	if err != nil {
 		return nil, err
 	}
@@ -71,5 +74,7 @@ func (u *UserAccess) SetDirectPermissions(ctx context.Context, userID string, pe
 	if err := u.access.SetDirectPermissions(ctx, userID, permissionIDs); err != nil {
 		return nil, err
 	}
-	return u.access.EffectivePermissions(ctx, userID)
+	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
+		return u.access.EffectivePermissions(ctx, userID, page, sorts)
+	})
 }

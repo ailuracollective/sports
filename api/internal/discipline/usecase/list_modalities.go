@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ailuracollective/sports/api/internal/discipline/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // ListModalities loads the modalities of one discipline, active or not, so an
@@ -18,11 +19,11 @@ func NewListModalities(disciplines DisciplineRepository, modalities ModalityRepo
 	return &ListModalities{disciplines: disciplines, modalities: modalities}
 }
 
-// Execute returns the modalities of the discipline in a stable order. An
-// unknown parent is apperr.ErrNotFound instead of an empty list.
-func (l *ListModalities) Execute(ctx context.Context, disciplineID string) ([]domain.Modality, error) {
+// Execute returns one page of the modalities of the discipline. An unknown
+// parent is apperr.ErrNotFound.
+func (l *ListModalities) Execute(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error) {
 	if _, err := l.disciplines.ByID(ctx, disciplineID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return l.modalities.ListByDiscipline(ctx, disciplineID)
+	return l.modalities.ListByDiscipline(ctx, disciplineID, page, sorts)
 }

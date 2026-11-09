@@ -9,6 +9,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 )
 
@@ -125,24 +126,37 @@ func (r *VersionRepository) ByRevision(ctx context.Context, rulesetID string, re
 	return r.attach(ctx, r.db, model)
 }
 
-// List returns every revision of one ruleset, oldest first.
-func (r *VersionRepository) List(ctx context.Context, rulesetID string) ([]domain.Version, error) {
+// versionSortColumns maps the public sort fields of a version list to their
+// SQL expressions.
+var versionSortColumns = map[string]string{
+	"revision": "rv.revision",
+}
+
+// List returns one page of the revisions of one ruleset in the requested
+// order. The count is the number of revisions before paging.
+func (r *VersionRepository) List(ctx context.Context, rulesetID string, page query.Page, sorts []query.Sort) ([]domain.Version, int, error) {
+	total, err := r.db.NewSelect().Model((*versionModel)(nil)).
+		Where("rv.ruleset_id = ?", rulesetID).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count ruleset versions: %w", err)
+	}
 	var models []versionModel
 	if err := r.db.NewSelect().Model(&models).
 		Where("rv.ruleset_id = ?", rulesetID).
-		Order("rv.revision ASC").
+		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
-		return nil, fmt.Errorf("list ruleset versions: %w", err)
+		return nil, 0, fmt.Errorf("list ruleset versions: %w", err)
 	}
 	versions := make([]domain.Version, 0, len(models))
 	for _, model := range models {
 		version, err := r.attach(ctx, r.db, model)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		versions = append(versions, version)
 	}
-	return versions, nil
+	return versions, int(total), nil
 }
 
 // UpdateDraft replaces the parameters of a draft revision. The counter and
@@ -264,14 +278,27 @@ func (r *VersionRepository) Transition(ctx context.Context, id, from, to, event,
 	return stored, nil
 }
 
-// Transitions lists the audit records of one revision, oldest first.
-func (r *VersionRepository) Transitions(ctx context.Context, versionID string) ([]domain.TransitionRecord, error) {
+// transitionSortColumns maps the public sort fields of a transition list to
+// their SQL expressions.
+var transitionSortColumns = map[string]string{
+	"created_at": "rvt.id",
+}
+
+// Transitions returns one page of the audit records of one revision. The
+// count is the number of records before paging.
+func (r *VersionRepository) Transitions(ctx context.Context, versionID string, page query.Page, sorts []query.Sort) ([]domain.TransitionRecord, int, error) {
+	total, err := r.db.NewSelect().Model((*transitionModel)(nil)).
+		Where("rvt.ruleset_version_id = ?", versionID).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count transition audit: %w", err)
+	}
 	var rows []transitionModel
 	if err := r.db.NewSelect().Model(&rows).
 		Where("rvt.ruleset_version_id = ?", versionID).
-		Order("rvt.id ASC").
+		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
-		return nil, fmt.Errorf("list transition audit: %w", err)
+		return nil, 0, fmt.Errorf("list transition audit: %w", err)
 	}
 	records := make([]domain.TransitionRecord, 0, len(rows))
 	for _, row := range rows {
@@ -285,7 +312,7 @@ func (r *VersionRepository) Transitions(ctx context.Context, versionID string) (
 			At:        row.CreatedAt,
 		})
 	}
-	return records, nil
+	return records, int(total), nil
 }
 
 // load returns one revision with its capability parameters.

@@ -13,6 +13,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // newTestDB opens an isolated in-memory database with the discipline schema.
@@ -113,7 +114,7 @@ func TestDisciplineRepositoryListKeepsStableOrder(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	list, err := repo.List(ctx)
+	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
@@ -151,7 +152,7 @@ func TestDisciplineRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 		t.Errorf("deactivated row = %+v, want every other field preserved", got)
 	}
 
-	list, err := repo.List(ctx)
+	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
@@ -294,7 +295,7 @@ func TestModalityRepositoryListIsScopedAndOrdered(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	list, err := repo.ListByDiscipline(ctx, "football")
+	list, _, err := repo.ListByDiscipline(ctx, "football", query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("ListByDiscipline() error = %v", err)
 	}
@@ -368,7 +369,7 @@ func TestModalityRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 		t.Errorf("deactivated row = %+v, want every other field preserved", got)
 	}
 
-	list, err := repo.ListByDiscipline(ctx, "discipline-1")
+	list, _, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("ListByDiscipline() error = %v", err)
 	}

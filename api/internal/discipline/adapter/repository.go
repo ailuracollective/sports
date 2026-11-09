@@ -10,6 +10,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // DisciplineRepository stores the discipline catalog in the Bun database.
@@ -46,22 +47,34 @@ func (r *DisciplineRepository) ByID(ctx context.Context, id string) (domain.Disc
 	return toDisciplineDomain(model), nil
 }
 
-// List returns every discipline, oldest first and by code within the same
-// timestamp so the order is stable.
-func (r *DisciplineRepository) List(ctx context.Context) ([]domain.Discipline, error) {
+// disciplineSortColumns maps the public sort fields of a discipline list to
+// their SQL expressions.
+var disciplineSortColumns = map[string]string{
+	"code":       "dis.code",
+	"name":       "LOWER(dis.name)",
+	"created_at": "dis.created_at",
+}
+
+// List returns one page of disciplines in the requested order. The count is
+// the number of disciplines before paging.
+func (r *DisciplineRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Discipline, int, error) {
+	total, err := r.db.NewSelect().Model((*disciplineModel)(nil)).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count disciplines: %w", err)
+	}
 	var models []disciplineModel
-	if err := r.db.NewSelect().
-		Model(&models).
-		Order("dis.created_at ASC", "dis.code ASC").
+	if err := r.db.NewSelect().Model(&models).
+		Order(database.OrderBy(sorts, disciplineSortColumns, "dis.created_at ASC, dis.code ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
-		return nil, fmt.Errorf("list disciplines: %w", err)
+		return nil, 0, fmt.Errorf("list disciplines: %w", err)
 	}
 
 	disciplines := make([]domain.Discipline, 0, len(models))
 	for _, model := range models {
 		disciplines = append(disciplines, toDisciplineDomain(model))
 	}
-	return disciplines, nil
+	return disciplines, int(total), nil
 }
 
 // Update changes the mutable metadata of a discipline. The code and the source
@@ -142,23 +155,59 @@ func (r *ModalityRepository) ByID(ctx context.Context, id string) (domain.Modali
 	return toModalityDomain(model), nil
 }
 
-// ListByDiscipline returns the modalities of one discipline, oldest first and
-// by code within the same timestamp so the order is stable.
-func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID string) ([]domain.Modality, error) {
+// modalitySortColumns maps the public sort fields of a modality list to their
+// SQL expressions.
+var modalitySortColumns = map[string]string{
+	"code":       "mod.code",
+	"name":       "LOWER(mod.name)",
+	"created_at": "mod.created_at",
+}
+
+// ListByDiscipline returns one page of the modalities of one discipline. An
+// unknown parent is apperr.ErrNotFound; the count is the number of modalities
+// before paging.
+func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error) {
+	if _, err := r.db.NewSelect().Model((*disciplineModel)(nil)).
+		Where("dis.id = ?", disciplineID).Count(ctx); err != nil {
+		if database.IsNotFound(err) {
+			return nil, 0, fmt.Errorf("list modalities: %w", apperr.ErrNotFound)
+		}
+		return nil, 0, fmt.Errorf("count modalities: %w", err)
+	}
+	// The parent existence is checked separately so an unknown discipline
+	// becomes apperr.ErrNotFound even when it has no modalities.
+	var parent string
+	if err := r.db.NewSelect().Model((*disciplineModel)(nil)).
+		Column("dis.id").
+		Where("dis.id = ?", disciplineID).
+		Scan(ctx, &parent); err != nil {
+		if database.IsNotFound(err) {
+			return nil, 0, fmt.Errorf("list modalities: %w", apperr.ErrNotFound)
+		}
+		return nil, 0, fmt.Errorf("find discipline: %w", err)
+	}
+
+	total, err := r.db.NewSelect().Model((*modalityModel)(nil)).
+		Where("mod.discipline_id = ?", disciplineID).
+		Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count modalities: %w", err)
+	}
 	var models []modalityModel
 	if err := r.db.NewSelect().
 		Model(&models).
 		Where("mod.discipline_id = ?", disciplineID).
-		Order("mod.created_at ASC", "mod.code ASC").
+		Order(database.OrderBy(sorts, modalitySortColumns, "mod.created_at ASC, mod.code ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
-		return nil, fmt.Errorf("list modalities: %w", err)
+		return nil, 0, fmt.Errorf("list modalities: %w", err)
 	}
 
 	modalities := make([]domain.Modality, 0, len(models))
 	for _, model := range models {
 		modalities = append(modalities, toModalityDomain(model))
 	}
-	return modalities, nil
+	return modalities, int(total), nil
 }
 
 // Update changes the mutable metadata of a modality. The code and the source

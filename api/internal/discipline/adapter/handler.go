@@ -3,6 +3,7 @@ package adapter
 import (
 	"net/http"
 
+	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/discipline/adapter/requests"
@@ -56,12 +57,21 @@ func NewHandler(deps Dependencies) *Handler {
 
 // ListDisciplines handles GET /api/admin/disciplines.
 func (h *Handler) ListDisciplines(c *gin.Context) {
-	disciplines, err := h.list.Execute(c.Request.Context())
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	disciplines, total, err := h.list.Execute(c.Request.Context(), list.Page, list.Sort)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toDisciplineResources(disciplines))
+	web.JSONAPI(c, http.StatusOK, toDisciplineResources(disciplines),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // GetDiscipline handles GET /api/admin/disciplines/:id.
@@ -139,12 +149,21 @@ func (h *Handler) ListModalities(c *gin.Context) {
 	if !ok {
 		return
 	}
-	modalities, err := h.listMod.Execute(c.Request.Context(), id)
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	modalities, total, err := h.listMod.Execute(c.Request.Context(), id, list.Page, list.Sort)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toModalityResources(modalities))
+	web.JSONAPI(c, http.StatusOK, toModalityResources(modalities),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // CreateModality handles POST /api/admin/disciplines/:id/modalities.
