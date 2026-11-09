@@ -16,8 +16,18 @@ tags:
     description: Liveness of the API process.
   - name: Auth
     description: Accounts, login and JWT access tokens.
-  - name: Admin
-    description: Account administration behind the admin role.
+  - name: Admin Users
+    description: Account administration — list and read accounts, and sync their roles and direct permissions.
+  - name: Admin Permissions
+    description: Permission catalog administration — create, rename, describe and delete the named abilities routes check.
+  - name: Admin Roles
+    description: Role administration — create, rename, describe and delete role bundles, and sync the permissions a role grants.
+  - name: Admin Disciplines
+    description: Discipline catalog administration — create, rename and retire sports disciplines.
+  - name: Admin Modalities
+    description: Modality catalog administration — create, rename and retire modalities under a discipline.
+  - name: Admin Rulesets
+    description: Ruleset authoring — capability definitions, regulation identities, revision lifecycle and audit.
 paths:
   /api/health:
     get:
@@ -523,7 +533,7 @@ paths:
   /api/admin/users:
     get:
       tags:
-        - Admin
+        - Admin Users
       operationId: listUsers
       summary: List every account
       description: |
@@ -570,7 +580,7 @@ paths:
   /api/admin/users/{id}:
     get:
       tags:
-        - Admin
+        - Admin Users
       operationId: getUser
       summary: Return one account
       description: Requires the `users.read` permission.
@@ -596,7 +606,7 @@ paths:
   /api/admin/users/{id}/roles:
     get:
       tags:
-        - Admin
+        - Admin Users
       operationId: getUserRoles
       summary: List the roles of an account
       description: Requires the `users.read` permission.
@@ -621,7 +631,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     put:
       tags:
-        - Admin
+        - Admin Users
       operationId: syncUserRoles
       summary: Replace the roles of an account
       description: |
@@ -660,7 +670,7 @@ paths:
   /api/admin/users/{id}/permissions:
     get:
       tags:
-        - Admin
+        - Admin Users
       operationId: getUserPermissions
       summary: List the effective permissions of an account
       description: |
@@ -687,7 +697,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     put:
       tags:
-        - Admin
+        - Admin Users
       operationId: syncUserPermissions
       summary: Replace the direct permissions of an account
       description: |
@@ -726,7 +736,7 @@ paths:
   /api/admin/permissions:
     get:
       tags:
-        - Admin
+        - Admin Permissions
       operationId: listPermissions
       summary: List every permission
       description: Requires the `permissions.list` permission.
@@ -747,7 +757,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     post:
       tags:
-        - Admin
+        - Admin Permissions
       operationId: createPermission
       summary: Create a permission
       description: |
@@ -807,7 +817,7 @@ paths:
   /api/admin/permissions/{id}:
     get:
       tags:
-        - Admin
+        - Admin Permissions
       operationId: getPermission
       summary: Return one permission
       description: Requires the `permissions.read` permission.
@@ -832,7 +842,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     patch:
       tags:
-        - Admin
+        - Admin Permissions
       operationId: updatePermission
       summary: Rename or describe a permission
       description: |
@@ -872,7 +882,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     delete:
       tags:
-        - Admin
+        - Admin Permissions
       operationId: deletePermission
       summary: Delete a permission
       description: |
@@ -928,7 +938,7 @@ paths:
   /api/admin/roles:
     get:
       tags:
-        - Admin
+        - Admin Roles
       operationId: listRoles
       summary: List every role
       description: Requires the `roles.list` permission.
@@ -949,7 +959,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     post:
       tags:
-        - Admin
+        - Admin Roles
       operationId: createRole
       summary: Create a role
       description: |
@@ -1009,7 +1019,7 @@ paths:
   /api/admin/roles/{id}:
     get:
       tags:
-        - Admin
+        - Admin Roles
       operationId: getRole
       summary: Return one role
       description: Requires the `roles.read` permission.
@@ -1034,7 +1044,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     patch:
       tags:
-        - Admin
+        - Admin Roles
       operationId: updateRole
       summary: Rename or describe a role
       description: |
@@ -1074,7 +1084,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     delete:
       tags:
-        - Admin
+        - Admin Roles
       operationId: deleteRole
       summary: Delete a role
       description: |
@@ -1130,7 +1140,7 @@ paths:
   /api/admin/roles/{id}/permissions:
     get:
       tags:
-        - Admin
+        - Admin Roles
       operationId: getRolePermissions
       summary: List the permissions of a role
       description: Requires the `roles.read` permission.
@@ -1155,7 +1165,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     put:
       tags:
-        - Admin
+        - Admin Roles
       operationId: syncRolePermissions
       summary: Replace the permissions of a role
       description: Requires the `roles.permissions.update` permission.
@@ -1191,7 +1201,7 @@ paths:
   /api/admin/disciplines:
     get:
       tags:
-        - Admin
+        - Admin Disciplines
       operationId: listDisciplines
       summary: List every discipline in the catalog
       description: |
@@ -1215,7 +1225,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     post:
       tags:
-        - Admin
+        - Admin Disciplines
       operationId: createDiscipline
       summary: Create a discipline
       description: |
@@ -1253,7 +1263,7 @@ paths:
   /api/admin/disciplines/{id}:
     get:
       tags:
-        - Admin
+        - Admin Disciplines
       operationId: getDiscipline
       summary: Read one discipline
       description: |
@@ -1280,7 +1290,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     patch:
       tags:
-        - Admin
+        - Admin Disciplines
       operationId: updateDiscipline
       summary: Rename a discipline
       description: |
@@ -1319,7 +1329,7 @@ paths:
   /api/admin/disciplines/{id}/deactivate:
     post:
       tags:
-        - Admin
+        - Admin Disciplines
       operationId: deactivateDiscipline
       summary: Retire a discipline
       description: |
@@ -1351,7 +1361,7 @@ paths:
   /api/admin/disciplines/{id}/modalities:
     get:
       tags:
-        - Admin
+        - Admin Modalities
       operationId: listModalities
       summary: List the modalities of one discipline
       description: |
@@ -1378,7 +1388,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     post:
       tags:
-        - Admin
+        - Admin Modalities
       operationId: createModality
       summary: Create a modality under a discipline
       description: |
@@ -1419,7 +1429,7 @@ paths:
   /api/admin/modalities/{id}:
     get:
       tags:
-        - Admin
+        - Admin Modalities
       operationId: getModality
       summary: Read one modality
       description: |
@@ -1446,7 +1456,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     patch:
       tags:
-        - Admin
+        - Admin Modalities
       operationId: updateModality
       summary: Rename a modality
       description: |
@@ -1485,7 +1495,7 @@ paths:
   /api/admin/modalities/{id}/deactivate:
     post:
       tags:
-        - Admin
+        - Admin Modalities
       operationId: deactivateModality
       summary: Retire a modality
       description: |
@@ -1514,7 +1524,7 @@ paths:
   /api/admin/capabilities:
     get:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: listCapabilities
       summary: List the code-owned capability definitions
       description: |
@@ -1539,7 +1549,7 @@ paths:
   /api/admin/rulesets:
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: createRuleset
       summary: Create a regulation identity
       description: |
@@ -1579,7 +1589,7 @@ paths:
   /api/admin/rulesets/{id}:
     get:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: getRuleset
       summary: Read one ruleset
       description: |
@@ -1607,7 +1617,7 @@ paths:
   /api/admin/rulesets/{id}/versions:
     get:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: listRulesetVersions
       summary: List the revision history of one ruleset
       description: |
@@ -1635,7 +1645,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: createRulesetVersion
       summary: Start a new draft revision
       description: |
@@ -1675,7 +1685,7 @@ paths:
   /api/admin/ruleset-versions/{id}:
     get:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: getRulesetVersion
       summary: Read one revision
       description: |
@@ -1702,7 +1712,7 @@ paths:
           $ref: "#/components/responses/InternalError"
     patch:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: updateRulesetVersion
       summary: Replace the parameters of a draft revision
       description: |
@@ -1744,7 +1754,7 @@ paths:
   /api/admin/ruleset-versions/{id}/transitions:
     get:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: listRulesetTransitions
       summary: List the lifecycle audit of one revision
       description: |
@@ -1773,7 +1783,7 @@ paths:
   /api/admin/ruleset-versions/{id}/validate:
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: validateRulesetVersion
       summary: Validate a draft revision
       description: |
@@ -1806,7 +1816,7 @@ paths:
   /api/admin/ruleset-versions/{id}/publish:
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: publishRulesetVersion
       summary: Publish a validated revision
       description: |
@@ -1839,7 +1849,7 @@ paths:
   /api/admin/ruleset-versions/{id}/return-to-draft:
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: returnRulesetVersionToDraft
       summary: Return a validated revision to draft
       description: |
@@ -1870,7 +1880,7 @@ paths:
   /api/admin/ruleset-versions/{id}/supersede:
     post:
       tags:
-        - Admin
+        - Admin Rulesets
       operationId: supersedeRulesetVersion
       summary: Retire a published revision
       description: |
