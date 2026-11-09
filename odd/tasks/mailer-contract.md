@@ -41,12 +41,12 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
 
 ## Tasks
 
-| ID  | S#     | Path                                              | Commit |
-| --- | ------ | ------------------------------------------------- | ------ |
-| T1  | S1-S4  | `api/internal/platform/mail/mail.go` + test        | —      |
-| T2  | S5, S7 | `api/internal/platform/mail/smtp/` + test          | —      |
-| T3  | S6     | `api/internal/auth/adapter/mailer.go`, `api/internal/auth/auth.go`, `api/function.go` | —      |
-| T4  | S8     | `api/README.md`, `api/AGENTS.md`                   | —      |
+| ID  | S#     | Path                                              | Commit  |
+| --- | ------ | ------------------------------------------------- | ------- |
+| T1  | S1-S4  | `api/internal/platform/mail/mail.go` + test        | bec7510 |
+| T2  | S5, S7 | `api/internal/platform/mail/smtp/` + test          | 711a6a1 |
+| T3  | S6     | `api/internal/auth/adapter/mailer.go`, `api/internal/auth/auth.go`, `api/function.go` | 13cf830 |
+| T4  | S8     | `api/README.md`, `api/AGENTS.md`                   | 13cf830 |
 
 ## Log
 
@@ -55,5 +55,11 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   plus migrating auth (option 1 of the offered plan).
 - **L2** — Route: inline (trigger: none). The change is one contract, one
   adapter and one caller, with tests and docs in the same unit.
-- **L3** — Verification: see the closing report; `make format`, `make lint` and
-  `make test` plus the focused `go test -race ./internal/platform/mail/...`.
+- **L3** — Verification: `make format` and `make lint` pass. `make test` passes
+  for the whole module, and `go test -race ./internal/platform/mail/...
+  ./internal/auth/...` passes. The SMTP adapter tests use an in-process SMTP
+  server: plain text, HTML alternative, attachment, permanent and temporary
+  refusals, cancellation, a stalled server, and eight concurrent sends.
+- **L4** — RDD: review due (`high_risk`) on each commit; reviewed as one
+  candidate, see the review record. The issue is still `status/needs-review`, so
+  no pull request was opened.
