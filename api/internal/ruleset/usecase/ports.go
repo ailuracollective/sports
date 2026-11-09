@@ -1,0 +1,39 @@
+package usecase
+
+import (
+	"context"
+	"time"
+
+	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
+)
+
+// ModalityCatalog resolves ruleset parent references. It is satisfied by the
+// discipline adapter when the routes are wired; ruleset never imports
+// discipline internals. Unknown modalities are apperr.ErrNotFound; retired
+// ones are apperr.ErrConflict.
+type ModalityCatalog interface {
+	ActiveModality(ctx context.Context, modalityID string) error
+}
+
+// RulesetRepository stores ruleset identities.
+type RulesetRepository interface {
+	Create(ctx context.Context, ruleset domain.Ruleset) error
+	ByID(ctx context.Context, id string) (domain.Ruleset, error)
+}
+
+// VersionRepository stores revision history and drafts. Implementations
+// return apperr.ErrNotFound when a lookup matches no row and
+// apperr.ErrConflict when a write races another writer or touches an
+// immutable revision.
+type VersionRepository interface {
+	// Create assigns the next revision within the ruleset and stores the
+	// version with its capability parameters in one transaction.
+	Create(ctx context.Context, version domain.Version) (domain.Version, error)
+	ByID(ctx context.Context, id string) (domain.Version, error)
+	ByRevision(ctx context.Context, rulesetID string, revision int) (domain.Version, error)
+	// List returns every revision of one ruleset, oldest first.
+	List(ctx context.Context, rulesetID string) ([]domain.Version, error)
+	// UpdateDraft replaces the draft parameters when the stored state is
+	// still draft and the counter still equals expectedVersion.
+	UpdateDraft(ctx context.Context, id string, expectedVersion int, capabilities []domain.CapabilityValue, at time.Time) (domain.Version, error)
+}
