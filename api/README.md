@@ -156,6 +156,12 @@ SQLite needs a writable directory. On Cloud Run the filesystem is read-only
 except `/tmp`, so point `DATABASE_URL` there or switch the dialect to a server
 database before deploying.
 
+Migrations are applied once at startup by the composition root. A migration's
+identity is its 14-digit prefix, so composing a new module's migrations never
+renames or reorders an applied one; the frozen prefixes, the collision guards
+and the composition contract are in
+[Migration integration](docs/discipline-boundaries.md#migrations).
+
 ## Cache (Valkey)
 
 The API exposes a provider-neutral cache contract in
