@@ -140,6 +140,22 @@ func (f *fakeSessionRepository) RevokeAllForUser(_ context.Context, userID strin
 	return f.revokeAllErr
 }
 
+type fakePasswordChangeRepository struct {
+	changes   []passwordChange
+	changeErr error
+}
+
+type passwordChange struct {
+	userID    string
+	hash      string
+	changedAt time.Time
+}
+
+func (f *fakePasswordChangeRepository) Change(_ context.Context, userID, hash string, changedAt time.Time) error {
+	f.changes = append(f.changes, passwordChange{userID: userID, hash: hash, changedAt: changedAt})
+	return f.changeErr
+}
+
 type createdReset struct {
 	userID    string
 	token     string

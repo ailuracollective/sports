@@ -51,6 +51,13 @@ type Session struct {
 	RefreshExpiresIn time.Duration
 }
 
+// PasswordChangeRepository stores a new password hash and revokes every login
+// session of the account in one transaction. A failure leaves the password and
+// the sessions untouched.
+type PasswordChangeRepository interface {
+	Change(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
+}
+
 // SessionRepository creates, rotates and revokes refreshable sessions.
 type SessionRepository interface {
 	Start(ctx context.Context, userID string) (Session, error)
