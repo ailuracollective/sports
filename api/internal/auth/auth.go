@@ -19,6 +19,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -51,9 +52,11 @@ func Bootstrap(cfg config.Config, db *bun.DB) error {
 
 // Register mounts the authentication routes on r. store is the process-wide
 // cache from the composition root; only the auth namespace is touched.
-// idempotencyService backs the opt-in route middleware; a nil service fails
-// startup instead of leaving a protected route without its contract.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, idempotencyService *idempotency.Service) error {
+// mailTransport delivers password reset emails; nil keeps the development
+// fallback that logs the link. idempotencyService backs the opt-in route
+// middleware; a nil service fails startup instead of leaving a protected route
+// without its contract.
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, mailTransport mail.Transport, idempotencyService *idempotency.Service) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
@@ -74,16 +77,12 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, i
 	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
 
 	mailer, err := adapter.NewMailer(adapter.MailerConfig{
-		Host:     cfg.SMTPHost,
-		Port:     cfg.SMTPPort,
-		Username: cfg.SMTPUsername,
-		Password: cfg.SMTPPassword,
-		From:     cfg.SMTPFrom,
-		WebURL:   cfg.WebURL,
-		TLS:      cfg.SMTPTLS,
+		From:      cfg.SMTPFrom,
+		WebURL:    cfg.WebURL,
+		Transport: mailTransport,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("build password reset mailer: %w", err)
 	}
 
 	sessions := adapter.NewSessionRepository(db, cfg.RefreshTTL)

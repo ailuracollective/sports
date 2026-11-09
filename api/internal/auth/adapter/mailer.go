@@ -8,92 +8,66 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"github.com/wneessen/go-mail"
+
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
 )
 
 // MailerConfig configures password reset email delivery.
 type MailerConfig struct {
-	Host     string
-	Port     int
-	Username string
-	Password string
-	From     string
+	// From is the sender, either bare or as "Name <address>".
+	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
 	WebURL string
-	// TLS requires STARTTLS. Disable it only for a local mail catcher.
-	TLS bool
+	// Transport delivers the message. A nil transport logs the link instead of
+	// sending it, so local development needs no mail server.
+	Transport mail.Transport
 }
 
-// Mailer sends password reset emails over SMTP. Without a host it logs the
-// reset link instead, so local development needs no mail server. Deployments
-// set SMTP_HOST and friends so tokens are never written to the logs.
+// Mailer builds password reset emails and sends them through the
+// provider-neutral transport. It never imports an SMTP client: delivery,
+// configuration and provider errors stay behind mail.Transport.
 type Mailer struct {
-	client *mail.Client
-	from   string
-	webURL string
-	logf   func(format string, args ...any)
+	transport mail.Transport
+	from      mail.Address
+	webURL    string
+	logf      func(format string, args ...any)
 }
 
 // NewMailer returns the password reset mailer.
 func NewMailer(cfg MailerConfig) (*Mailer, error) {
-	m := &Mailer{
-		from:   cfg.From,
-		webURL: strings.TrimRight(cfg.WebURL, "/"),
+	from, err := mail.ParseAddress(cfg.From)
+	if err != nil {
+		return nil, fmt.Errorf("password reset mailer: %w", err)
+	}
+	return &Mailer{
+		transport: cfg.Transport,
+		from:      from,
+		webURL:    strings.TrimRight(cfg.WebURL, "/"),
 		logf: func(format string, args ...any) {
 			log.Warn().Msgf(format, args...)
 		},
-	}
-	if cfg.Host == "" {
-		return m, nil
-	}
-
-	options := []mail.Option{
-		mail.WithPort(cfg.Port),
-		mail.WithTimeout(10 * time.Second),
-	}
-	if cfg.Username != "" {
-		options = append(options,
-			mail.WithSMTPAuth(mail.SMTPAuthPlain),
-			mail.WithUsername(cfg.Username),
-			mail.WithPassword(cfg.Password),
-		)
-	}
-	if cfg.TLS {
-		options = append(options, mail.WithTLSPolicy(mail.TLSMandatory))
-	} else {
-		options = append(options, mail.WithTLSPolicy(mail.NoTLS))
-	}
-
-	client, err := mail.NewClient(cfg.Host, options...)
-	if err != nil {
-		return nil, fmt.Errorf("create mail client: %w", err)
-	}
-	m.client = client
-	return m, nil
+	}, nil
 }
 
-// SendPasswordReset emails the reset link to to. When SMTP is not configured it
-// logs the link instead; that development mode is the only place the token is
-// written to the logs.
+// SendPasswordReset emails the reset link to to. Without a transport it logs the
+// link instead; that development mode is the only place the token is written to
+// the logs.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
+	name = headerSafeName(name)
 	subject, body := passwordResetEmail(m.webURL, name, token, expiresAt)
-	if m.client == nil {
+	if m.transport == nil {
 		m.logf("api: SMTP is not configured; password reset email for %s: %s",
 			to, passwordResetURL(m.webURL, token))
 		return nil
 	}
 
-	message := mail.NewMsg()
-	if err := message.From(m.from); err != nil {
-		return fmt.Errorf("build password reset email: %w", err)
+	message := mail.Message{
+		From:    m.from,
+		To:      []mail.Address{{Name: name, Email: to}},
+		Subject: subject,
+		Text:    body,
 	}
-	if err := message.To(to); err != nil {
-		return fmt.Errorf("build password reset email: %w", err)
-	}
-	message.Subject(subject)
-	message.SetBodyString(mail.TypeTextPlain, body)
-
-	if err := m.client.DialAndSendWithContext(ctx, message); err != nil {
+	if _, err := m.transport.Send(ctx, message); err != nil {
 		return fmt.Errorf("send password reset email: %w", err)
 	}
 	return nil
@@ -101,6 +75,19 @@ func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, 
 
 func passwordResetURL(webURL, token string) string {
 	return strings.TrimRight(webURL, "/") + "/reset-password?token=" + url.QueryEscape(token)
+}
+
+// headerSafeName returns name unless it contains a control character, in which
+// case it returns "". A display name is user input and must not break out of the
+// header; the transport rejects such a message, and dropping the name keeps the
+// reset email deliverable instead of silently failing.
+func headerSafeName(name string) string {
+	for _, r := range name {
+		if (r < 0x20 && r != '\t') || r == 0x7f {
+			return ""
+		}
+	}
+	return name
 }
 
 func passwordResetEmail(webURL, name, token string, expiresAt time.Time) (subject, body string) {

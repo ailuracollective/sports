@@ -23,6 +23,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
@@ -101,10 +103,34 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err := auth.Bootstrap(cfg, db); err != nil {
 		return nil, err
 	}
-	if err := auth.Register(r, cfg, db, store, service); err != nil {
+	transport, err := newMailTransport(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := auth.Register(r, cfg, db, store, transport, service); err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+// newMailTransport builds the process-wide mail transport, or returns nil when
+// SMTP is not configured so the auth slice keeps its development fallback that
+// logs the reset link instead of sending it.
+func newMailTransport(cfg config.Config) (mail.Transport, error) {
+	if cfg.SMTPHost == "" {
+		return nil, nil
+	}
+	transport, err := smtp.New(smtp.Config{
+		Host:     cfg.SMTPHost,
+		Port:     cfg.SMTPPort,
+		Username: cfg.SMTPUsername,
+		Password: cfg.SMTPPassword,
+		TLS:      cfg.SMTPTLS,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build smtp transport: %w", err)
+	}
+	return transport, nil
 }
 
 // newIdempotencyService builds the one service shared by every protected

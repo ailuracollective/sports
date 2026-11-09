@@ -530,7 +530,8 @@ curl -s -X POST localhost:8080/api/auth/password/change \
   -d '{"data":{"type":"password-changes","attributes":{"current_password":"supersecret","new_password":"brandnewsecret"}}}'
 ```
 
-Reset emails are delivered with
+Reset emails are built in the auth adapter and delivered through
+`mail.Transport` (see [Mail transport](#mail-transport)); the SMTP adapter uses
 [wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1), which is
 actively maintained and supports SMTP auth and STARTTLS. The development
 fallback logs the link: search the API output for `reset-password?token=`.
