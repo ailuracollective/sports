@@ -366,9 +366,8 @@ against a `valkey/valkey:8.1-alpine` service container.
 
 The API exposes a provider-neutral mail contract in `internal/platform/mail` and
 implements it over SMTP in `internal/platform/mail/smtp`. Features build a
-`mail.Message` and send it through the injected `mail.Transport`, or through the
-shared `outbox.Dispatcher` when they need immediate or deferred delivery; the
-SMTP client never leaks into a slice:
+`mail.Message` and depend on the injected `mail.Transport`, so the SMTP client
+never leaks into a slice:
 
 ```
 internal/platform/mail/         Message, Address, Attachment, Result, validation and errors
@@ -637,13 +636,13 @@ curl -s -X POST localhost:8080/api/auth/password/change \
   -d '{"data":{"type":"password-changes","attributes":{"current_password":"supersecret","new_password":"brandnewsecret"}}}'
 ```
 
-Reset emails are composed by the auth-owned `PasswordResetNotifier` and handed
-to the shared dispatcher's immediate path (`SendNow`), never to the outbox: the
-token expires after `PASSWORD_RESET_TTL`, so a deferred link could arrive dead,
-and an immediate failure is logged with the request id instead of disappearing
-behind a worker. The SMTP adapter uses
-[wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1), which is
-actively maintained and supports SMTP auth and STARTTLS. The development
+Reset emails are composed by the auth-owned `PasswordResetNotifier` and delivered
+through the injected `mail.Transport` (see
+[Mail transport](#mail-transport)); delivery happens on the request, not behind
+a worker: the token expires after `PASSWORD_RESET_TTL`, so a deferred link could
+arrive dead, and an immediate failure is logged with the request id. The SMTP
+adapter uses [wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1),
+which is actively maintained and supports SMTP auth and STARTTLS. The development
 `logger` adapter logs only the envelope, so the link never appears in logs; run
 a local catcher (Mailpit) with the SMTP adapter to test the whole flow.
 
@@ -877,10 +876,10 @@ opens the process-wide cache, runs each slice's bootstrap side effects
 feature that needs caching accepts a `cache.Store`; it never imports
 `cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
 transitions accepts a `statemachine.Service`; it never imports
-`statemachine/looplab` or `github.com/looplab/fsm`. Like caching, a feature that
-sends mail takes the shared dispatcher or transport from the composition root;
-it never imports `mail/smtp` or go-mail. Module
-definitions are registered and frozen during bootstrap, and the service builds
+`statemachine/looplab` or `github.com/looplab/fsm`. Likewise, a feature that
+sends mail accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail.
+Module definitions are registered and frozen during bootstrap, and the service
+builds
 one isolated machine per entity from its persisted state. See
 [State machine service](internal/platform/statemachine/README.md) for the
 contract, registration, callbacks and persistence/concurrency guidance.

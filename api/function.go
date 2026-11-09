@@ -26,7 +26,6 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
-	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 	outboxmigrations "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox/processor"
 	outboxsqlite "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/sqlite"
@@ -113,13 +112,7 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err != nil {
 		return nil, err
 	}
-	// One dispatcher is shared by every slice that sends mail: the immediate
-	// path goes straight to the transport, the deferred path joins the outbox.
-	dispatcher, err := outbox.New(transport, outboxsqlite.New(db))
-	if err != nil {
-		return nil, fmt.Errorf("mail dispatcher: %w", err)
-	}
-	if err := auth.Register(r, cfg, db, store, dispatcher, service); err != nil {
+	if err := auth.Register(r, cfg, db, store, transport, service); err != nil {
 		return nil, err
 	}
 	if err := registerMailWorker(r, cfg, db, transport); err != nil {
