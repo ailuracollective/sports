@@ -17,6 +17,7 @@ import (
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/ailuracollective/sports/api/internal/auth"
+	"github.com/ailuracollective/sports/api/internal/discipline"
 	"github.com/ailuracollective/sports/api/internal/docs"
 	"github.com/ailuracollective/sports/api/internal/health"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
@@ -217,7 +218,13 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 
 		ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
 		defer cancel()
-		if err := database.Migrate(ctx, db, allMigrations()); err != nil {
+		migrations, err := allMigrations()
+		if err != nil {
+			_ = db.Close()
+			databaseErr = fmt.Errorf("compose migrations: %w", err)
+			return
+		}
+		if err := database.Migrate(ctx, db, migrations); err != nil {
 			_ = db.Close()
 			databaseErr = fmt.Errorf("migrate database: %w", err)
 			return
@@ -229,15 +236,20 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 }
 
 // allMigrations merges every slice's migrations into one set, so a single
-// startup pass applies the whole schema. Bun orders the set by migration name.
-func allMigrations() *migrate.Migrations {
+// startup pass applies the whole schema. Bun orders the set by migration name
+// and appends duplicates silently, so ValidateMigrations runs before the set is
+// applied.
+func allMigrations() (*migrate.Migrations, error) {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}
 	}
-	return merged
+	if err := database.ValidateMigrations(merged); err != nil {
+		return nil, err
+	}
+	return merged, nil
 }
 
 // openCache builds the process-wide cache once. Opening a Valkey store does not

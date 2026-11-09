@@ -5,8 +5,9 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: decided in #12, not yet implemented. No production schema or endpoint
-ships with this document; it is the specification the child issues build from.
+Status: the catalog is implemented; modalities, capabilities, rulesets and
+publication are still design. No production endpoint ships with this document;
+it is the specification the remaining slices build from.
 
 ## Decisions
 
@@ -157,7 +158,7 @@ valid catalog data and may receive a ruleset with zero parameters.
 
 The test is mechanical: **if it changes what the program computes, it is code.**
 Administrator data can only select a registered behaviour and supply values the
-code validates. That is the hybrid contract from #11, and it is why a JSON
+code validates. That is the hybrid contract of this design, and it is why a JSON
 ruleset can never introduce a new algorithm or a new transition.
 
 ## Module layout
@@ -208,8 +209,8 @@ Order matters at four points:
    `ruleset.Definition()`. `newIdempotencyService` (`function.go:113`) already
    creates, registers and freezes a registry of its own, so a second definition
    cannot be added today: registry creation must move to a shared constructor
-   that the idempotency service and `ruleset.Register` both receive, before #17
-   registers the lifecycle.
+   that the idempotency service and `ruleset.Register` both receive, before the
+   publication lifecycle is registered.
 4. Assemble the router: docs, health, `auth.Bootstrap`, `auth.Register`,
    `discipline.Bootstrap` (built-in seeds, after migrations),
    `discipline.Register`, `ruleset.Register`.
@@ -230,6 +231,8 @@ reordering an applied one. These prefixes are frozen:
 | `20260105000000` | `add_user_roles` |
 | `20260106000000` | `repair_users_columns` |
 | `20260107000000` | `add_permissions` |
+| `20260108000000` | `create_mail_outbox` |
+| `20260109000000` | `create_disciplines` |
 
 The rules:
 
@@ -239,9 +242,9 @@ The rules:
   merged, in every module.
 - The up function, the down function and their `registerX` helper stay in the
   `<prefix>_<slug>.go` file, because Bun derives the name from the caller.
-- `database.ValidateMigrations` fails startup on a duplicate prefix, and a
-  composition test globs `internal/*/migrations/*.go` to check one registry
-  entry per file.
+- `database.ValidateMigrations` fails startup on a duplicate prefix; the
+  composition root calls it on the merged set, because Bun appends a duplicate
+  name instead of rejecting it.
 - Statements are idempotent: `WithMarkAppliedOnSuccess` re-runs the whole up
   function after a partial failure. `AGENTS.md` already states this rule.
 - No migration reads another module's rows or a catalog that can grow.
@@ -251,16 +254,11 @@ The last rule is not hypothetical. `20260107000000_add_permissions` seeds
 fresh database seeds while a migrated database never receives it. That catalog
 is frozen by test, and new permissions ship in a new migration.
 
-```go
-// function.go — the only place that knows every slice
-func composeMigrations() *migrate.Migrations {
-    m := database.NewMigrations()
-    auth.RegisterMigrations(m)
-    discipline.RegisterMigrations(m)
-    ruleset.RegisterMigrations(m)
-    return m
-}
-```
+The shape the composition root converges to, once `ruleset` exists, is one
+merged set validated before it is applied. Today `function.go` merges
+`auth.Migrations()`, `discipline.Migrations()` and the outbox migrations, then
+calls `database.ValidateMigrations` and applies the result; the ruleset slices
+add their sets to that list.
 
 ### Authorization
 
@@ -296,7 +294,7 @@ rulesets.read     rulesets.create     rulesets.update     rulesets.publish
 | `published` | `supersede` | `superseded` |
 
 A draft is edited while it is `draft`. Publication requires the capability
-validation of #17 and records `actor_id` from the request context. The use case
+validation described above and records `actor_id` from the request context. The use case
 loads the row, builds the machine from the persisted state, fires the event, then
 updates with `WHERE id = ? AND state = ? AND version = ?`; zero rows means a
 conflict. The transition row is appended in the same transaction, so audit and
@@ -314,8 +312,8 @@ Resource types: `disciplines`, `modalities`, `capabilities` (read-only),
 Error mapping follows the existing helpers: 404 unknown id or code, 409
 duplicate code or illegal transition, 422 `invalid_attribute` with pointers such
 as `/data/attributes/parameters`, 403 missing permission, 401 missing token.
-Exact paths are #19's decision and follow the existing `/api/admin` convention
-for mutations.
+The exact paths are a later decision; mutations follow the existing
+`/api/admin` convention.
 
 ### Cache
 
@@ -334,12 +332,12 @@ revision, after the read path is measured. Drafts are never cached.
 2. **Competitions do not exist.** Rulesets are scoped to a modality and
    nothing else. A competition binding will be a new table referencing an
    immutable `ruleset_versions.id`; it must never mutate a published snapshot.
-3. **Age and gender are not modalities.** #14 requires keeping them separate.
+3. **Age and gender are not modalities.** The modality model keeps them separate.
    They belong to competition categories later and must not leak into the
    discipline or modality tables.
-4. **No official regulations.** #20 ships built-ins as editable draft templates
-   with `source = builtin` and documentation that the parameters are defaults,
-   not approved league rules.
+4. **No official regulations.** The built-in definitions ship as editable draft
+   templates with `source = builtin` and documentation that the parameters are
+   defaults, not approved league rules.
 5. **Foreign keys are not enforced.** `database.Open` does not enable
    `PRAGMA foreign_keys`, so `REFERENCES` documents intent and the use cases
    enforce the rules. Enabling the pragma is a separate platform decision
@@ -351,24 +349,24 @@ revision, after the read path is measured. Drafts are never cached.
 
 ## Implementation order
 
-| Issue | Builds on |
-|-------|-----------|
-| #13 discipline catalog | this document, migration composition |
-| #14 modalities | #13 |
-| #15 capability registry | `platform/capability` |
-| #16 rulesets | #14, #15 |
-| #17 publication | #16, the hoisted state-machine service |
-| #18 authorization | #13–#17, the new permission migration |
-| #19 JSON:API | #13–#18 |
-| #20 built-in definitions | #13–#16, `Bootstrap` |
-| #21 tests | each slice |
-| #22 documentation | the slices and the OpenAPI document |
+| Step | Builds on |
+|------|-----------|
+| Discipline catalog | this document, migration composition |
+| Modalities | the catalog |
+| Capability registry | `platform/capability` |
+| Rulesets | modalities, capability registry |
+| Publication | rulesets, the hoisted state-machine service |
+| Authorization | the catalog through publication, the new permission migration |
+| JSON:API resources | everything above |
+| Built-in definitions | the catalog through rulesets, `Bootstrap` |
+| Tests | each slice |
+| Documentation | the slices and the OpenAPI document |
 
 ## Verification of the acceptance criteria
 
 | Criterion | Proof |
 |-----------|-------|
-| Applied migration identifiers preserved | The seven prefixes are listed and frozen here; `TestMigrationsComposition` and `database.ValidateMigrations` guard new ones. |
+| Applied migration identifiers preserved | The nine prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
 | Collisions and ordering addressed | Startup validation, the repository-wide test and the prefix rules above. |
 | No assumption of teams, periods or sets | Schema has no such columns; the chess counterexample and a zero-binding modality are valid. |
 | Decision records constraints and unresolved dependencies | This document, sections above. |
