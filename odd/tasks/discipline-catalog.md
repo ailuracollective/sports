@@ -1,0 +1,74 @@
+# Discipline catalog
+
+## Specs
+
+- **S1** — From the request (issue #13), "feat: implement the sports discipline
+  catalog":
+  > Provide a stable persistent discipline catalog.
+- **S2** — Scope, verbatim:
+  > Domain model, invariants and identifiers
+  > System-provided versus custom definitions
+  > Bun/SQLite repository and migrations
+  > Create, retrieve, list and safe deactivation use cases
+- **S3** — Acceptance criteria, verbatim:
+  > Unique stable codes and identifiers are enforced
+  > Invalid and duplicate definitions are rejected
+  > Referenced disciplines cannot be destructively deleted
+  > Persistence and use-case tests cover successful and failing paths
+- **S4** — Non-goals and dependencies, verbatim:
+  > Modalities, rulesets and organization assignment.
+  > Dependencies: Architecture decisions in sub-issue 1.
+- **S5** — Constraints, verbatim:
+  > Follow `api/AGENTS.md`, Clean Architecture and existing platform
+  > conventions. Do not modify applied migrations or duplicate shared
+  > infrastructure.
+- **S6** — Decisions inherited from `api/docs/discipline-boundaries.md` (the #12
+  deliverable): `internal/discipline` owns `disciplines` (id, code, name,
+  description, source, active, timestamps); code `^[a-z][a-z0-9_-]{1,63}$`,
+  immutable, unique via the named standalone index `disciplines_code_key`;
+  source `builtin|custom`; nothing is hard-deleted; a new migration prefix must
+  exceed every prefix already merged in every module.
+- **S7** — Evidence read before writing: `internal/auth/{domain,usecase,adapter,migrations}`,
+  `internal/platform/apperr`, `internal/platform/database`,
+  `internal/platform/mail/outbox/migrations`, `function.go`, `function_test.go`,
+  `api/docs/discipline-boundaries.md`.
+
+## Tasks
+
+- **T1** — Slice root, migration `20260109000000_create_disciplines` (named
+  unique code index, source check) and composition into `allMigrations`.
+  ✅ `f0bad4c`. Ruta: inline (trigger: none).
+- **T2** — Domain entity, normalization, code invariant and validation errors.
+  ✅ `f0bad4c`. Ruta: inline (trigger: none).
+- **T3** — Bun repository: create, by id, list, deactivate.
+  ✅ `f0bad4c`. Ruta: inline (trigger: none).
+- **T4** — Use cases: create, retrieve, list, deactivate.
+  ✅ This commit. Ruta: inline (trigger: none).
+- **T5** — Tests for every layer and the composition root; refresh the decision
+  document status and its frozen-prefix table (the outbox prefix was missing).
+  ✅ `f0bad4c` and this commit.
+
+## Log
+
+- **L1** — Original request: issue #13, "feat: implement the sports discipline
+  catalog", child of #11 and dependent on #12, whose decision document is
+  `api/docs/discipline-boundaries.md`. The user chose to implement this
+  sub-issue first.
+- **L2** — Scope boundary: #13 ships no HTTP. JSON:API resources are #19, the
+  permission migration is #18 and built-in football/basketball seeds are #20.
+  This change therefore adds no `Register`, no `Bootstrap` and no OpenAPI
+  entry; a stub for either would be dead code.
+- **L3** — The codebase has no `database.ValidateMigrations` yet. The composed
+  set is `allMigrations` in `function.go`; a duplicate 14-digit prefix is a
+  duplicate Bun migration name, which `MustRegister` rejects loudly at startup,
+  so #13 composes into the existing set and adds no new validation API.
+- **L4** — Outbox migration `20260108000000` predates the frozen table in the
+  decision document; the new prefix is `20260109000000` and the table gains the
+  missing row.
+- **L5** — Completion: T1–T5 done. `gofmt -l -w` changed nothing, `go vet ./...`
+  was clean and `go test ./...` passed for the whole API, discipline packages
+  included; the repository test applies the migration to an in-memory SQLite and
+  covers the round trip, duplicate code, missing id, list order and repeated
+  deactivation. The composition test now also fails on a migration registered
+  twice. Risk: item 1 (new migration and persisted format). Next: #14 modalities,
+  whose new prefix must exceed `20260109000000`.
