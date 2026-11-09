@@ -1,0 +1,21 @@
+package adapter
+
+import (
+	"time"
+
+	"github.com/uptrace/bun"
+)
+
+// disciplineModel is the Bun representation of a catalog row.
+type disciplineModel struct {
+	bun.BaseModel `bun:"table:disciplines,alias:dis"`
+
+	ID          string    `bun:",pk,type:text"`
+	Code        string    `bun:",notnull,type:text"`
+	Name        string    `bun:",notnull,type:text"`
+	Description string    `bun:",notnull,type:text"`
+	Source      string    `bun:",notnull,type:text"`
+	Active      bool      `bun:",notnull"`
+	CreatedAt   time.Time `bun:",notnull"`
+	UpdatedAt   time.Time `bun:",notnull"`
+}

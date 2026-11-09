@@ -5,8 +5,8 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: decided in #12, not yet implemented. No production schema or endpoint
-ships with this document; it is the specification the child issues build from.
+Status: decided in #12; #13 implements the catalog. No production endpoint ships
+with this document; it is the specification the child issues build from.
 
 ## Decisions
 
@@ -230,6 +230,8 @@ reordering an applied one. These prefixes are frozen:
 | `20260105000000` | `add_user_roles` |
 | `20260106000000` | `repair_users_columns` |
 | `20260107000000` | `add_permissions` |
+| `20260108000000` | `create_mail_outbox` |
+| `20260109000000` | `create_disciplines` |
 
 The rules:
 

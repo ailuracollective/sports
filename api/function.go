@@ -17,6 +17,7 @@ import (
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/ailuracollective/sports/api/internal/auth"
+	"github.com/ailuracollective/sports/api/internal/discipline"
 	"github.com/ailuracollective/sports/api/internal/docs"
 	"github.com/ailuracollective/sports/api/internal/health"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
@@ -232,7 +233,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 // startup pass applies the whole schema. Bun orders the set by migration name.
 func allMigrations() *migrate.Migrations {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}

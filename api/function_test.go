@@ -42,11 +42,15 @@ func TestCacheWiring(t *testing.T) {
 func TestMigrationsCoverEverySlice(t *testing.T) {
 	names := make(map[string]bool)
 	for _, migration := range allMigrations().Sorted() {
+		if names[migration.Name] {
+			t.Errorf("migration %q is composed twice", migration.Name)
+		}
 		names[migration.Name] = true
 	}
 	for _, want := range []string{
 		"20260101000000",
 		"20260108000000",
+		"20260109000000",
 	} {
 		if !names[want] {
 			t.Errorf("migrations are missing %q", want)
