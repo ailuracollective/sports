@@ -27,6 +27,13 @@ import (
 // signs a token and the one that verifies it.
 const tokenLeeway = 30 * time.Second
 
+// TokenService is the token verifier and issuer shared by the auth routes
+// and by other slices that mount their own protected routes.
+type TokenService interface {
+	web.Authenticator
+	usecase.TokenIssuer
+}
+
 // Permissions returns the permission checker shared by every admin route.
 // The composition root hands it to other slices so their Register functions
 // can enforce named permissions without importing the auth adapter.
@@ -34,10 +41,11 @@ func Permissions(db *bun.DB) web.PermissionChecker {
 	return adapter.NewUserAccessRepository(db)
 }
 
-// Authenticator returns the token verifier shared by the protected routes.
-// It is built from the same configuration Auth.Register uses, so slices that
-// mount their own routes verify tokens exactly like the auth routes do.
-func Authenticator(cfg config.Config, db *bun.DB) web.Authenticator {
+// Authenticator returns the token verifier and issuer shared by the auth
+// routes and by other slices. The composition root builds it once and passes
+// it to Auth.Register and to the slices that mount their own protected
+// routes, so every route verifies tokens exactly like the auth routes do.
+func Authenticator(cfg config.Config, db *bun.DB) TokenService {
 	users := adapter.NewUserRepository(db)
 	revocations := adapter.NewRevocationRepository(db)
 	return adapter.NewTokenService(adapter.TokenConfig{
@@ -75,21 +83,14 @@ func Bootstrap(cfg config.Config, db *bun.DB) error {
 
 // Register mounts the authentication routes on r. store is the process-wide
 // cache from the composition root; only the auth namespace is touched.
+// tokens is the shared token verifier and issuer from the composition root.
 // mailTransport delivers password reset emails. idempotencyService backs the
 // opt-in route middleware; a nil service fails startup instead of leaving a
 // protected route without its contract.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, mailTransport mail.Transport, idempotencyService *idempotency.Service) error {
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, mailTransport mail.Transport, idempotencyService *idempotency.Service, tokens TokenService) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
-	tokens := adapter.NewTokenService(adapter.TokenConfig{
-		Secret:        []byte(cfg.JWTSecret),
-		Issuer:        cfg.JWTIssuer,
-		TTL:           cfg.JWTTTL,
-		Leeway:        tokenLeeway,
-		Revocations:   revocations,
-		TokenVersions: users,
-	})
 
 	permissionRepo := adapter.NewPermissionRepository(db)
 	roleRepo := adapter.NewRoleRepository(db)
