@@ -27,6 +27,29 @@ import (
 // signs a token and the one that verifies it.
 const tokenLeeway = 30 * time.Second
 
+// Permissions returns the permission checker shared by every admin route.
+// The composition root hands it to other slices so their Register functions
+// can enforce named permissions without importing the auth adapter.
+func Permissions(db *bun.DB) web.PermissionChecker {
+	return adapter.NewUserAccessRepository(db)
+}
+
+// Authenticator returns the token verifier shared by the protected routes.
+// It is built from the same configuration Auth.Register uses, so slices that
+// mount their own routes verify tokens exactly like the auth routes do.
+func Authenticator(cfg config.Config, db *bun.DB) web.Authenticator {
+	users := adapter.NewUserRepository(db)
+	revocations := adapter.NewRevocationRepository(db)
+	return adapter.NewTokenService(adapter.TokenConfig{
+		Secret:        []byte(cfg.JWTSecret),
+		Issuer:        cfg.JWTIssuer,
+		TTL:           cfg.JWTTTL,
+		Leeway:        tokenLeeway,
+		Revocations:   revocations,
+		TokenVersions: users,
+	})
+}
+
 // Migrations returns the auth schema migrations for the composition root.
 func Migrations() *migrate.Migrations {
 	return migrations.Migrations()

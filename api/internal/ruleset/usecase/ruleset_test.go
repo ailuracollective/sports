@@ -158,7 +158,7 @@ func TestCreateRulesetStoresIdentity(t *testing.T) {
 	create := NewCreateRuleset(&fakeModalities{}, rulesets)
 	create.now = fixedNow(now)
 
-	got, err := create.Execute(context.Background(), " modality-1 ", " Fifa-2026 ", " FIFA 2026 ", " Outdoor ")
+	got, err := create.Execute(context.Background(), "", " modality-1 ", " Fifa-2026 ", " FIFA 2026 ", " Outdoor ")
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -179,7 +179,7 @@ func TestCreateRulesetStoresIdentity(t *testing.T) {
 func TestCreateRulesetRejectsUnknownModality(t *testing.T) {
 	rulesets := &fakeRulesets{}
 	_, err := NewCreateRuleset(&fakeModalities{err: apperr.ErrNotFound}, rulesets).
-		Execute(context.Background(), "missing", "fifa-2026", "FIFA 2026", "")
+		Execute(context.Background(), "", "missing", "fifa-2026", "FIFA 2026", "")
 	if !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrNotFound", err)
 	}
@@ -190,7 +190,7 @@ func TestCreateRulesetRejectsUnknownModality(t *testing.T) {
 
 func TestCreateRulesetRejectsRetiredModality(t *testing.T) {
 	_, err := NewCreateRuleset(&fakeModalities{err: apperr.ErrConflict}, &fakeRulesets{}).
-		Execute(context.Background(), "retired", "fifa-2026", "FIFA 2026", "")
+		Execute(context.Background(), "", "retired", "fifa-2026", "FIFA 2026", "")
 	if !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrConflict", err)
 	}
@@ -202,7 +202,7 @@ func TestCreateDraftRevisionStoresTypedParameters(t *testing.T) {
 	create := NewCreateDraftRevision(&fakeRulesets{byID: domain.Ruleset{ID: "ruleset-1"}}, versions, testCatalog(t))
 	create.now = fixedNow(now)
 
-	got, err := create.Execute(context.Background(), " ruleset-1 ", []domain.CapabilityValue{
+	got, err := create.Execute(context.Background(), "", " ruleset-1 ", []domain.CapabilityValue{
 		{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": float64(11)}},
 		{Code: "scoring.points", Version: 1},
 	}, " admin-1 ")
@@ -228,7 +228,7 @@ func TestCreateDraftRevisionStoresTypedParameters(t *testing.T) {
 func TestCreateDraftRevisionRejectsUnknownRuleset(t *testing.T) {
 	versions := &fakeVersions{}
 	_, err := NewCreateDraftRevision(&fakeRulesets{byIDErr: apperr.ErrNotFound}, versions, testCatalog(t)).
-		Execute(context.Background(), "missing", nil, "")
+		Execute(context.Background(), "", "missing", nil, "")
 	if !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrNotFound", err)
 	}
@@ -252,7 +252,7 @@ func TestCreateDraftRevisionRejectsInvalidParameters(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			versions := &fakeVersions{}
 			_, err := NewCreateDraftRevision(&fakeRulesets{byID: domain.Ruleset{ID: "ruleset-1"}}, versions, testCatalog(t)).
-				Execute(context.Background(), "ruleset-1", tc.capabilities, "")
+				Execute(context.Background(), "", "ruleset-1", tc.capabilities, "")
 
 			var invalid *apperr.ValidationError
 			if !errors.As(err, &invalid) {

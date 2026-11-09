@@ -57,7 +57,7 @@ func TestCreateDisciplineStoresCustomDefinition(t *testing.T) {
 	create := NewCreateDiscipline(repo)
 	create.now = fixedNow(now)
 
-	got, err := create.Execute(context.Background(), "  Football ", " Football ", " Association football ")
+	got, err := create.Execute(context.Background(), "", "  Football ", " Football ", " Association football ")
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -89,7 +89,7 @@ func TestCreateDisciplineStoresCustomDefinition(t *testing.T) {
 
 func TestCreateDisciplineRejectsInvalidDefinition(t *testing.T) {
 	repo := &fakeDisciplineRepository{}
-	_, err := NewCreateDiscipline(repo).Execute(context.Background(), "1football", "Football", "")
+	_, err := NewCreateDiscipline(repo).Execute(context.Background(), "", "1football", "Football", "")
 
 	var validation *apperr.ValidationError
 	if !errors.As(err, &validation) {
@@ -102,7 +102,7 @@ func TestCreateDisciplineRejectsInvalidDefinition(t *testing.T) {
 
 func TestCreateDisciplinePropagatesDuplicateCode(t *testing.T) {
 	repo := &fakeDisciplineRepository{createErr: apperr.ErrConflict}
-	_, err := NewCreateDiscipline(repo).Execute(context.Background(), "football", "Football", "")
+	_, err := NewCreateDiscipline(repo).Execute(context.Background(), "", "football", "Football", "")
 	if !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrConflict", err)
 	}

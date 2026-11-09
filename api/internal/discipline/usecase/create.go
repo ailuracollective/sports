@@ -22,8 +22,9 @@ func NewCreateDiscipline(disciplines DisciplineRepository) *CreateDiscipline {
 
 // Execute validates and stores a new custom discipline. The code is normalized
 // and immutable; a duplicate code is apperr.ErrConflict. Built-in definitions
-// are seeded at startup and never come through this use case.
-func (c *CreateDiscipline) Execute(ctx context.Context, code, name, description string) (domain.Discipline, error) {
+// are seeded at startup and never come through this use case. A non-empty
+// clientID is kept as the id; the binding guarantees it is a UUID.
+func (c *CreateDiscipline) Execute(ctx context.Context, clientID, code, name, description string) (domain.Discipline, error) {
 	code = domain.NormalizeCode(code)
 	name = domain.NormalizeText(name)
 	description = domain.NormalizeText(description)
@@ -31,9 +32,12 @@ func (c *CreateDiscipline) Execute(ctx context.Context, code, name, description 
 		return domain.Discipline{}, err
 	}
 
+	if clientID == "" {
+		clientID = uuid.NewString()
+	}
 	now := c.now().UTC()
 	discipline := domain.Discipline{
-		ID:          uuid.NewString(),
+		ID:          clientID,
 		Code:        code,
 		Name:        name,
 		Description: description,

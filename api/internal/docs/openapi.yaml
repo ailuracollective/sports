@@ -1188,6 +1188,679 @@ paths:
           $ref: "#/components/responses/UnknownReference"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/disciplines:
+    get:
+      tags:
+        - Admin
+      operationId: listDisciplines
+      summary: List every discipline in the catalog
+      description: |
+        Requires a Bearer access token whose account holds the `disciplines.read`
+        permission. Returns active and deactivated entries, so an administrator
+        can still see what was retired.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every discipline, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/DisciplinesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin
+      operationId: createDiscipline
+      summary: Create a discipline
+      description: |
+        Requires a Bearer access token whose account holds the `disciplines.create`
+        permission. The code is normalized, immutable and unique across the
+        catalog; a duplicate code is a conflict. Built-in definitions are seeded
+        separately and never come through this endpoint.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateDisciplineDocument"
+      responses:
+        "201":
+          description: Discipline created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/DisciplineDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/disciplines/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getDiscipline
+      summary: Read one discipline
+      description: |
+        Requires a Bearer access token whose account holds the `disciplines.read`
+        permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The discipline.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/DisciplineDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/disciplines/{id}/deactivate:
+    post:
+      tags:
+        - Admin
+      operationId: deactivateDiscipline
+      summary: Retire a discipline
+      description: |
+        Requires a Bearer access token whose account holds the `disciplines.deactivate`
+        permission. Marks the entry inactive without deleting it, so references keep
+        resolving. Deactivating an already inactive discipline is a no-op. A discipline
+        with an active modality cannot be deactivated.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The deactivated discipline.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/DisciplineDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/disciplines/{id}/modalities:
+    get:
+      tags:
+        - Admin
+      operationId: listModalities
+      summary: List the modalities of one discipline
+      description: |
+        Requires a Bearer access token whose account holds the `modalities.read`
+        permission. An unknown discipline is a 404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: Every modality of the discipline, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ModalitiesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin
+      operationId: createModality
+      summary: Create a modality under a discipline
+      description: |
+        Requires a Bearer access token whose account holds the `modalities.create`
+        permission. The code is normalized, immutable and unique within the parent
+        discipline; a retired discipline must not gain live variants.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateModalityDocument"
+      responses:
+        "201":
+          description: Modality created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ModalityDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/modalities/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getModality
+      summary: Read one modality
+      description: |
+        Requires a Bearer access token whose account holds the `modalities.read`
+        permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The modality.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ModalityDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin
+      operationId: updateModality
+      summary: Rename a modality
+      description: |
+        Requires a Bearer access token whose account holds the `modalities.update`
+        permission. Only the display name and description change; the code and the
+        parent never do. Omitted attributes keep their current value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateModalityDocument"
+      responses:
+        "200":
+          description: The updated modality.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ModalityDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/modalities/{id}/deactivate:
+    post:
+      tags:
+        - Admin
+      operationId: deactivateModality
+      summary: Retire a modality
+      description: |
+        Requires a Bearer access token whose account holds the `modalities.deactivate`
+        permission. Marks the modality inactive without deleting it. Deactivating an
+        already inactive modality is a no-op.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The deactivated modality.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/ModalityDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/capabilities:
+    get:
+      tags:
+        - Admin
+      operationId: listCapabilities
+      summary: List the code-owned capability definitions
+      description: |
+        Requires a Bearer access token whose account holds the `capabilities.read`
+        permission. Lists the frozen definitions an administrator may reference on a
+        ruleset revision; they are declared in code, never created here.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every capability definition.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/CapabilitiesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/rulesets:
+    post:
+      tags:
+        - Admin
+      operationId: createRuleset
+      summary: Create a regulation identity
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.create`
+        permission. The modality comes from the `modality` relationship. The code is
+        normalized, immutable and unique within the modality; an unknown modality is
+        a 404 and a retired one a conflict.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateRulesetDocument"
+      responses:
+        "201":
+          description: Ruleset created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/rulesets/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getRuleset
+      summary: Read one ruleset
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.read`
+        permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The ruleset.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/rulesets/{id}/versions:
+    get:
+      tags:
+        - Admin
+      operationId: listRulesetVersions
+      summary: List the revision history of one ruleset
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.read`
+        permission. Returns every revision, oldest first. An unknown ruleset is a
+        404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: Every revision of the ruleset.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin
+      operationId: createRulesetVersion
+      summary: Start a new draft revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.update`
+        permission. The actor is the authenticated account, taken from the token.
+        Capabilities are validated against the frozen catalog; an unknown code or an
+        invalid parameter is a 422, never stored.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateRulesetVersionDocument"
+      responses:
+        "201":
+          description: Draft revision created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}:
+    get:
+      tags:
+        - Admin
+      operationId: getRulesetVersion
+      summary: Read one revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.read`
+        permission. Works for draft and historical revisions alike.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The revision with its capability parameters.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin
+      operationId: updateRulesetVersion
+      summary: Replace the parameters of a draft revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.update`
+        permission. The document must carry the `version` attribute the caller last
+        read; a stale value is a 409 so a lost update cannot silently overwrite.
+        Revisions that left draft are immutable.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateRulesetVersionDocument"
+      responses:
+        "200":
+          description: The updated draft revision.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}/transitions:
+    get:
+      tags:
+        - Admin
+      operationId: listRulesetTransitions
+      summary: List the lifecycle audit of one revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.read`
+        permission. Returns every audit record, oldest first. An unknown revision is
+        a 404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: Every lifecycle move of the revision.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetTransitionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}/validate:
+    post:
+      tags:
+        - Admin
+      operationId: validateRulesetVersion
+      summary: Validate a draft revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.publish`
+        permission. Re-checks the stored capabilities against the current catalog
+        and moves draft to validated. A revision that is not draft is a conflict.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The validated revision.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}/publish:
+    post:
+      tags:
+        - Admin
+      operationId: publishRulesetVersion
+      summary: Publish a validated revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.publish`
+        permission. Moves validated to published and records the publisher and time
+        on the revision. A revision that is not validated is a conflict.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The published revision.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}/return-to-draft:
+    post:
+      tags:
+        - Admin
+      operationId: returnRulesetVersionToDraft
+      summary: Return a validated revision to draft
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.update`
+        permission. Moves validated back to draft so its parameters can be edited
+        again. Published and superseded history stays frozen.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The revision back in draft.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/ruleset-versions/{id}/supersede:
+    post:
+      tags:
+        - Admin
+      operationId: supersedeRulesetVersion
+      summary: Retire a published revision
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.publish`
+        permission. Moves published to superseded without editing its parameters; the
+        snapshot stays retrievable as history. A revision that is not published is a
+        conflict.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The superseded revision.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetVersionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   securitySchemes:
     bearerAuth:
@@ -1872,3 +2545,704 @@ components:
               id:
                 type: string
                 format: uuid
+    DisciplineDocument:
+      type: object
+      description: JSON:API document wrapping one catalog entry.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Discipline"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Discipline:
+      type: object
+      description: Discipline resource. The code is immutable and unique.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: disciplines
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - code
+            - name
+            - source
+            - active
+            - created_at
+            - updated_at
+          properties:
+            code:
+              type: string
+              pattern: "^[a-z][a-z0-9_-]{1,63}$"
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            source:
+              type: string
+              enum:
+                - builtin
+                - custom
+            active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    DisciplinesDocument:
+      type: object
+      description: JSON:API document wrapping the catalog collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Discipline"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateDisciplineDocument:
+      type: object
+      description: JSON:API document that creates a discipline.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+          properties:
+            type:
+              type: string
+              const: disciplines
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - code
+                - name
+              properties:
+                code:
+                  type: string
+                  maxLength: 64
+                  example: football
+                name:
+                  type: string
+                  maxLength: 120
+                  example: Football
+                description:
+                  type: string
+                  maxLength: 255
+    ModalityDocument:
+      type: object
+      description: JSON:API document wrapping one modality.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Modality"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Modality:
+      type: object
+      description: Modality resource. The code is immutable and unique within its discipline.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: modalities
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - code
+            - name
+            - source
+            - active
+            - created_at
+            - updated_at
+          properties:
+            code:
+              type: string
+              pattern: "^[a-z][a-z0-9_-]{1,63}$"
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            source:
+              type: string
+              enum:
+                - builtin
+                - custom
+            active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          properties:
+            discipline:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: disciplines
+                    id:
+                      type: string
+                      format: uuid
+    ModalitiesDocument:
+      type: object
+      description: JSON:API document wrapping the modality collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Modality"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateModalityDocument:
+      type: object
+      description: JSON:API document that creates a modality under a discipline.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+          properties:
+            type:
+              type: string
+              const: modalities
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - code
+                - name
+              properties:
+                code:
+                  type: string
+                  maxLength: 64
+                  example: football-11
+                name:
+                  type: string
+                  maxLength: 120
+                  example: 11-a-side
+                description:
+                  type: string
+                  maxLength: 255
+    UpdateModalityDocument:
+      type: object
+      description: JSON:API document that renames a modality.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: modalities
+            id:
+              type: string
+              format: uuid
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
+    CapabilitiesDocument:
+      type: object
+      description: JSON:API document wrapping the capability definitions.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Capability"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Capability:
+      type: object
+      description: |
+        Code-owned capability definition. The id is `<code>@v<version>`, unique per definition; `version`
+        is the parameter schema version the values were validated against.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: capabilities
+        id:
+          type: string
+          example: participants.sides
+        attributes:
+          type: object
+          required:
+            - version
+            - name
+            - parameters
+          properties:
+            version:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            description:
+              type: string
+            parameters:
+              type: array
+              items:
+                type: object
+                required:
+                  - name
+                  - type
+                  - required
+                properties:
+                  name:
+                    type: string
+                  type:
+                    type: string
+                    enum:
+                      - string
+                      - integer
+                      - number
+                      - boolean
+                  required:
+                    type: boolean
+    RulesetDocument:
+      type: object
+      description: JSON:API document wrapping one regulation identity.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Ruleset"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Ruleset:
+      type: object
+      description: Ruleset resource. The code is immutable and unique within its modality.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: rulesets
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - code
+            - name
+            - created_at
+            - updated_at
+          properties:
+            code:
+              type: string
+              pattern: "^[a-z][a-z0-9_-]{1,63}$"
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          properties:
+            modality:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: modalities
+                    id:
+                      type: string
+                      format: uuid
+    CreateRulesetDocument:
+      type: object
+      description: JSON:API document that creates a ruleset identity.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+            - relationships
+          properties:
+            type:
+              type: string
+              const: rulesets
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - code
+                - name
+              properties:
+                code:
+                  type: string
+                  maxLength: 64
+                  example: fifa-2026
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
+            relationships:
+              type: object
+              required:
+                - modality
+              properties:
+                modality:
+                  type: object
+                  required:
+                    - data
+                  properties:
+                    data:
+                      type: object
+                      required:
+                        - type
+                        - id
+                      properties:
+                        type:
+                          type: string
+                          const: modalities
+                        id:
+                          type: string
+                          format: uuid
+    RulesetVersionDocument:
+      type: object
+      description: JSON:API document wrapping one ruleset revision.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/RulesetVersion"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    RulesetVersion:
+      type: object
+      description: |
+        One revision of a ruleset: a parameter snapshot plus a lifecycle state and the
+        optimistic-concurrency counter. Drafts are editable; published and superseded
+        revisions are read-only history.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: ruleset-versions
+        id:
+          type: string
+          format: uuid
+        attributes:
+          type: object
+          required:
+            - revision
+            - state
+            - version
+            - capabilities
+            - created_at
+            - updated_at
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+              description: Position of this revision in its ruleset's history.
+            state:
+              type: string
+              enum:
+                - draft
+                - validated
+                - published
+                - superseded
+            version:
+              type: integer
+              minimum: 1
+              description: Optimistic-concurrency counter, bumped on every write.
+            created_by:
+              type: string
+            published_by:
+              type: string
+            published_at:
+              type: string
+              format: date-time
+            capabilities:
+              type: array
+              items:
+                $ref: "#/components/schemas/CapabilityValue"
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          properties:
+            ruleset:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: rulesets
+                    id:
+                      type: string
+                      format: uuid
+    CapabilityValue:
+      type: object
+      description: One typed capability parameter snapshot inside a revision.
+      required:
+        - code
+        - version
+        - parameters
+      properties:
+        code:
+          type: string
+          example: participants.sides
+        version:
+          type: integer
+          minimum: 1
+        parameters:
+          type: object
+          additionalProperties: true
+    RulesetVersionsDocument:
+      type: object
+      description: JSON:API document wrapping the revision history collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RulesetVersion"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateRulesetVersionDocument:
+      type: object
+      description: JSON:API document that starts a new draft revision.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+          properties:
+            type:
+              type: string
+              const: ruleset-versions
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              properties:
+                capabilities:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/CapabilityValue"
+    UpdateRulesetVersionDocument:
+      type: object
+      description: JSON:API document that replaces the parameters of a draft revision.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: ruleset-versions
+            id:
+              type: string
+              format: uuid
+            attributes:
+              type: object
+              required:
+                - version
+              properties:
+                version:
+                  type: integer
+                  minimum: 1
+                  description: The optimistic-concurrency counter the caller last read.
+                capabilities:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/CapabilityValue"
+    RulesetTransitionsDocument:
+      type: object
+      description: JSON:API document wrapping the lifecycle audit collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RulesetTransition"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    RulesetTransition:
+      type: object
+      description: One lifecycle audit entry showing who moved a revision, which event they fired, and when.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: ruleset-transitions
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - from_state
+            - to_state
+            - event
+            - actor
+            - created_at
+          properties:
+            from_state:
+              type: string
+              enum:
+                - draft
+                - validated
+                - published
+                - superseded
+            to_state:
+              type: string
+              enum:
+                - draft
+                - validated
+                - published
+                - superseded
+            event:
+              type: string
+              enum:
+                - validate
+                - publish
+                - supersede
+                - return_to_draft
+            actor:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          properties:
+            version:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: ruleset-versions
+                    id:
+                      type: string
+                      format: uuid

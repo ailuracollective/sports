@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
+	"github.com/ailuracollective/sports/api/internal/platform/authz"
 )
 
 // Built-in role names. They are seeded by the permissions migration and cannot
@@ -44,19 +45,19 @@ const (
 	PermissionPermissionsUpdate      = "permissions.update"
 	PermissionPermissionsDelete      = "permissions.delete"
 
-	PermissionDisciplinesRead       = "disciplines.read"
-	PermissionDisciplinesCreate     = "disciplines.create"
-	PermissionDisciplinesUpdate     = "disciplines.update"
-	PermissionDisciplinesDeactivate = "disciplines.deactivate"
-	PermissionModalitiesRead        = "modalities.read"
-	PermissionModalitiesCreate      = "modalities.create"
-	PermissionModalitiesUpdate      = "modalities.update"
-	PermissionModalitiesDeactivate  = "modalities.deactivate"
-	PermissionCapabilitiesRead      = "capabilities.read"
-	PermissionRulesetsRead          = "rulesets.read"
-	PermissionRulesetsCreate        = "rulesets.create"
-	PermissionRulesetsUpdate        = "rulesets.update"
-	PermissionRulesetsPublish       = "rulesets.publish"
+	PermissionDisciplinesRead       = authz.PermissionDisciplinesRead
+	PermissionDisciplinesCreate     = authz.PermissionDisciplinesCreate
+	PermissionDisciplinesUpdate     = authz.PermissionDisciplinesUpdate
+	PermissionDisciplinesDeactivate = authz.PermissionDisciplinesDeactivate
+	PermissionModalitiesRead        = authz.PermissionModalitiesRead
+	PermissionModalitiesCreate      = authz.PermissionModalitiesCreate
+	PermissionModalitiesUpdate      = authz.PermissionModalitiesUpdate
+	PermissionModalitiesDeactivate  = authz.PermissionModalitiesDeactivate
+	PermissionCapabilitiesRead      = authz.PermissionCapabilitiesRead
+	PermissionRulesetsRead          = authz.PermissionRulesetsRead
+	PermissionRulesetsCreate        = authz.PermissionRulesetsCreate
+	PermissionRulesetsUpdate        = authz.PermissionRulesetsUpdate
+	PermissionRulesetsPublish       = authz.PermissionRulesetsPublish
 )
 
 // accessNamePattern accepts lowercase names that start with a letter and use

@@ -18,6 +18,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/discipline"
+	disciplineAdapter "github.com/ailuracollective/sports/api/internal/discipline/adapter"
 	"github.com/ailuracollective/sports/api/internal/docs"
 	"github.com/ailuracollective/sports/api/internal/health"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
@@ -128,6 +129,25 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err := auth.Register(r, cfg, db, store, transport, service); err != nil {
 		return nil, err
 	}
+	machines, err := newStateMachines()
+	if err != nil {
+		return nil, err
+	}
+	discipline.Register(r, discipline.Deps{
+		DB:            db,
+		Authenticator: auth.Authenticator(cfg, db),
+		Checker:       auth.Permissions(db),
+	})
+	if err := ruleset.Register(r, ruleset.Deps{
+		DB:              db,
+		ModalityCatalog: disciplineAdapter.NewModalityRepository(db),
+		Catalog:         capabilityRegistry,
+		Machines:        machines,
+		Authenticator:   auth.Authenticator(cfg, db),
+		Checker:         auth.Permissions(db),
+	}); err != nil {
+		return nil, fmt.Errorf("register ruleset routes: %w", err)
+	}
 	if err := registerMailWorker(r, cfg, db, transport); err != nil {
 		return nil, err
 	}
@@ -190,15 +210,9 @@ func newMailTransport(cfg config.Config) (mail.Transport, error) {
 // route. The state-machine registry is frozen before the service is built, so
 // a missing definition or an invalid option stops the process at startup.
 func newIdempotencyService(cfg config.Config, reservations cache.IdempotencyStore) (*idempotency.Service, error) {
-	registry := statemachine.NewRegistry()
-	if err := registry.Register(idempotency.Definition(), ruleset.Definition()); err != nil {
-		return nil, fmt.Errorf("register state machine definitions: %w", err)
-	}
-	registry.Freeze()
-
-	machines, err := looplab.NewService(registry)
+	machines, err := newStateMachines()
 	if err != nil {
-		return nil, fmt.Errorf("idempotency state machine: %w", err)
+		return nil, err
 	}
 	lifecycle, err := idempotency.NewLifecycle(machines)
 	if err != nil {
@@ -216,6 +230,23 @@ func newIdempotencyService(cfg config.Config, reservations cache.IdempotencyStor
 		return nil, fmt.Errorf("idempotency service: %w", err)
 	}
 	return service, nil
+}
+
+// newStateMachines builds a state machine service over a registry holding
+// both lifecycle definitions. Each caller gets its own registry and service;
+// the definitions are frozen, so the machines are stateless and share nothing.
+func newStateMachines() (statemachine.Service, error) {
+	registry := statemachine.NewRegistry()
+	if err := registry.Register(idempotency.Definition(), ruleset.Definition()); err != nil {
+		return nil, fmt.Errorf("register state machine definitions: %w", err)
+	}
+	registry.Freeze()
+
+	machines, err := looplab.NewService(registry)
+	if err != nil {
+		return nil, fmt.Errorf("idempotency state machine: %w", err)
+	}
+	return machines, nil
 }
 
 // openDatabase opens the process-wide connection pool and applies the

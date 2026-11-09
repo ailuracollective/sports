@@ -27,7 +27,8 @@ func NewCreateDraftRevision(rulesets RulesetRepository, versions VersionReposito
 // Execute validates the capabilities against the registered schemas and
 // stores the next draft revision. An unknown ruleset is apperr.ErrNotFound;
 // an unknown capability or an invalid parameter is a 422 validation error.
-func (c *CreateDraftRevision) Execute(ctx context.Context, rulesetID string, capabilities []domain.CapabilityValue, createdBy string) (domain.Version, error) {
+// A non-empty clientID is kept as the id; the binding guarantees it is a UUID.
+func (c *CreateDraftRevision) Execute(ctx context.Context, clientID, rulesetID string, capabilities []domain.CapabilityValue, createdBy string) (domain.Version, error) {
 	rulesetID = domain.NormalizeText(rulesetID)
 	if rulesetID == "" {
 		return domain.Version{}, apperr.Validation(apperr.FieldError{Field: "ruleset", Detail: "is required"})
@@ -40,9 +41,12 @@ func (c *CreateDraftRevision) Execute(ctx context.Context, rulesetID string, cap
 		return domain.Version{}, err
 	}
 
+	if clientID == "" {
+		clientID = uuid.NewString()
+	}
 	now := c.now().UTC()
 	version := domain.Version{
-		ID:           uuid.NewString(),
+		ID:           clientID,
 		RulesetID:    rulesetID,
 		State:        domain.StateDraft,
 		Version:      1,

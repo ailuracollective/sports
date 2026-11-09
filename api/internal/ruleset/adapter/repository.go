@@ -276,6 +276,7 @@ func (r *VersionRepository) Transitions(ctx context.Context, versionID string) (
 	records := make([]domain.TransitionRecord, 0, len(rows))
 	for _, row := range rows {
 		records = append(records, domain.TransitionRecord{
+			ID:        row.ID,
 			VersionID: row.VersionID,
 			From:      row.FromState,
 			To:        row.ToState,
