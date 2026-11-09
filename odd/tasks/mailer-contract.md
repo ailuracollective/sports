@@ -90,3 +90,9 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   adapter, so deployments pair `MAIL_ADAPTER=smtp` with their `SMTP_*`
   settings. `function_test` covers the selection, `.env.example` and the
   README document it, and S6 reflects the variable. Full Go suite passes.
+- **L8** — Renamed the sender setting to `MAIL_FROM` (and the config field to
+  `MailFrom`): the sender belongs to the message, not to SMTP — the logger
+  adapter issues it too. This is a breaking rename of the environment
+  variable; acceptable because the repository has no deployments yet. README,
+  `.env.example` and config validation/messages updated; full Go suite and
+  lint pass.

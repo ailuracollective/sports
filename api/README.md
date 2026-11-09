@@ -57,11 +57,12 @@ of falling back to a default.
 | `PASSWORD_RESET_TTL` | `30m`                    | Lifetime of an emailed reset token |
 | `WEB_URL`         | `http://localhost:3000`     | Web app URL used in reset links  |
 | `ADMIN_EMAILS`    | empty                       | Existing accounts assigned the `admin` role at startup |
-| `SMTP_HOST`       | empty                       | SMTP server; empty logs the reset link |
+| `MAIL_ADAPTER`    | `logger`                    | Delivery adapter: `logger` or `smtp` |
+| `SMTP_HOST`       | empty                       | SMTP server (`MAIL_ADAPTER=smtp` requires it) |
 | `SMTP_PORT`       | `587`                       | SMTP port                        |
 | `SMTP_USERNAME`   | empty                       | SMTP user; empty disables SMTP auth |
 | `SMTP_PASSWORD`   | empty                       | SMTP password                    |
-| `SMTP_FROM`       | `no-reply@sports.local`     | Sender address                   |
+| `MAIL_FROM`       | `no-reply@sports.local`     | Sender address, for both adapters |
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
 | `CACHE_HOST`      | `localhost`                 | Valkey host                      |
 | `CACHE_PORT`      | `6379`                      | Valkey port                      |
@@ -99,12 +100,13 @@ without configuration. Set a random value of at least 32 bytes in every deployed
 environment (`openssl rand -base64 32`); the API refuses to start with a shorter
 secret, an empty issuer or a non-positive TTL.
 
-`SMTP_HOST` is empty by default: password reset emails are not sent, and the API
-logs the reset link instead so local development works without a mail server.
-Set the `SMTP_*` variables in every deployed environment; from then on the token
-is never logged. `SMTP_TLS=true` requires STARTTLS (port 587 by default); disable
-it only for a local mail catcher such as Mailpit. The API refuses to start with
-an invalid port or sender when `SMTP_HOST` is set.
+`MAIL_ADAPTER` is `logger` by default: delivery records each message in the API
+output, so password reset emails are not sent and the reset link stays in the
+log, which is what every development environment wants. Set
+`MAIL_ADAPTER=smtp` with the `SMTP_*` variables in every deployed environment;
+from then on the token is never logged. `SMTP_TLS=true` requires STARTTLS
+(port 587 by default); disable it only for a local mail catcher such as
+Mailpit. The API refuses to start with an invalid port or sender.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.

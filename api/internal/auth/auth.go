@@ -77,7 +77,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, m
 	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
 
 	mailer, err := adapter.NewMailer(adapter.MailerConfig{
-		From:      cfg.SMTPFrom,
+		From:      cfg.MailFrom,
 		WebURL:    cfg.WebURL,
 		Transport: mailTransport,
 	})
