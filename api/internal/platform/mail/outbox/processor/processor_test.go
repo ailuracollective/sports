@@ -398,3 +398,35 @@ func TestRunReportsStoreFailures(t *testing.T) {
 		t.Fatal("Run() error = nil, want the claim failure")
 	}
 }
+
+func TestNewRejectsInvalidOptions(t *testing.T) {
+	store := &storeStub{}
+	transport := &transportStub{}
+	cases := []struct {
+		name string
+		opts processor.Options
+		want string
+	}{
+		{name: "negative lease", opts: processor.Options{Lease: -time.Second}, want: "lease"},
+		{name: "batch above the limit", opts: processor.Options{Batch: outbox.MaxClaimBatch + 1}, want: "batch"},
+		{name: "negative backoff base", opts: processor.Options{BackoffBase: -time.Second}, want: "backoff base"},
+		{name: "negative backoff max", opts: processor.Options{BackoffMax: -time.Second}, want: "backoff max"},
+		{name: "max shorter than base", opts: processor.Options{BackoffBase: time.Minute, BackoffMax: time.Second}, want: "shorter"},
+		{name: "full jitter", opts: processor.Options{Jitter: 1}, want: "jitter"},
+		{name: "negative jitter", opts: processor.Options{Jitter: -0.1}, want: "jitter"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := processor.New(store, transport, tc.opts)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("New() error = %v, want it to mention %q", err, tc.want)
+			}
+		})
+	}
+	if _, err := processor.New(nil, transport, processor.Options{}); err == nil {
+		t.Error("New(nil, transport) error = nil, want the missing store")
+	}
+	if _, err := processor.New(store, nil, processor.Options{}); err == nil {
+		t.Error("New(store, nil) error = nil, want the missing transport")
+	}
+}

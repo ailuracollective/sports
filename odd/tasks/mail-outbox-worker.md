@@ -49,9 +49,9 @@ Issue: [#46](https://github.com/ailuracollective/sports/issues/46) —
 | ID  | S#    | Path                                                                 | Commit |
 | --- | ----- | -------------------------------------------------------------------- | ------ |
 | T1  | S1, S8 | `api/internal/platform/mail/outbox/outbox.go`, `sqlite/store.go` + tests | `8f4b00f` |
-| T2  | S2-S4, S6-S8 | `api/internal/platform/mail/outbox/processor/` + tests          | feature commit |
-| T3  | S5, S8 | `api/internal/platform/config`, `api/function.go` + tests            | feature commit |
-| T4  | S8     | `api/README.md`, `api/AGENTS.md`, `api/.env.example`                 | feature commit |
+| T2  | S2-S4, S6-S8 | `api/internal/platform/mail/outbox/processor/` + tests          | `31da1f2` |
+| T3  | S5, S8 | `api/internal/platform/config`, `api/function.go` + tests            | `31da1f2` |
+| T4  | S8     | `api/README.md`, `api/AGENTS.md`, `api/.env.example`                 | `31da1f2` |
 
 ## Log
 
@@ -74,3 +74,18 @@ Issue: [#46](https://github.com/ailuracollective/sports/issues/46) —
   is no concurrent-reclaim test, the lease is measured from the claim rather
   than a per-job heartbeat, `next_attempt_at` is set even on a failed row, and
   the `lease expired` literal is unnamed.
+- **L5** — RDD on `31da1f2` (1173 lines, 4 lenses, 200-line correction budget):
+  `review-d9486d6733ccbafd` approved with no blocker or critical finding, then
+  acknowledged. The non-blocking findings drove the follow-up guard tests:
+  `processor.New` now has a table test for every rejection branch, and the
+  handler's 500 body is pinned to the generic `internal_error`. The remaining
+  advisories stay as later work: the endpoint answers 200 with a non-zero
+  `errored` count, the processor is validated even when the token disables the
+  endpoint, token rotation is undocumented, a crash loop consumes one attempt
+  per tick, the README does not define `errored`, the outcome log fields repeat,
+  and direct construction defaults differ from `config.Load` for zero values.
+- **L6** — Over-budget note: `31da1f2` is one work unit of 1173 authored lines,
+  above the 400-line review budget, because the worker, its protected endpoint,
+  the configuration and the docs are one deliverable behavior; it was reviewed
+  as a single candidate with a 200-line correction budget instead of being
+  split into commits whose intermediate state would not serve the feature.

@@ -96,6 +96,15 @@ func TestHandlerAnswersServerErrorWhenTheStoreFails(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if body.Error != "internal_error" {
+		t.Fatalf("error = %q, want the generic internal_error without the store detail", body.Error)
+	}
 }
 
 func TestHandlerRequiresAProcessorAndAStrongToken(t *testing.T) {
