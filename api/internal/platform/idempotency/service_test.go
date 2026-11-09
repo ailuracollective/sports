@@ -838,3 +838,38 @@ func httpStatusName(status int) string {
 		return "status"
 	}
 }
+
+// TestExecuteReleasesTheReservationWhenTheOperationPanics proves a panicking
+// operation cannot stick the key in processing state: the reservation is
+// released and the panic still propagates.
+func TestExecuteReleasesTheReservationWhenTheOperationPanics(t *testing.T) {
+	store := newFakeStore()
+	service := testService(t, store, Options{})
+	request := testRequest()
+
+	panicked := func() (recovered any) {
+		defer func() { recovered = recover() }()
+		_, _ = service.Execute(context.Background(), request, func(context.Context) (Response, error) {
+			panic("boom")
+		})
+		return nil
+	}()
+	if panicked == nil {
+		t.Fatal("the panic did not propagate out of the service")
+	}
+
+	if _, ok := store.record(t, request.storageKey()); ok {
+		t.Fatal("the reservation survived the panicking operation")
+	}
+
+	// With the reservation gone, the next identical request runs again.
+	result, err := service.Execute(context.Background(), request, func(context.Context) (Response, error) {
+		return okResponse(), nil
+	})
+	if err != nil {
+		t.Fatalf("execute after panic: %v", err)
+	}
+	if result.Decision != DecisionExecuted {
+		t.Fatalf("decision = %s, want executed", result.Decision)
+	}
+}
