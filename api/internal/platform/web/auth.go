@@ -45,7 +45,7 @@ const subjectKey = "web.subject"
 // Authorization header and the 401 response.
 func RequireAuth(authenticator Authenticator) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		raw, ok := bearerToken(c.GetHeader("Authorization"))
+		raw, ok := BearerToken(c.GetHeader("Authorization"))
 		if !ok {
 			unauthorized(c, "unauthorized", "A Bearer access token is required.")
 			return
@@ -83,9 +83,9 @@ func SubjectFrom(c *gin.Context) (Subject, bool) {
 	return subject, ok
 }
 
-// bearerToken extracts the credentials of a "Bearer <token>" header. The scheme
+// BearerToken extracts the credentials of a "Bearer <token>" header. The scheme
 // is case-insensitive, as RFC 7235 defines.
-func bearerToken(header string) (string, bool) {
+func BearerToken(header string) (string, bool) {
 	scheme, credentials, ok := strings.Cut(strings.TrimSpace(header), " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return "", false

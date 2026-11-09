@@ -28,9 +28,9 @@ func TestBearerToken(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		token, ok := bearerToken(tt.header)
+		token, ok := BearerToken(tt.header)
 		if token != tt.token || ok != tt.ok {
-			t.Errorf("bearerToken(%q) = (%q, %v), want (%q, %v)", tt.header, token, ok, tt.token, tt.ok)
+			t.Errorf("BearerToken(%q) = (%q, %v), want (%q, %v)", tt.header, token, ok, tt.token, tt.ok)
 		}
 	}
 }

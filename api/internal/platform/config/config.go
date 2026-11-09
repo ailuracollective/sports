@@ -69,6 +69,18 @@ type Config struct {
 	// MailFrom is the sender of password reset emails; naming is mail-level,
 	// not SMTP-level, because the logger adapter issues it too.
 	MailFrom string `env:"MAIL_FROM" envDefault:"no-reply@sports.local"`
+	// MailWorkerToken is the shared secret Cloud Scheduler presents to
+	// POST /internal/mail/process. Empty leaves the endpoint unmounted, so a
+	// deployment cannot expose an unauthenticated worker by accident; a
+	// configured token must be at least 32 bytes. The lease must outlast one
+	// batch so an active delivery is not reclaimed; the batch, backoff base and
+	// maximum and the jitter bound the retry policy.
+	MailWorkerToken       string        `env:"MAIL_WORKER_TOKEN"`
+	MailWorkerLease       time.Duration `env:"MAIL_WORKER_LEASE" envDefault:"5m"`
+	MailWorkerBatch       int           `env:"MAIL_WORKER_BATCH" envDefault:"20"`
+	MailWorkerBackoffBase time.Duration `env:"MAIL_WORKER_BACKOFF_BASE" envDefault:"30s"`
+	MailWorkerBackoffMax  time.Duration `env:"MAIL_WORKER_BACKOFF_MAX" envDefault:"1h"`
+	MailWorkerJitter      float64       `env:"MAIL_WORKER_JITTER" envDefault:"0.2"`
 	// Valkey cache connection. CacheFailOpen degrades an unavailable cache to
 	// misses and no-ops instead of failing requests; it never hides invalid
 	// keys, serialization errors or use after close. CacheDefaultTTL applies
@@ -140,6 +152,21 @@ func Load() (Config, error) {
 		if _, err := mail.ParseAddress(cfg.MailFrom); err != nil {
 			return Config{}, fmt.Errorf("MAIL_FROM must be a valid email address: %w", err)
 		}
+	}
+	if cfg.MailWorkerLease <= 0 {
+		return Config{}, fmt.Errorf("MAIL_WORKER_LEASE must be positive, got %s", cfg.MailWorkerLease)
+	}
+	if cfg.MailWorkerBatch <= 0 {
+		return Config{}, fmt.Errorf("MAIL_WORKER_BATCH must be positive, got %d", cfg.MailWorkerBatch)
+	}
+	if cfg.MailWorkerBackoffBase <= 0 {
+		return Config{}, fmt.Errorf("MAIL_WORKER_BACKOFF_BASE must be positive, got %s", cfg.MailWorkerBackoffBase)
+	}
+	if cfg.MailWorkerBackoffMax < cfg.MailWorkerBackoffBase {
+		return Config{}, fmt.Errorf("MAIL_WORKER_BACKOFF_MAX %s is shorter than MAIL_WORKER_BACKOFF_BASE %s", cfg.MailWorkerBackoffMax, cfg.MailWorkerBackoffBase)
+	}
+	if cfg.MailWorkerJitter < 0 || cfg.MailWorkerJitter >= 1 {
+		return Config{}, fmt.Errorf("MAIL_WORKER_JITTER must be in [0, 1), got %v", cfg.MailWorkerJitter)
 	}
 	cfg.CacheHost = strings.TrimSpace(cfg.CacheHost)
 	if cfg.CacheHost == "" {

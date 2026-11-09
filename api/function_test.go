@@ -174,3 +174,37 @@ func TestSpecCoversRoutes(t *testing.T) {
 		}
 	}
 }
+
+// TestMailWorkerRouteIsAbsentWithoutToken covers the secure default: an unset
+// MAIL_WORKER_TOKEN mounts no worker endpoint at all.
+func TestMailWorkerRouteIsAbsentWithoutToken(t *testing.T) {
+	t.Setenv("MAIL_WORKER_TOKEN", "")
+	rec := httptest.NewRecorder()
+	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/internal/mail/process", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d without a configured token", rec.Code, http.StatusNotFound)
+	}
+}
+
+// TestMailWorkerRouteRequiresTheToken covers the protected invocation: the
+// endpoint exists only with a configured token and rejects a request without
+// it before the worker touches the database.
+func TestMailWorkerRouteRequiresTheToken(t *testing.T) {
+	t.Setenv("MAIL_WORKER_TOKEN", strings.Repeat("w", 32))
+	rec := httptest.NewRecorder()
+	newRouter(t).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/internal/mail/process", nil))
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+}
+
+// TestMailWorkerRejectsAShortToken covers the startup validation of the shared
+// secret instead of silently accepting a weak one.
+func TestMailWorkerRejectsAShortToken(t *testing.T) {
+	t.Setenv("MAIL_WORKER_TOKEN", "too-short")
+	if _, err := router(); err == nil {
+		t.Fatal("router() error = nil, want the short MAIL_WORKER_TOKEN to fail startup")
+	}
+}
