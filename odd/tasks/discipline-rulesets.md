@@ -109,3 +109,8 @@
   schema, route or test changed. RDD assess for `4309bd0` reported
   `review_due=false` with reason `passive` (non-executable-only change). Next:
   #13 starts from `api/docs/discipline-boundaries.md`.
+- **L5** — Review feedback on PR #34: the composition document explained too
+  much of Bun's internals for a decision record. The stack walk, the name regex
+  and the `bun:"-"` tag were replaced by the four consequences they produce and
+  a pointer to the pinned `migrate` package; ordering and collision internals
+  were compressed the same way. The actionable rules are unchanged.

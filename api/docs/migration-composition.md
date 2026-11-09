@@ -34,17 +34,11 @@ for the discipline work (#13–#22) and ships no schema.
 
 ## Identity is the 14-digit prefix
 
-Bun v1.3.0 (`migrate/migrations.go`) derives a migration's name from the file
-that calls `Register`, not from an explicit argument:
-
-- `migrationFile()` walks the stack and returns the first frame outside
-  `bun/migrate`.
-- `extractMigrationName` parses `^(\d{1,14})_([0-9a-z_\-]+)\.`; group 1 becomes
-  `Migration.Name`, group 2 becomes `Comment`.
-- `Migration.Comment` is tagged `bun:"-"`, so `bun_migrations` persists `id`,
-  `name`, `group_id` and `migrated_at` only.
-
-Consequences:
+Bun v1.3.0 derives a migration's name from the file that calls `Register` and
+persists only the numeric prefix. `bun_migrations` holds `id`, `name`
+(`20260107000000`), `group_id` and `migrated_at`; the descriptive suffix never
+reaches the database. The pinned module's `migrate/migrations.go`,
+`migration.go` and `migrator.go` are the authority for that claim.
 
 | Consequence | Rule |
 |-------------|------|
@@ -71,10 +65,10 @@ later correction.
 
 ## Ordering
 
-`Migrations.Sorted()` sorts with `strings.Compare(a.Name, b.Name)` and
-`Migrate` applies `Unapplied()` in the same order. Zero-padded
-`YYYYMMDDHHMMSS` in UTC makes lexicographic order chronological, and the order
-is global: `auth`, `discipline` and `ruleset` migrations interleave by prefix.
+Bun orders the collection lexicographically by name and applies the unapplied
+ones in that order. Zero-padded `YYYYMMDDHHMMSS` in UTC makes lexicographic
+order chronological, and the order is global: `auth`, `discipline` and
+`ruleset` migrations interleave by prefix.
 
 Rules:
 
@@ -89,16 +83,12 @@ Rules:
 
 ## Collisions are silent unless we catch them
 
-Bun does not protect a composed collection:
-
-- `Migrations.Add`/`Register` never reject a duplicate name, and
-  `Migrator.validate()` only rejects an empty collection.
-- `migrationsWithStatus` matches applied rows by `Name` and stamps **every**
-  migration with that name as applied. Once a prefix is applied, a second
-  migration that reuses it is considered applied too and never runs, with no
-  error reported.
-- `bun_migrations` has no unique index unless `WithUpsert(true)` is passed,
-  which this repository does not pass.
+Bun does not protect a composed collection: `Register` accepts duplicate names
+and validation only rejects an empty collection. Worse, the applied lookup is by
+name, so once a prefix is applied, a second migration that reuses it is
+considered applied too and never runs, with no error reported. A unique index on
+`bun_migrations.name` exists only when `WithUpsert(true)` is passed, which this
+repository does not pass.
 
 Three guards, in order of value:
 
