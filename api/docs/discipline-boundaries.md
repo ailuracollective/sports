@@ -5,9 +5,9 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: the catalog is implemented; modalities, capabilities, rulesets and
-publication are still design. No production endpoint ships with this document;
-it is the specification the remaining slices build from.
+Status: the catalog and its modalities are implemented; capabilities, rulesets
+and publication are still design. No production endpoint ships with this
+document; it is the specification the remaining slices build from.
 
 ## Decisions
 
