@@ -7,93 +7,58 @@ import (
 	"strings"
 	"time"
 
-	"github.com/rs/zerolog/log"
-	"github.com/wneessen/go-mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
 )
 
 // MailerConfig configures password reset email delivery.
 type MailerConfig struct {
-	Host     string
-	Port     int
-	Username string
-	Password string
-	From     string
+	// From is the sender, either bare or as "Name <address>".
+	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
 	WebURL string
-	// TLS requires STARTTLS. Disable it only for a local mail catcher.
-	TLS bool
+	// Transport delivers the message and is required: the composition root
+	// injects SMTP or the logger adapter.
+	Transport mail.Transport
 }
 
-// Mailer sends password reset emails over SMTP. Without a host it logs the
-// reset link instead, so local development needs no mail server. Deployments
-// set SMTP_HOST and friends so tokens are never written to the logs.
+// Mailer builds password reset emails and sends them through the
+// provider-neutral transport. It never imports an SMTP client: delivery,
+// configuration and provider errors stay behind mail.Transport.
 type Mailer struct {
-	client *mail.Client
-	from   string
-	webURL string
-	logf   func(format string, args ...any)
+	transport mail.Transport
+	from      mail.Address
+	webURL    string
 }
 
 // NewMailer returns the password reset mailer.
 func NewMailer(cfg MailerConfig) (*Mailer, error) {
-	m := &Mailer{
-		from:   cfg.From,
-		webURL: strings.TrimRight(cfg.WebURL, "/"),
-		logf: func(format string, args ...any) {
-			log.Warn().Msgf(format, args...)
-		},
+	if cfg.Transport == nil {
+		return nil, fmt.Errorf("password reset mailer: transport is required")
 	}
-	if cfg.Host == "" {
-		return m, nil
-	}
-
-	options := []mail.Option{
-		mail.WithPort(cfg.Port),
-		mail.WithTimeout(10 * time.Second),
-	}
-	if cfg.Username != "" {
-		options = append(options,
-			mail.WithSMTPAuth(mail.SMTPAuthPlain),
-			mail.WithUsername(cfg.Username),
-			mail.WithPassword(cfg.Password),
-		)
-	}
-	if cfg.TLS {
-		options = append(options, mail.WithTLSPolicy(mail.TLSMandatory))
-	} else {
-		options = append(options, mail.WithTLSPolicy(mail.NoTLS))
-	}
-
-	client, err := mail.NewClient(cfg.Host, options...)
+	from, err := mail.ParseAddress(cfg.From)
 	if err != nil {
-		return nil, fmt.Errorf("create mail client: %w", err)
+		return nil, fmt.Errorf("password reset mailer: %w", err)
 	}
-	m.client = client
-	return m, nil
+	return &Mailer{
+		transport: cfg.Transport,
+		from:      from,
+		webURL:    strings.TrimRight(cfg.WebURL, "/"),
+	}, nil
 }
 
-// SendPasswordReset emails the reset link to to. When SMTP is not configured it
-// logs the link instead; that development mode is the only place the token is
-// written to the logs.
+// SendPasswordReset emails the reset link to to by handing it to the injected
+// transport. The logger adapter is the development delivery: it logs the
+// message, which is the only place the token is written to the logs.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
+	name = mail.SafeName(name)
 	subject, body := passwordResetEmail(m.webURL, name, token, expiresAt)
-	if m.client == nil {
-		m.logf("api: SMTP is not configured; password reset email for %s: %s",
-			to, passwordResetURL(m.webURL, token))
-		return nil
+	message := mail.Message{
+		From:    m.from,
+		To:      []mail.Address{{Name: name, Email: to}},
+		Subject: subject,
+		Text:    body,
 	}
-
-	message := mail.NewMsg()
-	if err := message.From(m.from); err != nil {
-		return fmt.Errorf("build password reset email: %w", err)
-	}
-	if err := message.To(to); err != nil {
-		return fmt.Errorf("build password reset email: %w", err)
-	}
-	message.Subject(subject)
-	message.SetBodyString(mail.TypeTextPlain, body)
-
-	if err := m.client.DialAndSendWithContext(ctx, message); err != nil {
+	if _, err := m.transport.Send(ctx, message); err != nil {
 		return fmt.Errorf("send password reset email: %w", err)
 	}
 	return nil

@@ -57,11 +57,12 @@ of falling back to a default.
 | `PASSWORD_RESET_TTL` | `30m`                    | Lifetime of an emailed reset token |
 | `WEB_URL`         | `http://localhost:3000`     | Web app URL used in reset links  |
 | `ADMIN_EMAILS`    | empty                       | Existing accounts assigned the `admin` role at startup |
-| `SMTP_HOST`       | empty                       | SMTP server; empty logs the reset link |
+| `MAIL_ADAPTER`    | `logger`                    | Delivery adapter: `logger` or `smtp` |
+| `SMTP_HOST`       | empty                       | SMTP server (`MAIL_ADAPTER=smtp` requires it) |
 | `SMTP_PORT`       | `587`                       | SMTP port                        |
 | `SMTP_USERNAME`   | empty                       | SMTP user; empty disables SMTP auth |
 | `SMTP_PASSWORD`   | empty                       | SMTP password                    |
-| `SMTP_FROM`       | `no-reply@sports.local`     | Sender address                   |
+| `MAIL_FROM`       | `no-reply@sports.local`     | Sender address, for both adapters |
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
 | `CACHE_HOST`      | `localhost`                 | Valkey host                      |
 | `CACHE_PORT`      | `6379`                      | Valkey port                      |
@@ -99,12 +100,13 @@ without configuration. Set a random value of at least 32 bytes in every deployed
 environment (`openssl rand -base64 32`); the API refuses to start with a shorter
 secret, an empty issuer or a non-positive TTL.
 
-`SMTP_HOST` is empty by default: password reset emails are not sent, and the API
-logs the reset link instead so local development works without a mail server.
-Set the `SMTP_*` variables in every deployed environment; from then on the token
-is never logged. `SMTP_TLS=true` requires STARTTLS (port 587 by default); disable
-it only for a local mail catcher such as Mailpit. The API refuses to start with
-an invalid port or sender when `SMTP_HOST` is set.
+`MAIL_ADAPTER` is `logger` by default: delivery records each message in the API
+output, so password reset emails are not sent and the reset link stays in the
+log, which is what every development environment wants. Set
+`MAIL_ADAPTER=smtp` with the `SMTP_*` variables in every deployed environment;
+from then on the token is never logged. `SMTP_TLS=true` requires STARTTLS
+(port 587 by default); disable it only for a local mail catcher such as
+Mailpit. The API refuses to start with an invalid port or sender.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
@@ -351,6 +353,51 @@ after connections are killed. `CACHE_TEST_DB` defaults to `0` when calling
 tests do not touch development keys. CI runs the same tests with `-race`
 against a `valkey/valkey:8.1-alpine` service container.
 
+## Mail transport
+
+The API exposes a provider-neutral mail contract in `internal/platform/mail` and
+implements it over SMTP in `internal/platform/mail/smtp`. Features build a
+`mail.Message` and depend on `mail.Transport`, so the SMTP client never leaks
+into a slice:
+
+```
+internal/platform/mail/        Message, Address, Attachment, Result, validation and errors
+internal/platform/mail/smtp/   SMTP adapter (one session per Send)
+internal/platform/mail/logger/ logger adapter (logs the message; the development delivery)
+```
+
+`mail.ValidateMessage` rejects a malformed message before any provider is
+contacted: missing sender, no recipient, a display name inside the address
+field, control characters in headers or names (header injection), no text or
+HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
+`MaxTotalAttachmentBytes`). A rejection wraps `mail.ErrInvalidMessage`. Every
+`Transport.Send` runs it, so nothing invalid reaches a provider or the logger.
+
+Without `SMTP_HOST` the composition root injects the logger adapter, which
+`MAIL_ADAPTER` selects (`logger`, the default, and `smtp`; any other value
+stops startup). The logger adapter records each message (subject, recipients,
+body) where SMTP deployments would deliver one, so development needs no mail
+server and the reset link stays visible in the API output. Deployments set
+`MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
+
+Provider failures are classified for retry policies: `mail.ErrUnavailable` for a
+transient failure a retry may fix, and `mail.ErrRejected` for a permanent refusal
+such as an unknown recipient or rejected credentials. A cancelled or expired
+context returns an error matching `ctx.Err()` and is never classified as
+retryable; `mail.IsUnavailable` checks the retryable case.
+
+A nil error means the provider accepted the message for delivery. Neither the
+contract nor `mail.Result` confirms inbox delivery: bounces and delivery
+receipts are a separate concern, and queuing, retries, templates and dispatch
+are out of scope.
+
+The SMTP adapter validates its configuration in `smtp.New` (host required, port
+between 1 and 65535, a 10 second timeout by default), so a typo fails startup.
+The composition root builds the transport once and injects it into the slice
+that sends mail. Every `Send` opens, authenticates, delivers and closes its own
+session, which makes it safe for concurrent use; the exchange is bounded by the
+configured timeout.
+
 ## Endpoints
 
 | Method | Path                | Response                                  |
@@ -494,7 +541,8 @@ curl -s -X POST localhost:8080/api/auth/password/change \
   -d '{"data":{"type":"password-changes","attributes":{"current_password":"supersecret","new_password":"brandnewsecret"}}}'
 ```
 
-Reset emails are delivered with
+Reset emails are built in the auth adapter and delivered through
+`mail.Transport` (see [Mail transport](#mail-transport)); the SMTP adapter uses
 [wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1), which is
 actively maintained and supports SMTP auth and STARTTLS. The development
 fallback logs the link: search the API output for `reset-password?token=`.
@@ -694,6 +742,9 @@ internal/
     cache/valkey/    Valkey adapter (go-redis client, namespaces, fail-open)
     config/          .env + environment → config.Config
     database/        Bun + SQLite connection (database.Open) and migration runner
+    mail/            provider-neutral mail.Transport contract, validation and errors
+    mail/smtp/       SMTP adapter (go-mail client, one session per Send)
+    mail/logger/     logger adapter (records messages; the development delivery)
     query/           paging and sorting values shared with the HTTP layer
     statemachine/    provider-neutral state machine contract, registry and errors
     statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
@@ -726,9 +777,10 @@ opens the process-wide cache, runs each slice's bootstrap side effects
 feature that needs caching accepts a `cache.Store`; it never imports
 `cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
 transitions accepts a `statemachine.Service`; it never imports
-`statemachine/looplab` or `github.com/looplab/fsm`. Module definitions are
-registered and frozen during bootstrap, and the service builds one isolated
-machine per entity from its persisted state. See
+`statemachine/looplab` or `github.com/looplab/fsm`. A feature that sends mail
+accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail. Module
+definitions are registered and frozen during bootstrap, and the service builds
+one isolated machine per entity from its persisted state. See
 [State machine service](internal/platform/statemachine/README.md) for the
 contract, registration, callbacks and persistence/concurrency guidance.
 

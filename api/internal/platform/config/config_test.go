@@ -332,7 +332,7 @@ func TestLoadSMTP(t *testing.T) {
 	t.Setenv("SMTP_PORT", "2525")
 	t.Setenv("SMTP_USERNAME", "mailer")
 	t.Setenv("SMTP_PASSWORD", "secret")
-	t.Setenv("SMTP_FROM", "Sports <no-reply@example.com>")
+	t.Setenv("MAIL_FROM", "Sports <no-reply@example.com>")
 	t.Setenv("SMTP_TLS", "false")
 	t.Setenv("WEB_URL", "https://sports.example/")
 
@@ -347,8 +347,8 @@ func TestLoadSMTP(t *testing.T) {
 	if got, want := cfg.SMTPPort, 2525; got != want {
 		t.Errorf("SMTPPort = %d, want %d", got, want)
 	}
-	if got, want := cfg.SMTPFrom, "Sports <no-reply@example.com>"; got != want {
-		t.Errorf("SMTPFrom = %q, want %q", got, want)
+	if got, want := cfg.MailFrom, "Sports <no-reply@example.com>"; got != want {
+		t.Errorf("MailFrom = %q, want %q", got, want)
 	}
 	if cfg.SMTPTLS {
 		t.Error("SMTPTLS = true, want the configured false")
@@ -367,7 +367,7 @@ func TestLoadRejectsInvalidPasswordResetSettings(t *testing.T) {
 		{name: "zero reset TTL", env: map[string]string{"PASSWORD_RESET_TTL": "0s"}},
 		{name: "empty web URL", env: map[string]string{"WEB_URL": " "}},
 		{name: "invalid SMTP port", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_PORT": "0"}},
-		{name: "invalid SMTP from", env: map[string]string{"SMTP_HOST": "smtp.example.com", "SMTP_FROM": "nope"}},
+		{name: "invalid MAIL_FROM", env: map[string]string{"SMTP_HOST": "smtp.example.com", "MAIL_FROM": "nope"}},
 	}
 
 	for _, tt := range tests {

@@ -56,16 +56,19 @@ type Config struct {
 	// admin on registration would let whoever registers an address first take
 	// the role.
 	AdminEmails []string `env:"ADMIN_EMAILS"`
-	// SMTP delivery for password reset emails. An empty SMTPHost keeps local
-	// development self-contained: the API logs the reset link instead of
-	// sending it.
+	// Mail delivery for password reset emails. MAIL_ADAPTER is "logger", the
+	// default, to record each message instead of sending it — the development
+	// delivery — or "smtp" to deliver over SMTP, which requires SMTP_HOST.
 	SMTPHost     string `env:"SMTP_HOST"`
 	SMTPPort     int    `env:"SMTP_PORT" envDefault:"587"`
 	SMTPUsername string `env:"SMTP_USERNAME"`
 	SMTPPassword string `env:"SMTP_PASSWORD"`
-	SMTPFrom     string `env:"SMTP_FROM" envDefault:"no-reply@sports.local"`
 	// SMTPTLS requires STARTTLS. Disable it only for a local mail catcher.
-	SMTPTLS bool `env:"SMTP_TLS" envDefault:"true"`
+	SMTPTLS     bool   `env:"SMTP_TLS" envDefault:"true"`
+	MailAdapter string `env:"MAIL_ADAPTER" envDefault:"logger"`
+	// MailFrom is the sender of password reset emails; naming is mail-level,
+	// not SMTP-level, because the logger adapter issues it too.
+	MailFrom string `env:"MAIL_FROM" envDefault:"no-reply@sports.local"`
 	// Valkey cache connection. CacheFailOpen degrades an unavailable cache to
 	// misses and no-ops instead of failing requests; it never hides invalid
 	// keys, serialization errors or use after close. CacheDefaultTTL applies
@@ -134,8 +137,8 @@ func Load() (Config, error) {
 		if cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 {
 			return Config{}, fmt.Errorf("SMTP_PORT must be between 1 and 65535, got %d", cfg.SMTPPort)
 		}
-		if _, err := mail.ParseAddress(cfg.SMTPFrom); err != nil {
-			return Config{}, fmt.Errorf("SMTP_FROM must be a valid email address: %w", err)
+		if _, err := mail.ParseAddress(cfg.MailFrom); err != nil {
+			return Config{}, fmt.Errorf("MAIL_FROM must be a valid email address: %w", err)
 		}
 	}
 	cfg.CacheHost = strings.TrimSpace(cfg.CacheHost)

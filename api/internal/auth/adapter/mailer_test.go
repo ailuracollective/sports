@@ -2,10 +2,13 @@ package adapter
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
 )
 
 func TestPasswordResetEmailContainsTheLink(t *testing.T) {
@@ -35,46 +38,117 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 	}
 }
 
-func TestMailerWithoutHostLogsTheLinkInsteadOfSending(t *testing.T) {
+func TestMailerSendsThroughTheTransport(t *testing.T) {
+	transport := &recordingTransport{}
 	mailer, err := NewMailer(MailerConfig{
-		From:   "no-reply@example.com",
-		WebURL: "https://sports.example",
+		From:      "Sports <no-reply@example.com>",
+		WebURL:    "https://sports.example/",
+		Transport: transport,
 	})
 	if err != nil {
 		t.Fatalf("NewMailer() error = %v", err)
-	}
-
-	var logged []string
-	mailer.logf = func(format string, args ...any) {
-		logged = append(logged, fmt.Sprintf(format, args...))
 	}
 
 	expiresAt := time.Date(2026, 2, 1, 10, 30, 0, 0, time.UTC)
-	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token-1", expiresAt); err != nil {
+	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "tok+/=", expiresAt); err != nil {
 		t.Fatalf("SendPasswordReset() error = %v", err)
 	}
-	if len(logged) != 1 {
-		t.Fatalf("logged = %v, want one line", logged)
+
+	sent := transport.messages()
+	if len(sent) != 1 {
+		t.Fatalf("transport received %d messages, want 1", len(sent))
 	}
-	if !strings.Contains(logged[0], "ada@example.com") || !strings.Contains(logged[0], "token-1") {
-		t.Errorf("log = %q, want the address and the reset link", logged[0])
+	message := sent[0]
+	if got, want := message.From, (mail.Address{Name: "Sports", Email: "no-reply@example.com"}); got != want {
+		t.Errorf("From = %+v, want %+v", got, want)
+	}
+	if got, want := message.To, []mail.Address{{Name: "Ada", Email: "ada@example.com"}}; len(got) != 1 || got[0] != want[0] {
+		t.Errorf("To = %+v, want %+v", got, want)
+	}
+	if got, want := message.Subject, "Reset your Sports password"; got != want {
+		t.Errorf("Subject = %q, want %q", got, want)
+	}
+	if !strings.Contains(message.Text, "https://sports.example/reset-password?token=tok%2B%2F%3D") {
+		t.Errorf("Text does not contain the reset link:\n%s", message.Text)
 	}
 }
 
-func TestMailerWithHostBuildsAClient(t *testing.T) {
+func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
+	transport := &recordingTransport{}
 	mailer, err := NewMailer(MailerConfig{
-		Host:     "smtp.example.com",
-		Port:     587,
-		Username: "user",
-		Password: "secret",
-		From:     "no-reply@example.com",
-		WebURL:   "https://sports.example",
-		TLS:      true,
+		From:      "no-reply@example.com",
+		WebURL:    "https://sports.example",
+		Transport: transport,
 	})
 	if err != nil {
 		t.Fatalf("NewMailer() error = %v", err)
 	}
-	if mailer.client == nil {
-		t.Fatal("client is nil, want an SMTP client")
+
+	injected := "Ada\r\nBcc: attacker@example.com"
+	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", injected, "token", time.Now()); err != nil {
+		t.Fatalf("SendPasswordReset() error = %v, want the mail to still be sent", err)
 	}
+
+	message := transport.messages()[0]
+	if got := message.To[0].Name; got != "" {
+		t.Errorf("To[0].Name = %q, want it dropped", got)
+	}
+	if strings.Contains(message.Text, "Bcc:") {
+		t.Errorf("Text carries the injected display name:\n%s", message.Text)
+	}
+}
+
+func TestMailerPropagatesTransportFailures(t *testing.T) {
+	mailer, err := NewMailer(MailerConfig{
+		From:      "no-reply@example.com",
+		WebURL:    "https://sports.example",
+		Transport: &recordingTransport{err: mail.ErrUnavailable},
+	})
+	if err != nil {
+		t.Fatalf("NewMailer() error = %v", err)
+	}
+
+	err = mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token", time.Now())
+	if !errors.Is(err, mail.ErrUnavailable) {
+		t.Errorf("SendPasswordReset() error = %v, want ErrUnavailable", err)
+	}
+}
+
+func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
+	if _, err := NewMailer(MailerConfig{
+		From:      "not-an-address",
+		WebURL:    "https://sports.example",
+		Transport: &recordingTransport{},
+	}); err == nil {
+		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
+	}
+}
+
+func TestNewMailerRequiresATransport(t *testing.T) {
+	if _, err := NewMailer(MailerConfig{From: "no-reply@example.com", WebURL: "https://sports.example"}); err == nil {
+		t.Fatal("NewMailer() error = nil, want an error for a nil transport")
+	}
+}
+
+// recordingTransport records what a Mailer hands to the contract.
+type recordingTransport struct {
+	mu   sync.Mutex
+	sent []mail.Message
+	err  error
+}
+
+func (r *recordingTransport) Send(_ context.Context, msg mail.Message) (mail.Result, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.err != nil {
+		return mail.Result{}, r.err
+	}
+	r.sent = append(r.sent, msg)
+	return mail.Result{}, nil
+}
+
+func (r *recordingTransport) messages() []mail.Message {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]mail.Message(nil), r.sent...)
 }

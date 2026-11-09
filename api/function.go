@@ -23,6 +23,9 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
@@ -101,10 +104,39 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err := auth.Bootstrap(cfg, db); err != nil {
 		return nil, err
 	}
-	if err := auth.Register(r, cfg, db, store, service); err != nil {
+	transport, err := newMailTransport(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := auth.Register(r, cfg, db, store, transport, service); err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+// newMailTransport builds the process-wide mail transport. MAIL_ADAPTER picks
+// the delivery: "smtp" over SMTP, or the "logger" adapter, the default, which
+// records each message instead of sending it so development needs no mail
+// server.
+func newMailTransport(cfg config.Config) (mail.Transport, error) {
+	switch cfg.MailAdapter {
+	case "logger":
+		return logger.New(&zlog.Logger), nil
+	case "smtp":
+		transport, err := smtp.New(smtp.Config{
+			Host:     cfg.SMTPHost,
+			Port:     cfg.SMTPPort,
+			Username: cfg.SMTPUsername,
+			Password: cfg.SMTPPassword,
+			TLS:      cfg.SMTPTLS,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("build smtp transport: %w", err)
+		}
+		return transport, nil
+	default:
+		return nil, fmt.Errorf("mail adapter %q is neither \"smtp\" nor \"logger\"", cfg.MailAdapter)
+	}
 }
 
 // newIdempotencyService builds the one service shared by every protected
