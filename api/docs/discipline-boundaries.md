@@ -113,8 +113,9 @@ ruleset_version_transitions
    and cannot be deleted or re-coded; at most deactivated.
 4. Nothing is hard-deleted: disciplines and modalities deactivate; published
    ruleset versions are never deleted.
-5. A row cannot be deactivated while an active child depends on it; the use
-   case checks this in the same transaction.
+5. A row cannot be deactivated while an active child depends on it. The
+   deactivation is one conditional `UPDATE ... WHERE NOT EXISTS (active child)`,
+   so the check and the write cannot diverge.
 6. A capability code and version must exist in the frozen registry when a
    binding or a version parameter is written. Capability codes are dotted
    (`area.behaviour`) and versions are integers starting at 1.

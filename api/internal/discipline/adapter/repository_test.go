@@ -385,3 +385,43 @@ func TestModalityRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 		t.Fatalf("Deactivate(missing) error = %v, want apperr.ErrNotFound", err)
 	}
 }
+
+func TestDisciplineRepositoryRejectsDeactivationWithActiveModality(t *testing.T) {
+	db := newTestDB(t)
+	disciplines := NewDisciplineRepository(db)
+	modalities := NewModalityRepository(db)
+	ctx := context.Background()
+	createdAt := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
+	seedDiscipline(t, disciplines, "discipline-1", "football", createdAt)
+
+	if err := modalities.Create(ctx, testModality("modality-1", "discipline-1", "football-7", createdAt)); err != nil {
+		t.Fatalf("Create(modality) error = %v", err)
+	}
+
+	// The active child blocks the retirement and leaves the discipline intact.
+	if _, err := disciplines.Deactivate(ctx, "discipline-1", createdAt.Add(time.Hour)); !errors.Is(err, apperr.ErrConflict) {
+		t.Fatalf("Deactivate(with active modality) error = %v, want apperr.ErrConflict", err)
+	}
+	got, err := disciplines.ByID(ctx, "discipline-1")
+	if err != nil {
+		t.Fatalf("ByID() error = %v", err)
+	}
+	if !got.Active {
+		t.Error("Active = false after a rejected deactivation")
+	}
+	if !got.UpdatedAt.Equal(createdAt) {
+		t.Errorf("UpdatedAt = %v after a rejected deactivation, want %v", got.UpdatedAt, createdAt)
+	}
+
+	// Once the child is retired, the parent can retire too.
+	if _, err := modalities.Deactivate(ctx, "modality-1", createdAt.Add(2*time.Hour)); err != nil {
+		t.Fatalf("Deactivate(modality) error = %v", err)
+	}
+	got, err = disciplines.Deactivate(ctx, "discipline-1", createdAt.Add(3*time.Hour))
+	if err != nil {
+		t.Fatalf("Deactivate(after retiring the modality) error = %v", err)
+	}
+	if got.Active {
+		t.Error("Active = true, want the discipline retired")
+	}
+}

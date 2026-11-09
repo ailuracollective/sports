@@ -66,7 +66,9 @@ func (r *DisciplineRepository) List(ctx context.Context) ([]domain.Discipline, e
 
 // Deactivate marks a discipline inactive, preserving the row. Deactivating an
 // inactive discipline is a no-op that returns the stored row, so a retried
-// request stays safe.
+// request stays safe. A discipline with an active modality cannot be
+// deactivated: the guard is part of the UPDATE, so the check and the write
+// cannot diverge.
 func (r *DisciplineRepository) Deactivate(ctx context.Context, id string, at time.Time) (domain.Discipline, error) {
 	if _, err := r.db.NewUpdate().
 		Model((*disciplineModel)(nil)).
@@ -74,10 +76,19 @@ func (r *DisciplineRepository) Deactivate(ctx context.Context, id string, at tim
 		Set("updated_at = ?", at.UTC()).
 		Where("dis.id = ?", id).
 		Where("dis.active = ?", true).
+		Where("NOT EXISTS (SELECT 1 FROM modalities WHERE discipline_id = ? AND active = ?)", id, true).
 		Exec(ctx); err != nil {
 		return domain.Discipline{}, fmt.Errorf("deactivate discipline: %w", err)
 	}
-	return r.ByID(ctx, id)
+
+	discipline, err := r.ByID(ctx, id)
+	if err != nil {
+		return domain.Discipline{}, err
+	}
+	if discipline.Active {
+		return domain.Discipline{}, fmt.Errorf("deactivate discipline: %w", apperr.ErrConflict)
+	}
+	return discipline, nil
 }
 
 // ModalityRepository stores discipline modalities in the Bun database.
