@@ -2,6 +2,7 @@ package function
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/docs"
+	"github.com/ailuracollective/sports/api/internal/platform/config"
 )
 
 // ginPathParam rewrites Gin's :id parameters to the OpenAPI {id} templating.
@@ -32,6 +34,42 @@ func TestCacheWiring(t *testing.T) {
 	newRouter(t)
 	if appCache == nil {
 		t.Fatal("appCache = nil, want the process-wide cache store")
+	}
+}
+
+// TestNewMailTransportPicksTheAdapter covers the MAIL_ADAPTER selection: the
+// default is the logger adapter, the development delivery; "smtp" needs a host,
+// which smtp.New validates; anything else stops startup.
+func TestNewMailTransportPicksTheAdapter(t *testing.T) {
+	cases := []struct {
+		name    string
+		adapter string
+		host    string
+		port    int
+		want    string
+		wantErr string
+	}{
+		{name: "logger", adapter: "logger", want: "*logger.Transport"},
+		{name: "smtp", adapter: "smtp", host: "smtp.example.com", port: 587, want: "*smtp.Transport"},
+		{name: "smtp without a host", adapter: "smtp", wantErr: "host is required"},
+		{name: "unknown adapter", adapter: "carrier-pigeon", wantErr: "neither \"smtp\" nor \"logger\""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			transport, err := newMailTransport(config.Config{MailAdapter: tc.adapter, SMTPHost: tc.host, SMTPPort: tc.port})
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+					t.Fatalf("newMailTransport() error = %v, want it to mention %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("newMailTransport() error = %v", err)
+			}
+			if got := fmt.Sprintf("%T", transport); got != tc.want {
+				t.Errorf("newMailTransport() = %s, want %s", got, tc.want)
+			}
+		})
 	}
 }
 

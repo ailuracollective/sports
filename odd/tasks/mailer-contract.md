@@ -30,10 +30,11 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   attempt and there is no queue, retry or template layer (issue Scope).
 - **S6** — The auth slice builds the password-reset message in its adapter and
   sends it through the `mail.Transport` the composition root injects.
-  `PasswordResetNotifier` is unchanged. With `SMTP_HOST` empty the root
-  injects the `mail/logger` adapter, which logs each message instead of
+  `PasswordResetNotifier` is unchanged. The root selects the delivery with
+  `MAIL_ADAPTER`: the default `logger` adapter logs each message instead of
   sending it — the development delivery keeps local development
-  self-contained and keeps tokens out of production logs.
+  self-contained and keeps tokens out of production logs — and `smtp`
+  delivers over SMTP, requiring `SMTP_HOST`.
 - **S7** — Unit tests cover validation, delivery (plain text, HTML alternative,
   attachment), temporary and permanent provider failures, context cancellation,
   a stalled server, and concurrent use (acceptance 3).
@@ -83,3 +84,9 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   validated at startup in every mode (the `.env.example` sender is valid, so
   local development boots out of the box). Docs and S6 updated; format, vet,
   the full Go suite and the race run pass.
+- **L7** — The delivery is now chosen by `MAIL_ADAPTER`: `logger` (the
+  default, the development delivery) or `smtp`, which requires `SMTP_HOST`;
+  anything else stops startup. `SMTP_HOST` presence no longer selects the
+  adapter, so deployments pair `MAIL_ADAPTER=smtp` with their `SMTP_*`
+  settings. `function_test` covers the selection, `.env.example` and the
+  README document it, and S6 reflects the variable. Full Go suite passes.

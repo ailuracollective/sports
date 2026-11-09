@@ -56,16 +56,16 @@ type Config struct {
 	// admin on registration would let whoever registers an address first take
 	// the role.
 	AdminEmails []string `env:"ADMIN_EMAILS"`
-	// SMTP delivery for password reset emails. An empty SMTPHost keeps local
-	// development self-contained: the API logs the reset link instead of
-	// sending it.
+	// SMTP delivery for password reset emails. MAIL_ADAPTER is "logger", the
+	// default, to record each message instead of sending it — the development
+	// delivery — or "smtp" to deliver over SMTP, which requires SMTP_HOST.
 	SMTPHost     string `env:"SMTP_HOST"`
 	SMTPPort     int    `env:"SMTP_PORT" envDefault:"587"`
 	SMTPUsername string `env:"SMTP_USERNAME"`
 	SMTPPassword string `env:"SMTP_PASSWORD"`
 	SMTPFrom     string `env:"SMTP_FROM" envDefault:"no-reply@sports.local"`
-	// SMTPTLS requires STARTTLS. Disable it only for a local mail catcher.
-	SMTPTLS bool `env:"SMTP_TLS" envDefault:"true"`
+	SMTPTLS      bool   `env:"SMTP_TLS" envDefault:"true"`
+	MailAdapter  string `env:"MAIL_ADAPTER" envDefault:"logger"`
 	// Valkey cache connection. CacheFailOpen degrades an unavailable cache to
 	// misses and no-ops instead of failing requests; it never hides invalid
 	// keys, serialization errors or use after close. CacheDefaultTTL applies

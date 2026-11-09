@@ -372,9 +372,11 @@ HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
 `Transport.Send` runs it, so nothing invalid reaches a provider or the logger.
 
 Without `SMTP_HOST` the composition root injects the logger adapter, which
-records each message (subject, recipients, body) where SMTP deployments would
-deliver one, so local development needs no mail server and the reset link stays
-visible in the API output.
+`MAIL_ADAPTER` selects (`logger`, the default, and `smtp`; any other value
+stops startup). The logger adapter records each message (subject, recipients,
+body) where SMTP deployments would deliver one, so development needs no mail
+server and the reset link stays visible in the API output. Deployments set
+`MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
 
 Provider failures are classified for retry policies: `mail.ErrUnavailable` for a
 transient failure a retry may fix, and `mail.ErrRejected` for a permanent refusal
