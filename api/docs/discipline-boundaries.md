@@ -6,9 +6,9 @@ or rounds, so a sport that has none of them is representable without a schema
 change.
 
 Status: the catalog, its modalities, the capability registry and draft
-ruleset storage are implemented; publication (`#17`) and the JSON:API
-resources (`#19`) are still design. No production endpoint ships with this
-document; it is the specification the remaining slices build from.
+ruleset storage are implemented; publication and the JSON:API resources are
+still design. No production endpoint ships with this document; it is the
+specification the remaining slices build from.
 
 ## Decisions
 

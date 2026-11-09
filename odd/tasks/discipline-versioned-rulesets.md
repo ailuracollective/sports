@@ -2,8 +2,7 @@
 
 ## Specs
 
-- **S1** — From the request (issue #16), "feat: implement versioned discipline
-  rulesets":
+- **S1** — From the request, "implement versioned discipline rulesets":
   > Sports regulations change between seasons and competitions. Mutating a
   > published configuration would compromise historical interpretation.
   > Persist ruleset identities and revisions linked to compatible modalities
@@ -36,10 +35,12 @@
   scopes cheap; the modality link is enforced by a consumer-declared port
   (`ModalityCatalog`), never by importing the discipline slice.
 - **S7** — Scope boundary: lifecycle transitions, the state-machine
-  definition, audit rows and the transition table are issue #17; HTTP,
-  authorization and seeds are #19, #18 and #20 (as with #13 and #14, no
-  `Register` ships here). Capability bindings (`modality_capabilities`) are
-  not stored: #17 validates them at publish time, and #20 seeds them.
+  definition, audit rows and the transition table belong to the future
+  publication change; HTTP, authorization and built-in seeds belong to later
+  changes (as with the catalog and the modality changes, no `Register` ships
+  here). Capability bindings (`modality_capabilities`) are not stored: the
+  publication change validates them at publish time, and the seeds change
+  populates them.
 - **S8** — Evidence read before writing:
   `api/internal/discipline/{domain,usecase,adapter,migrations}`,
   `api/internal/platform/capability/{capability.go,usecase,builtin}`,
@@ -69,19 +70,19 @@
 
 ## Log
 
-- **L1** — Original request: issue #16, "feat: implement versioned discipline
-  rulesets", child of #11 and dependent on the capability registry (#15).
+- **L1** — Original request: implement versioned discipline rulesets, built on
+  the capability registry.
 - **L2** — Scope boundary: no HTTP `Register`, no OpenAPI entry and no
-  lifecycle transitions, exactly like #13 and #14; a stub for any of them
-  would be dead code. The `state` column exists because the revision model
-  needs it, but only `draft` is ever written: `validated`, `published` and
-  `superseded` are seeded by tests to pin the immutability guard that #17
-  will exercise through real transitions.
+  lifecycle transitions, exactly like the catalog and the modality changes; a
+  stub for any of them would be dead code. The `state` column exists because
+  the revision model needs it, but only `draft` is ever written: `validated`,
+  `published` and `superseded` are seeded by tests to pin the immutability
+  guard the publication change will exercise through real transitions.
 - **L3** — The design document's port sketch (`ModalityCapabilities` over the
   `modality_capabilities` table) is not implemented here: that table has never
-  been created, and binding enforcement is #17's publish-time check. The port
-  this issue declares is narrower (`ActiveModality`), satisfied by the
-  discipline adapter when #19 wires the routes. The document's ruleset
+  been created, and binding enforcement belongs to the publication change.
+  The port this change declares is narrower (`ActiveModality`), satisfied by
+  the discipline adapter when the routes are wired. The document's ruleset
   milestones (status, frozen prefixes) are corrected in this change.
 - **L4** — Two findings during implementation: Bun maps a bare `Version`
   field to column `version`, so the capability row needs an explicit
@@ -107,4 +108,4 @@
   WAL database, every loser conflicts) covering it. The review's `List`
   N+1 suggestion stays deferred as originally decided: admin-scale history
   lists are small, and a batch fetch is cheaper once the read path is wired
-  in #19.
+  in the HTTP change.
