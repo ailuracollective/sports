@@ -28,6 +28,10 @@ func TestValidateRequest(t *testing.T) {
 			req:  outbox.Request{Message: testMessage(), Key: strings.Repeat("k", outbox.MaxDedupeKeyLength)},
 		},
 		{
+			name: "padded key whose trimmed form fits",
+			req:  outbox.Request{Message: testMessage(), Key: strings.Repeat(" ", 120) + "reset"},
+		},
+		{
 			name:    "invalid message",
 			req:     outbox.Request{Message: testMessageWithNoRecipient()},
 			wantErr: outbox.ErrInvalidRequest,

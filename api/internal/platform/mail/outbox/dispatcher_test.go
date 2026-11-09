@@ -23,7 +23,6 @@ type enqueuerStub struct {
 	id       outbox.JobID
 	err      error
 	requests []outbox.Request
-	tx       any
 }
 
 func (s *enqueuerStub) Enqueue(_ context.Context, req outbox.Request) (outbox.JobID, error) {
@@ -32,7 +31,6 @@ func (s *enqueuerStub) Enqueue(_ context.Context, req outbox.Request) (outbox.Jo
 }
 
 func (s *enqueuerStub) EnqueueInTx(_ context.Context, tx any, req outbox.Request) (outbox.JobID, error) {
-	s.tx = tx
 	return s.Enqueue(context.Background(), req)
 }
 

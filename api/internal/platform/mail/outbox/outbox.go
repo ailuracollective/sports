@@ -135,10 +135,13 @@ func ValidateRequest(req Request) error {
 	if err := mail.ValidateMessage(req.Message); err != nil {
 		return fmt.Errorf("%w: %s", ErrInvalidRequest, err)
 	}
-	if len(req.Key) > MaxDedupeKeyLength {
+	// Validate the stored form: the store normalizes the key, so a padded key
+	// whose trimmed form fits was never too long.
+	key := NormalizeKey(req.Key)
+	if len(key) > MaxDedupeKeyLength {
 		return fmt.Errorf("%w: key is longer than %d bytes", ErrInvalidRequest, MaxDedupeKeyLength)
 	}
-	if hasControl(req.Key) {
+	if hasControl(key) {
 		return fmt.Errorf("%w: key contains a control character", ErrInvalidRequest)
 	}
 	return nil
