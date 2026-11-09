@@ -236,6 +236,17 @@ func (s *Service) Execute(ctx context.Context, request Request, operation Operat
 // degrades replay. Errors remain on the operation itself, where a retry is
 // safe.
 func (s *Service) run(ctx context.Context, request Request, operation Operation, key, owner string) (Result, error) {
+	defer func() {
+		// A panicking operation must release its reservation: otherwise the key
+		// stays in processing state until the lease expires and every retry
+		// during that window answers DecisionConflict without re-running the
+		// operation.
+		if recovered := recover(); recovered != nil {
+			s.release(ctx, key, owner)
+			panic(recovered)
+		}
+	}()
+
 	response, err := operation(ctx)
 	if err != nil {
 		s.release(ctx, key, owner)
