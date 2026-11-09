@@ -62,6 +62,21 @@ func TestDisciplineRepositoryRoundTrip(t *testing.T) {
 	if !got.CreatedAt.Equal(createdAt) || !got.UpdatedAt.Equal(createdAt) {
 		t.Errorf("timestamps = %v, %v; want %v", got.CreatedAt, got.UpdatedAt, createdAt)
 	}
+
+	// The source is a schema branch too: a built-in row must round-trip as
+	// builtin, not fall back to the custom default.
+	builtin := testDiscipline("discipline-2", "basketball", createdAt)
+	builtin.Source = domain.SourceBuiltin
+	if err := repo.Create(ctx, builtin); err != nil {
+		t.Fatalf("Create(builtin) error = %v", err)
+	}
+	got, err = repo.ByID(ctx, "discipline-2")
+	if err != nil {
+		t.Fatalf("ByID(builtin) error = %v", err)
+	}
+	if got.Source != domain.SourceBuiltin {
+		t.Errorf("Source = %q, want %q", got.Source, domain.SourceBuiltin)
+	}
 }
 
 func TestDisciplineRepositoryRejectsDuplicateCode(t *testing.T) {
@@ -129,6 +144,19 @@ func TestDisciplineRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 	}
 	if !got.UpdatedAt.Equal(deactivatedAt) {
 		t.Errorf("UpdatedAt = %v, want %v", got.UpdatedAt, deactivatedAt)
+	}
+	// Deactivation must not touch anything but the lifecycle fields.
+	if got.Code != "football" || got.Name != "football" || got.Description != "seeded by the test" ||
+		got.Source != domain.SourceCustom || !got.CreatedAt.Equal(createdAt) {
+		t.Errorf("deactivated row = %+v, want every other field preserved", got)
+	}
+
+	list, err := repo.List(ctx)
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+	if len(list) != 1 || list[0].Active {
+		t.Errorf("List() = %+v, want the inactive row in the list", list)
 	}
 
 	// A retried deactivation must not fail and must not move the timestamp.

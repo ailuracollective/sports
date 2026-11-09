@@ -173,6 +173,11 @@ renames or reorders an applied one; the frozen prefixes, the collision guards
 and the composition contract are in
 [Migration integration](docs/discipline-boundaries.md#migrations).
 
+Each slice owns its tables: `internal/discipline/migrations` adds `disciplines`
+and the named `disciplines_code_key` index. The catalog model, its invariants
+and why it stores no teams, periods or sets are in
+[Discipline boundaries](docs/discipline-boundaries.md).
+
 ## Cache (Valkey)
 
 The API exposes a provider-neutral cache contract in
@@ -810,6 +815,11 @@ internal/
     usecase/         Register, Login and GetUser + their ports
     adapter/         Bun repository, bcrypt hasher, JWT service, HTTP handlers
     migrations/      users table migration
+  discipline/        feature slice: sports discipline catalog
+    domain/          Discipline entity, code invariant and validation
+    usecase/         Create, Get, List and Deactivate + their port
+    adapter/         Bun repository
+    migrations/      disciplines table migration
   docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
 

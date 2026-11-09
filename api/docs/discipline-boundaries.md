@@ -241,9 +241,9 @@ The rules:
   merged, in every module.
 - The up function, the down function and their `registerX` helper stay in the
   `<prefix>_<slug>.go` file, because Bun derives the name from the caller.
-- `database.ValidateMigrations` fails startup on a duplicate prefix, and a
-  composition test globs `internal/*/migrations/*.go` to check one registry
-  entry per file.
+- `database.ValidateMigrations` fails startup on a duplicate prefix; the
+  composition root calls it on the merged set, because Bun appends a duplicate
+  name instead of rejecting it.
 - Statements are idempotent: `WithMarkAppliedOnSuccess` re-runs the whole up
   function after a partial failure. `AGENTS.md` already states this rule.
 - No migration reads another module's rows or a catalog that can grow.
@@ -370,7 +370,7 @@ revision, after the read path is measured. Drafts are never cached.
 
 | Criterion | Proof |
 |-----------|-------|
-| Applied migration identifiers preserved | The seven prefixes are listed and frozen here; `TestMigrationsComposition` and `database.ValidateMigrations` guard new ones. |
+| Applied migration identifiers preserved | The nine prefixes are listed and frozen here; `TestMigrationsCoverEverySlice` and `database.ValidateMigrations` guard new ones. |
 | Collisions and ordering addressed | Startup validation, the repository-wide test and the prefix rules above. |
 | No assumption of teams, periods or sets | Schema has no such columns; the chess counterexample and a zero-binding modality are valid. |
 | Decision records constraints and unresolved dependencies | This document, sections above. |

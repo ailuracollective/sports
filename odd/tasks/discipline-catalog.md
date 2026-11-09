@@ -58,10 +58,11 @@
   permission migration is #18 and built-in football/basketball seeds are #20.
   This change therefore adds no `Register`, no `Bootstrap` and no OpenAPI
   entry; a stub for either would be dead code.
-- **L3** — The codebase has no `database.ValidateMigrations` yet. The composed
-  set is `allMigrations` in `function.go`; a duplicate 14-digit prefix is a
-  duplicate Bun migration name, which `MustRegister` rejects loudly at startup,
-  so #13 composes into the existing set and adds no new validation API.
+- **L3** — The codebase had no `database.ValidateMigrations` when #13 started.
+  The composed set is `allMigrations` in `function.go`; a duplicate 14-digit
+  prefix is a duplicate Bun migration name, which Bun appends silently instead
+  of rejecting, so cut 3 below adds the startup guard the decision document
+  promises. It also adds no new validation API beyond that function.
 - **L4** — Outbox migration `20260108000000` predates the frozen table in the
   decision document; the new prefix is `20260109000000` and the table gains the
   missing row.
@@ -69,6 +70,15 @@
   was clean and `go test ./...` passed for the whole API, discipline packages
   included; the repository test applies the migration to an in-memory SQLite and
   covers the round trip, duplicate code, missing id, list order and repeated
-  deactivation. The composition test now also fails on a migration registered
-  twice. Risk: item 1 (new migration and persisted format). Next: #14 modalities,
-  whose new prefix must exceed `20260109000000`.
+  deactivation. The composition test asserts every slice's prefix reaches the
+  merged set. Risk: item 1 (new migration and persisted format). Next: #14
+  modalities, whose new prefix must exceed `20260109000000`.
+- **L6** — RDD high-risk review (`review-fb6c2701a5ecae2a`, four lenses) found no
+  blockers, five advisories and three contradictions. Fixed in the cut that
+  follows: `database.ValidateMigrations` now rejects a duplicate prefix at
+  startup (Bun appends duplicates silently, so the earlier test-only guard was
+  the wrong claim), the decision document and L3 say what the code does, the
+  README lists the slice and its table, and the repository test proves the row
+  survives deactivation and a built-in row round-trips. Left as advisories: the
+  two-statement deactivation (idempotent and retry-safe) and the generic
+  constraint→conflict mapping.

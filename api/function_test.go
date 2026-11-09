@@ -40,11 +40,12 @@ func TestCacheWiring(t *testing.T) {
 // TestMigrationsCoverEverySlice covers the composition root merging the feature
 // and outbox migrations into the set applied at startup.
 func TestMigrationsCoverEverySlice(t *testing.T) {
-	names := make(map[string]bool)
-	for _, migration := range allMigrations().Sorted() {
-		if names[migration.Name] {
-			t.Errorf("migration %q is composed twice", migration.Name)
-		}
+	migrations, err := allMigrations()
+	if err != nil {
+		t.Fatalf("allMigrations() error = %v", err)
+	}
+	names := make(map[string]bool, len(migrations.Sorted()))
+	for _, migration := range migrations.Sorted() {
 		names[migration.Name] = true
 	}
 	for _, want := range []string{
