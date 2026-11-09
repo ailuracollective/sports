@@ -36,7 +36,7 @@ type refreshTokenModel struct {
 
 // SessionRepository stores refreshable login sessions.
 type SessionRepository struct {
-	db  *bun.DB
+	db  bun.IDB
 	ttl time.Duration
 	now func() time.Time
 }
@@ -45,6 +45,11 @@ type SessionRepository struct {
 // each refresh token.
 func NewSessionRepository(db *bun.DB, ttl time.Duration) *SessionRepository {
 	return &SessionRepository{db: db, ttl: ttl, now: time.Now}
+}
+
+// WithTx returns a repository that writes through the given transaction.
+func (r *SessionRepository) WithTx(tx bun.Tx) *SessionRepository {
+	return &SessionRepository{db: tx, ttl: r.ttl, now: r.now}
 }
 
 // Start creates a session and returns its first refresh token.

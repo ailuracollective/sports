@@ -14,12 +14,17 @@ import (
 
 // UserRepository stores accounts in the Bun database.
 type UserRepository struct {
-	db *bun.DB
+	db bun.IDB
 }
 
 // NewUserRepository returns the account repository.
 func NewUserRepository(db *bun.DB) *UserRepository {
 	return &UserRepository{db: db}
+}
+
+// WithTx returns a repository that writes through the given transaction.
+func (r *UserRepository) WithTx(tx bun.Tx) *UserRepository {
+	return &UserRepository{db: tx}
 }
 
 // Create inserts a new account. A duplicate email becomes apperr.ErrConflict.

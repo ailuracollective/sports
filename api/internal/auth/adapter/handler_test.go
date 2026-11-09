@@ -104,6 +104,7 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 	hasher := NewBcryptHasher(bcrypt.MinCost)
 	revocations := NewRevocationRepository(db)
 	sessions := NewSessionRepository(db, time.Hour)
+	changer := NewPasswordChangeRepository(db, users, sessions)
 	resets := NewPasswordResetRepository(db)
 	notifier := &fakeNotifier{}
 	tokens := NewTokenService(TokenConfig{
@@ -128,7 +129,7 @@ func newTestRouterWithLimit(t *testing.T, requests int) *testServer {
 		Logout:    usecase.NewLogout(revocations, sessions),
 		Forgot:    usecase.NewRequestPasswordReset(users, resets, notifier, 30*time.Minute),
 		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
-		Change:    usecase.NewChangePassword(users, sessions, revocations, hasher),
+		Change:    usecase.NewChangePassword(users, changer, revocations, hasher),
 		ListUsers: usecase.NewListUsers(users),
 		Limiter:   limiter,
 	})

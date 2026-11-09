@@ -88,6 +88,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, i
 
 	sessions := adapter.NewSessionRepository(db, cfg.RefreshTTL)
 	resets := adapter.NewPasswordResetRepository(db)
+	changer := adapter.NewPasswordChangeRepository(db, users, sessions)
 	login, err := usecase.NewLogin(users, hasher, tokens, sessions)
 	if err != nil {
 		return err
@@ -113,7 +114,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, i
 		Logout:    usecase.NewLogout(revocations, sessions),
 		Forgot:    usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
 		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
-		Change:    usecase.NewChangePassword(users, sessions, revocations, hasher),
+		Change:    usecase.NewChangePassword(users, changer, revocations, hasher),
 		ListUsers: usecase.NewListUsers(users),
 		Limiter:   limiter,
 	})

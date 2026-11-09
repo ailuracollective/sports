@@ -12,20 +12,21 @@ import (
 // ChangePassword replaces the password of an authenticated account.
 type ChangePassword struct {
 	users       UserRepository
-	sessions    SessionRepository
+	changer     PasswordChangeRepository
 	revocations RevocationRepository
 	hasher      PasswordHasher
 	now         func() time.Time
 }
 
 // NewChangePassword wires the change-password use case.
-func NewChangePassword(users UserRepository, sessions SessionRepository, revocations RevocationRepository, hasher PasswordHasher) *ChangePassword {
-	return &ChangePassword{users: users, sessions: sessions, revocations: revocations, hasher: hasher, now: time.Now}
+func NewChangePassword(users UserRepository, changer PasswordChangeRepository, revocations RevocationRepository, hasher PasswordHasher) *ChangePassword {
+	return &ChangePassword{users: users, changer: changer, revocations: revocations, hasher: hasher, now: time.Now}
 }
 
-// Execute verifies the current password, stores the new hash and ends every
-// login session. The presented access token is revoked explicitly; tokens
-// issued before the change are also rejected by the password-change cutoff.
+// Execute verifies the current password, then applies the change atomically:
+// the new hash and the end of every login session are written in the same
+// transaction. The presented access token is revoked explicitly; tokens issued
+// before the change are also rejected by the token-version bump.
 func (u *ChangePassword) Execute(ctx context.Context, userID, tokenID string, tokenExpiresAt time.Time, current, next string) error {
 	if current == "" {
 		return apperr.Validation(apperr.FieldError{Field: "current_password", Detail: "is required"})
@@ -50,10 +51,7 @@ func (u *ChangePassword) Execute(ctx context.Context, userID, tokenID string, to
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	if err := u.sessions.RevokeAllForUser(ctx, userID); err != nil {
-		return err
-	}
-	if err := u.users.UpdatePassword(ctx, userID, hash, u.now().UTC()); err != nil {
+	if err := u.changer.Change(ctx, userID, hash, u.now().UTC()); err != nil {
 		return err
 	}
 	if tokenID != "" {
