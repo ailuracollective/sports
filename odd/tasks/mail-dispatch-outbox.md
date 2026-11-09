@@ -49,12 +49,12 @@ Issue: [#45](https://github.com/ailuracollective/sports/issues/45) —
 
 ## Tasks
 
-| ID  | S#     | Path                                                                 | Commit |
-| --- | ------ | -------------------------------------------------------------------- | ------ |
-| T1  | S1, S6 | `api/internal/platform/mail/outbox/outbox.go`, `dispatcher.go` + tests |        |
-| T2  | S2-S5  | `api/internal/platform/mail/outbox/sqlite/` + migration + tests       |        |
-| T3  | S7     | `api/function.go` (merged migrations)                                 |        |
-| T4  | S7     | `api/README.md`, `api/AGENTS.md`                                      |        |
+| ID  | S#     | Path                                                                 | Commit    |
+| --- | ------ | -------------------------------------------------------------------- | --------- |
+| T1  | S1, S6 | `api/internal/platform/mail/outbox/outbox.go`, `dispatcher.go` + tests | `73ecdac` |
+| T2  | S2-S5  | `api/internal/platform/mail/outbox/sqlite/` + migration + tests       | `9413924` |
+| T3  | S7     | `api/function.go` (merged migrations), `api/function_test.go`         | `9413924` |
+| T4  | S7     | `api/README.md`, `api/AGENTS.md`                                      | `9413924` |
 
 ## Log
 
@@ -65,4 +65,28 @@ Issue: [#45](https://github.com/ailuracollective/sports/issues/45) —
   it (the issue's non-goals).
 - **L2** — Route: inline (trigger: none). The change is one cohesive platform
   unit; tests and docs ship with it.
-- **L3** — Verification: pending.
+- **L3** — Verification: `gofmt -l .` and `go vet ./...` are clean,
+  `go test ./...` passes for the whole module, `go test -race
+  ./internal/platform/mail/outbox/...` passes, and `make format`, `make lint`
+  and `make test` pass from the repository root. The SQLite tests cover the
+  migration, restart durability against a reopened pool, transaction commit
+  and rollback, idempotent and concurrent enqueue, concurrent claims without
+  duplicates, retry scheduling and exhaustion, and retention purge.
+- **L4** — RDD: `review-22e24957875961bb` froze the 12-file, 1485-line
+  candidate at `9c7c896` with risk, resilience, readability and reliability
+  lenses and a 200-line correction budget. The native policy only requires
+  correction for candidate-caused BLOCKER or CRITICAL findings; the review
+  approved with none and was acknowledged. Three non-blocking findings were
+  recorded as follow-ups:
+  - **WARNING (reliability)** — a job claimed by a process that dies stays
+    `sending`: `Claim` only takes `pending` jobs and the contract exposes no
+    reclaim operation. Add a lease or `ReclaimStale` with the processor.
+  - **SUGGESTION (resilience)** — `Purge` deletes every terminal job before the
+    cutoff in one statement; batch it if a deployment's outbox grows large.
+  - **SUGGESTION (readability)** — `ValidateRequest` measures the raw key
+    before `NormalizeKey`; a padded key whose trimmed form fits is rejected.
+    Normalize before validating.
+- **L5** — The composition root merges the auth and outbox migrations with one
+  helper, `allMigrations`, and a startup test asserts both sets are present, so
+  a slice cannot silently stop applying its schema.
+
