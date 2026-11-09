@@ -11,6 +11,19 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail/memory"
 )
 
+func newTestNotifier(t *testing.T, transport mail.Transport) *PasswordResetNotifier {
+	t.Helper()
+	notifier, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
+		From:      "Sports <no-reply@example.com>",
+		WebURL:    "https://sports.example/",
+		Transport: transport,
+	})
+	if err != nil {
+		t.Fatalf("NewPasswordResetNotifier() error = %v", err)
+	}
+	return notifier
+}
+
 func TestPasswordResetEmailContainsTheLink(t *testing.T) {
 	expiresAt := time.Date(2026, 2, 1, 10, 30, 0, 0, time.UTC)
 	subject, body := passwordResetEmail("https://sports.example/", "Ada", "tok+/=", expiresAt)
@@ -38,19 +51,12 @@ func TestPasswordResetEmailWithoutName(t *testing.T) {
 	}
 }
 
-func TestMailerSendsThroughTheTransport(t *testing.T) {
+func TestNotifierSendsThroughTheTransport(t *testing.T) {
 	transport := memory.New()
-	mailer, err := NewMailer(MailerConfig{
-		From:      "Sports <no-reply@example.com>",
-		WebURL:    "https://sports.example/",
-		Transport: transport,
-	})
-	if err != nil {
-		t.Fatalf("NewMailer() error = %v", err)
-	}
+	notifier := newTestNotifier(t, transport)
 
 	expiresAt := time.Date(2026, 2, 1, 10, 30, 0, 0, time.UTC)
-	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "tok+/=", expiresAt); err != nil {
+	if err := notifier.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "tok+/=", expiresAt); err != nil {
 		t.Fatalf("SendPasswordReset() error = %v", err)
 	}
 
@@ -71,21 +77,17 @@ func TestMailerSendsThroughTheTransport(t *testing.T) {
 	if !strings.Contains(message.Text, "https://sports.example/reset-password?token=tok%2B%2F%3D") {
 		t.Errorf("Text does not contain the reset link:\n%s", message.Text)
 	}
+	if !strings.Contains(message.Text, "2026-02-01T10:30:00Z") {
+		t.Errorf("Text does not contain the expiry:\n%s", message.Text)
+	}
 }
 
-func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
+func TestNotifierDropsAnUnsafeDisplayName(t *testing.T) {
 	transport := memory.New()
-	mailer, err := NewMailer(MailerConfig{
-		From:      "no-reply@example.com",
-		WebURL:    "https://sports.example",
-		Transport: transport,
-	})
-	if err != nil {
-		t.Fatalf("NewMailer() error = %v", err)
-	}
+	notifier := newTestNotifier(t, transport)
 
 	injected := "Ada\r\nBcc: attacker@example.com"
-	if err := mailer.SendPasswordReset(context.Background(), "ada@example.com", injected, "token", time.Now()); err != nil {
+	if err := notifier.SendPasswordReset(context.Background(), "ada@example.com", injected, "token", time.Now()); err != nil {
 		t.Fatalf("SendPasswordReset() error = %v, want the mail to still be sent", err)
 	}
 
@@ -98,36 +100,32 @@ func TestMailerDropsAnUnsafeDisplayName(t *testing.T) {
 	}
 }
 
-func TestMailerPropagatesTransportFailures(t *testing.T) {
+func TestNotifierPropagatesTransportFailures(t *testing.T) {
 	transport := memory.New()
 	transport.FailWith(mail.ErrUnavailable)
-	mailer, err := NewMailer(MailerConfig{
-		From:      "no-reply@example.com",
-		WebURL:    "https://sports.example",
-		Transport: transport,
-	})
-	if err != nil {
-		t.Fatalf("NewMailer() error = %v", err)
-	}
+	notifier := newTestNotifier(t, transport)
 
-	err = mailer.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token", time.Now())
+	err := notifier.SendPasswordReset(context.Background(), "ada@example.com", "Ada", "token", time.Now())
 	if !errors.Is(err, mail.ErrUnavailable) {
 		t.Errorf("SendPasswordReset() error = %v, want ErrUnavailable", err)
 	}
 }
 
-func TestNewMailerRejectsAnInvalidFrom(t *testing.T) {
-	if _, err := NewMailer(MailerConfig{
+func TestNewPasswordResetNotifierRejectsAnInvalidFrom(t *testing.T) {
+	if _, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
 		From:      "not-an-address",
 		WebURL:    "https://sports.example",
 		Transport: memory.New(),
 	}); err == nil {
-		t.Fatal("NewMailer() error = nil, want an error for an invalid sender")
+		t.Fatal("NewPasswordResetNotifier() error = nil, want an error for an invalid sender")
 	}
 }
 
-func TestNewMailerRequiresATransport(t *testing.T) {
-	if _, err := NewMailer(MailerConfig{From: "no-reply@example.com", WebURL: "https://sports.example"}); err == nil {
-		t.Fatal("NewMailer() error = nil, want an error for a nil transport")
+func TestNewPasswordResetNotifierRequiresATransport(t *testing.T) {
+	if _, err := NewPasswordResetNotifier(PasswordResetNotifierConfig{
+		From:   "no-reply@example.com",
+		WebURL: "https://sports.example",
+	}); err == nil {
+		t.Fatal("NewPasswordResetNotifier() error = nil, want an error for a nil transport")
 	}
 }

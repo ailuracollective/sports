@@ -10,8 +10,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 )
 
-// MailerConfig configures password reset email delivery.
-type MailerConfig struct {
+// PasswordResetNotifierConfig configures password reset email delivery.
+type PasswordResetNotifierConfig struct {
 	// From is the sender, either bare or as "Name <address>".
 	From string
 	// WebURL is the public URL of the web app, used to build the reset link.
@@ -21,25 +21,30 @@ type MailerConfig struct {
 	Transport mail.Transport
 }
 
-// Mailer builds password reset emails and sends them through the
-// provider-neutral transport. It never imports an SMTP client: delivery,
-// configuration and provider errors stay behind mail.Transport.
-type Mailer struct {
+// PasswordResetNotifier builds the password reset message and hands it to the
+// provider-neutral transport. Message composition stays in the auth slice: the
+// transport and the SMTP client never know what a reset email is.
+//
+// It delivers on the request instead of deferring: a reset token expires after
+// PASSWORD_RESET_TTL, so a deferred link could arrive already dead, and the
+// forgot-password request logs an immediate failure instead of hiding it
+// behind a worker.
+type PasswordResetNotifier struct {
 	transport mail.Transport
 	from      mail.Address
 	webURL    string
 }
 
-// NewMailer returns the password reset mailer.
-func NewMailer(cfg MailerConfig) (*Mailer, error) {
+// NewPasswordResetNotifier returns the password reset notifier.
+func NewPasswordResetNotifier(cfg PasswordResetNotifierConfig) (*PasswordResetNotifier, error) {
 	if cfg.Transport == nil {
-		return nil, fmt.Errorf("password reset mailer: transport is required")
+		return nil, fmt.Errorf("password reset notifier: transport is required")
 	}
 	from, err := mail.ParseAddress(cfg.From)
 	if err != nil {
-		return nil, fmt.Errorf("password reset mailer: %w", err)
+		return nil, fmt.Errorf("password reset notifier: %w", err)
 	}
-	return &Mailer{
+	return &PasswordResetNotifier{
 		transport: cfg.Transport,
 		from:      from,
 		webURL:    strings.TrimRight(cfg.WebURL, "/"),
@@ -47,18 +52,17 @@ func NewMailer(cfg MailerConfig) (*Mailer, error) {
 }
 
 // SendPasswordReset emails the reset link to to by handing it to the injected
-// transport. The logger adapter is the development delivery: it logs the
-// message, which is the only place the token is written to the logs.
-func (m *Mailer) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
+// transport.
+func (n *PasswordResetNotifier) SendPasswordReset(ctx context.Context, to, name, token string, expiresAt time.Time) error {
 	name = mail.SafeName(name)
-	subject, body := passwordResetEmail(m.webURL, name, token, expiresAt)
+	subject, body := passwordResetEmail(n.webURL, name, token, expiresAt)
 	message := mail.Message{
-		From:    m.from,
+		From:    n.from,
 		To:      []mail.Address{{Name: name, Email: to}},
 		Subject: subject,
 		Text:    body,
 	}
-	if _, err := m.transport.Send(ctx, message); err != nil {
+	if _, err := n.transport.Send(ctx, message); err != nil {
 		return fmt.Errorf("send password reset email: %w", err)
 	}
 	return nil

@@ -106,3 +106,26 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   TLS case: a mandatory TLS policy against a plaintext server fails as
   `ErrUnavailable` and delivers nothing. README and `api/AGENTS.md` list the
   test adapter. Go suite passes. Route: inline (trigger: none).
+- **L10** — Follow-up [#47](https://github.com/ailuracollective/sports/issues/47)
+  (`improvement: migrate password reset to shared mailer`): the auth mailer
+  became `adapter.PasswordResetNotifier`, which composes the message in the auth
+  slice and sends it through the injected `mail.Transport`. Delivery happens on
+  the request, not behind the outbox worker: reset tokens expire after
+  `PASSWORD_RESET_TTL`, so a deferred link could arrive dead, and the request
+  logs an immediate failure with the request id. The development `logger`
+  transport no longer logs the body (recipients, subject and body size only),
+  so reset tokens and links never reach the logs; local end-to-end testing uses
+  the SMTP adapter against a catcher such as Mailpit. Tests cover transport
+  delivery, failure propagation, sender validation, unsafe display names and
+  the body-free logger. Route: inline (trigger: none).
+- **L11** — RDD review of L10 at `high` (risk, resilience, readability,
+  reliability) approved with no blocker or critical finding
+  (`review-5f8f0e4d2b09665b`); its findings drove this follow-up: the
+  composition root now injects the plain `mail.Transport` into `auth.Register`
+  instead of the shared hybrid dispatcher, whose `SendNow` only forwards to the
+  transport (the dispatcher stays for deferred senders, without a caller yet),
+  the local catcher recipe includes Mailpit's `SMTP_PORT=1025`, and the
+  body-free logger test covers an HTML-only body besides the plain-text one.
+  The docs and comments are corrected, the local recipe includes a runnable
+  Mailpit command. Format, vet and the full Go suite pass; route: inline
+  (trigger: none).

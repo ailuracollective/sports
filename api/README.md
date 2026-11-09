@@ -106,13 +106,16 @@ without configuration. Set a random value of at least 32 bytes in every deployed
 environment (`openssl rand -base64 32`); the API refuses to start with a shorter
 secret, an empty issuer or a non-positive TTL.
 
-`MAIL_ADAPTER` is `logger` by default: delivery records each message in the API
-output, so password reset emails are not sent and the reset link stays in the
-log, which is what every development environment wants. Set
-`MAIL_ADAPTER=smtp` with the `SMTP_*` variables in every deployed environment;
-from then on the token is never logged. `SMTP_TLS=true` requires STARTTLS
-(port 587 by default); disable it only for a local mail catcher such as
-Mailpit. The API refuses to start with an invalid port or sender.
+`MAIL_ADAPTER` is `logger` by default: delivery logs only the message envelope
+(recipients, subject and body size), so password reset emails are not sent and
+no reset link or body reaches the log. Set `MAIL_ADAPTER=smtp` with the `SMTP_*`
+variables in every deployed environment. To test the full reset flow locally,
+run a mail catcher such as Mailpit
+(`docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit`) and set
+`SMTP_HOST=localhost`, `SMTP_PORT=1025` (Mailpit's default SMTP port) and
+`SMTP_TLS=false`; the link arrives in the catcher at
+`http://localhost:8025`, never in the logs. `SMTP_PORT` defaults to 587 for real
+providers. The API refuses to start with an invalid port or sender.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
@@ -363,13 +366,13 @@ against a `valkey/valkey:8.1-alpine` service container.
 
 The API exposes a provider-neutral mail contract in `internal/platform/mail` and
 implements it over SMTP in `internal/platform/mail/smtp`. Features build a
-`mail.Message` and depend on `mail.Transport`, so the SMTP client never leaks
-into a slice:
+`mail.Message` and depend on the injected `mail.Transport`, so the SMTP client
+never leaks into a slice:
 
 ```
 internal/platform/mail/         Message, Address, Attachment, Result, validation and errors
 internal/platform/mail/smtp/    SMTP adapter (one session per Send)
-internal/platform/mail/logger/  logger adapter (logs the message; the development delivery)
+internal/platform/mail/logger/  logger adapter (logs the envelope only; the development delivery)
 internal/platform/mail/memory/  in-memory adapter (records messages; tests assert without a network)
 ```
 
@@ -381,10 +384,11 @@ HTML body, and the size limits (`MaxRecipients`, `MaxAttachmentBytes`,
 `Transport.Send` runs it, so nothing invalid reaches a provider or the logger.
 
 The composition root injects the adapter `MAIL_ADAPTER` selects (`logger`, the
-default, and `smtp`; any other value stops startup). The logger adapter records
-each message (subject, recipients, body) where SMTP deployments would deliver
-one, so development needs no mail server and the reset link stays visible in the
-API output. Deployments set `MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
+default, and `smtp`; any other value stops startup). The logger adapter logs
+only the envelope (recipients, subject and body size): it never logs the body,
+so a one-time secret such as a reset link cannot leak. Local end-to-end testing
+uses the SMTP adapter against a local catcher such as Mailpit, and deployments
+set `MAIL_ADAPTER=smtp` together with `SMTP_HOST`.
 
 Tests use the in-memory adapter in `internal/platform/mail/memory`: it records
 every message handed to it, so a test asserts on what a caller built without a
@@ -620,7 +624,7 @@ curl -s -X POST localhost:8080/api/auth/password/forgot \
   -H 'Content-Type: application/vnd.api+json' \
   -d '{"data":{"type":"password-resets","attributes":{"email":"ada@example.com"}}}'
 
-# Use the token from the email (or from the API log in development).
+# Use the token from the email (run a local mail catcher to receive it).
 curl -s -X POST localhost:8080/api/auth/password/reset \
   -H 'Content-Type: application/vnd.api+json' \
   -d '{"data":{"type":"password-resets","attributes":{"token":"'"$RESET_TOKEN"'","password":"brandnewsecret"}}}'
@@ -632,11 +636,15 @@ curl -s -X POST localhost:8080/api/auth/password/change \
   -d '{"data":{"type":"password-changes","attributes":{"current_password":"supersecret","new_password":"brandnewsecret"}}}'
 ```
 
-Reset emails are built in the auth adapter and delivered through
-`mail.Transport` (see [Mail transport](#mail-transport)); the SMTP adapter uses
-[wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1), which is
-actively maintained and supports SMTP auth and STARTTLS. The development
-fallback logs the link: search the API output for `reset-password?token=`.
+Reset emails are composed by the auth-owned `PasswordResetNotifier` and delivered
+through the injected `mail.Transport` (see
+[Mail transport](#mail-transport)); delivery happens on the request, not behind
+a worker: the token expires after `PASSWORD_RESET_TTL`, so a deferred link could
+arrive dead, and an immediate failure is logged with the request id. The SMTP
+adapter uses [wneessen/go-mail](https://github.com/wneessen/go-mail) (v0.8.1),
+which is actively maintained and supports SMTP auth and STARTTLS. The development
+`logger` adapter logs only the envelope, so the link never appears in logs; run
+a local catcher (Mailpit) with the SMTP adapter to test the whole flow.
 
 Password recovery shares the auth rate limiter: requests are limited by client
 address, and `forgot` adds a per-email budget so a spoofed forwarding header
@@ -835,7 +843,7 @@ internal/
     database/        Bun + SQLite connection (database.Open) and migration runner
     mail/            provider-neutral mail.Transport contract, validation and errors
     mail/smtp/       SMTP adapter (go-mail client, one session per Send)
-    mail/logger/     logger adapter (records messages; the development delivery)
+    mail/logger/     logger adapter (logs the envelope, never the body; the development delivery)
     query/           paging and sorting values shared with the HTTP layer
     statemachine/    provider-neutral state machine contract, registry and errors
     statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
@@ -864,13 +872,14 @@ errors). Nothing imports the composition root: `function.go` builds the router
 (`web.New(config.Load())`), opens the database once, runs the slice migrations,
 opens the process-wide cache, runs each slice's bootstrap side effects
 (`auth.Bootstrap(cfg, db)`), registers each slice (`health.Register(r)`,
-`auth.Register(r, cfg, db, appCache)`) and publishes the Cloud Run functions. A
+`auth.Register(...)`) and publishes the Cloud Run functions. A
 feature that needs caching accepts a `cache.Store`; it never imports
 `cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
 transitions accepts a `statemachine.Service`; it never imports
-`statemachine/looplab` or `github.com/looplab/fsm`. A feature that sends mail
-accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail. Module
-definitions are registered and frozen during bootstrap, and the service builds
+`statemachine/looplab` or `github.com/looplab/fsm`. Likewise, a feature that
+sends mail accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail.
+Module definitions are registered and frozen during bootstrap, and the service
+builds
 one isolated machine per entity from its persisted state. See
 [State machine service](internal/platform/statemachine/README.md) for the
 contract, registration, callbacks and persistence/concurrency guidance.
