@@ -15,7 +15,8 @@ Setup, endpoints and configuration: see `README.md` in this folder.
     (error vocabulary), `cache` (contract + Valkey adapter), `config`
     (env/.env), `idempotency` (request decisions and replay), `mail` (contract
     + SMTP, logger and in-memory test adapters), `mail/outbox` (hybrid dispatch
-    and the durable SQLite outbox), `query` (paging and sorting values),
+    and the durable SQLite outbox), `mail/outbox/processor` (retry-safe worker
+    for the outbox), `query` (paging and sorting values),
     `database` (Bun on SQLite), `statemachine` (provider-neutral FSM contract)
     and `web` (Gin middleware, CORS, JSON:API and structured logging).
   - `internal/docs` and `internal/health` — leaf slices (contract reference
@@ -119,6 +120,11 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   instance enforces the same budget. The shared limiter fails closed on any
   non-degraded cache error; a degraded outage returns a zero count and lets the
   request through.
+- The mail outbox worker (`mail/outbox/processor`) is mounted at
+  `POST /internal/mail/process` only when `MAIL_WORKER_TOKEN` is set, and the
+  token is compared in constant time. The route is deliberately outside
+  `/api/`, so it stays out of the public OpenAPI contract; keep it protected and
+  never log the token, recipients or message content.
 - Keep `github.com/redis/go-redis/v9` at v9.22.0: v9.23 requires Go 1.26 and
   the module declares `go 1.26.10`. Valkey is RESP-compatible; the adapter is
   the only place that knows the client.

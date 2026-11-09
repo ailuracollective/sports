@@ -27,6 +27,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
 	outboxmigrations "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox/processor"
+	outboxsqlite "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
@@ -113,7 +115,37 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err := auth.Register(r, cfg, db, store, transport, service); err != nil {
 		return nil, err
 	}
+	if err := registerMailWorker(r, cfg, db, transport); err != nil {
+		return nil, err
+	}
 	return r, nil
+}
+
+// registerMailWorker mounts the durable outbox worker. The endpoint is absent
+// unless MAIL_WORKER_TOKEN is configured, so a deployment cannot expose an
+// unauthenticated worker; Cloud Run IAM is the outer layer, the token the
+// inner one.
+func registerMailWorker(r *gin.Engine, cfg config.Config, db *bun.DB, transport mail.Transport) error {
+	worker, err := processor.New(outboxsqlite.New(db), transport, processor.Options{
+		Lease:       cfg.MailWorkerLease,
+		Batch:       cfg.MailWorkerBatch,
+		BackoffBase: cfg.MailWorkerBackoffBase,
+		BackoffMax:  cfg.MailWorkerBackoffMax,
+		Jitter:      cfg.MailWorkerJitter,
+		Logger:      &zlog.Logger,
+	})
+	if err != nil {
+		return fmt.Errorf("mail worker: %w", err)
+	}
+	if cfg.MailWorkerToken == "" {
+		return nil
+	}
+	handler, err := processor.Handler(worker, cfg.MailWorkerToken)
+	if err != nil {
+		return fmt.Errorf("mail worker handler: %w", err)
+	}
+	r.POST("/internal/mail/process", handler)
+	return nil
 }
 
 // newMailTransport builds the process-wide mail transport. MAIL_ADAPTER picks

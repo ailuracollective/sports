@@ -115,6 +115,13 @@ type Store interface {
 	// attempts left into the sending state, increments their attempts and
 	// returns them. Concurrent claims never receive the same job.
 	Claim(ctx context.Context, limit int) ([]Job, error)
+	// ReclaimStale returns interrupted claims to the queue. A job claimed by a
+	// process that died stays in sending; this moves sending jobs last updated
+	// before the cutoff back to pending so another worker can retry them, and
+	// turns one whose attempts are exhausted into failed instead. It reports
+	// how many jobs changed. The cutoff is the lease deadline, so it must be
+	// older than any in-flight send.
+	ReclaimStale(ctx context.Context, before time.Time) (int64, error)
 	// MarkSent marks a claimed job delivered.
 	MarkSent(ctx context.Context, id JobID) error
 	// MarkRetry returns a claimed job to pending for another attempt at next,

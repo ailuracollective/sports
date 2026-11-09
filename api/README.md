@@ -64,6 +64,12 @@ of falling back to a default.
 | `SMTP_PASSWORD`   | empty                       | SMTP password                    |
 | `MAIL_FROM`       | `no-reply@sports.local`     | Sender address, for both adapters |
 | `SMTP_TLS`        | `true`                      | Require STARTTLS                 |
+| `MAIL_WORKER_TOKEN` | empty                     | Bearer secret for the outbox worker; empty disables the endpoint (32+ bytes) |
+| `MAIL_WORKER_LEASE` | `5m`                      | How long a claimed job may stay `sending` before it is recovered |
+| `MAIL_WORKER_BATCH` | `20`                      | Jobs one worker invocation claims |
+| `MAIL_WORKER_BACKOFF_BASE` | `30s`              | First retry delay; doubles per attempt |
+| `MAIL_WORKER_BACKOFF_MAX` | `1h`                | Cap of the retry delay |
+| `MAIL_WORKER_JITTER` | `0.2`                    | Random spread applied to the retry delay |
 | `CACHE_HOST`      | `localhost`                 | Valkey host                      |
 | `CACHE_PORT`      | `6379`                      | Valkey port                      |
 | `CACHE_PASSWORD`  | empty                       | Valkey password; empty sends no AUTH |
@@ -435,12 +441,45 @@ pending jobs to `sending` in one statement, which keeps concurrent claimers from
 receiving the same job; `MarkSent`, `MarkRetry` and `MarkFailed` only apply to a
 claimed job, and `MarkRetry` fails a job that exhausted `DefaultMaxAttempts`.
 
-There is no background processor yet: `Claim`, the `Mark*` methods and `Purge`
-are the contract the processor will drive. The `mail_outbox` table is created by
-the startup migration, so the deferred path is ready for the caller that needs
-it without changing the schema.
+### Processing the outbox
 
-The package takes no logger, so message content (recipients, bodies,
+`internal/platform/mail/outbox/processor` delivers the queued jobs:
+
+```
+internal/platform/mail/outbox/processor/  retry policy, worker loop and the protected endpoint
+```
+
+One invocation reclaims claims older than `MAIL_WORKER_LEASE` (which must
+outlast one batch) with `Store.ReclaimStale`, claims up to `MAIL_WORKER_BATCH`
+due jobs and sends each one through the configured `mail.Transport`. A transient
+failure schedules the next attempt with exponential backoff from
+`MAIL_WORKER_BACKOFF_BASE`, capped at `MAIL_WORKER_BACKOFF_MAX` and spread by
+`MAIL_WORKER_JITTER`. A permanent provider refusal (`mail.ErrRejected`) or an
+invalid message marks the job `failed` immediately, and `max_attempts` still
+bounds every retry, so an exhausted job becomes `failed` instead of retrying
+forever. An interrupted claim is recoverable: a job left `sending` by a dead
+process returns to `pending` once its lease expires.
+
+The worker is invoked with `POST /internal/mail/process` and an
+`Authorization: Bearer <MAIL_WORKER_TOKEN>` header. The endpoint is mounted only
+when `MAIL_WORKER_TOKEN` is configured, so an unset secret exposes no worker at
+all; the token is compared in constant time. The response is a JSON report of
+`reclaimed`, `claimed`, `sent`, `retried`, `failed` and `errored` counts. In
+production, deploy it behind a Cloud Run service that requires authentication
+(no `--allow-unauthenticated`) and point a Cloud Scheduler job at it with the
+same Bearer token; the route sits outside `/api/`, so it is not part of the
+public contract.
+
+Delivery is at least once: the job is claimed before the transport is invoked
+and marked sent only after the provider accepted the message. If the process
+dies in that window, lease recovery requeues the job and the message may be
+delivered twice. Exactly-once delivery is not guaranteed by SMTP or the worker,
+so idempotent content and recipients remain the caller's responsibility. The
+worker logs only the job identifier, attempt and outcome — never recipients,
+subjects, bodies or provider error text — and writes one run summary per
+invocation.
+
+The outbox package takes no logger, so message content (recipients, bodies,
 attachments) is never logged; only the job identifier and a bounded failure
 cause appear in errors and the `last_error` column. Retention policy: terminal
 jobs (`sent`, `failed`) may be purged after `DefaultRetention` (30 days) with

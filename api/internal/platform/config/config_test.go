@@ -505,3 +505,93 @@ func TestLoadEnv(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadMailWorkerSettings(t *testing.T) {
+	t.Setenv("MAIL_WORKER_TOKEN", strings.Repeat("w", 32))
+	t.Setenv("MAIL_WORKER_LEASE", "5m")
+	t.Setenv("MAIL_WORKER_BATCH", "7")
+	t.Setenv("MAIL_WORKER_BACKOFF_BASE", "45s")
+	t.Setenv("MAIL_WORKER_BACKOFF_MAX", "2h")
+	t.Setenv("MAIL_WORKER_JITTER", "0.4")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if got, want := cfg.MailWorkerToken, strings.Repeat("w", 32); got != want {
+		t.Errorf("MailWorkerToken length = %d, want %d", len(got), len(want))
+	}
+	if got, want := cfg.MailWorkerLease, 5*time.Minute; got != want {
+		t.Errorf("MailWorkerLease = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerBatch, 7; got != want {
+		t.Errorf("MailWorkerBatch = %d, want %d", got, want)
+	}
+	if got, want := cfg.MailWorkerBackoffBase, 45*time.Second; got != want {
+		t.Errorf("MailWorkerBackoffBase = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerBackoffMax, 2*time.Hour; got != want {
+		t.Errorf("MailWorkerBackoffMax = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerJitter, 0.4; got != want {
+		t.Errorf("MailWorkerJitter = %v, want %v", got, want)
+	}
+}
+
+func TestLoadMailWorkerDefaults(t *testing.T) {
+	t.Setenv("MAIL_WORKER_TOKEN", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+
+	if cfg.MailWorkerToken != "" {
+		t.Errorf("MailWorkerToken = %q, want empty so the endpoint is unmounted", cfg.MailWorkerToken)
+	}
+	if got, want := cfg.MailWorkerLease, 5*time.Minute; got != want {
+		t.Errorf("MailWorkerLease = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerBatch, 20; got != want {
+		t.Errorf("MailWorkerBatch = %d, want %d", got, want)
+	}
+	if got, want := cfg.MailWorkerBackoffBase, 30*time.Second; got != want {
+		t.Errorf("MailWorkerBackoffBase = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerBackoffMax, time.Hour; got != want {
+		t.Errorf("MailWorkerBackoffMax = %s, want %s", got, want)
+	}
+	if got, want := cfg.MailWorkerJitter, 0.2; got != want {
+		t.Errorf("MailWorkerJitter = %v, want %v", got, want)
+	}
+}
+
+func TestLoadRejectsInvalidMailWorkerSettings(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+	}{
+		{name: "zero lease", env: map[string]string{"MAIL_WORKER_LEASE": "0s"}},
+		{name: "negative lease", env: map[string]string{"MAIL_WORKER_LEASE": "-1m"}},
+		{name: "zero batch", env: map[string]string{"MAIL_WORKER_BATCH": "0"}},
+		{name: "negative batch", env: map[string]string{"MAIL_WORKER_BATCH": "-1"}},
+		{name: "zero backoff base", env: map[string]string{"MAIL_WORKER_BACKOFF_BASE": "0s"}},
+		{name: "max shorter than base", env: map[string]string{
+			"MAIL_WORKER_BACKOFF_BASE": "2m",
+			"MAIL_WORKER_BACKOFF_MAX":  "1m",
+		}},
+		{name: "negative jitter", env: map[string]string{"MAIL_WORKER_JITTER": "-0.1"}},
+		{name: "full jitter", env: map[string]string{"MAIL_WORKER_JITTER": "1"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for key, value := range tt.env {
+				t.Setenv(key, value)
+			}
+			if _, err := Load(); err == nil {
+				t.Fatal("Load() error = nil, want an error")
+			}
+		})
+	}
+}

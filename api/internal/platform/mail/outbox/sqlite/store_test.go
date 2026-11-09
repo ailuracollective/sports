@@ -350,6 +350,114 @@ func TestConcurrentClaimsDoNotDuplicateJobs(t *testing.T) {
 	}
 }
 
+// ageClaim rewrites a claim's lease timestamp into the past, as if the
+// process that claimed it had died.
+func ageClaim(t *testing.T, db *bun.DB, id outbox.JobID, at time.Time) {
+	t.Helper()
+	_, err := db.NewRaw("UPDATE mail_outbox SET updated_at = ? WHERE id = ?",
+		at.UTC().Format("2006-01-02 15:04:05.999999-07:00"), string(id)).Exec(context.Background())
+	if err != nil {
+		t.Fatalf("age claim: %v", err)
+	}
+}
+
+func TestReclaimStaleRequeuesAnInterruptedJob(t *testing.T) {
+	store, db, _ := newStore(t)
+	ctx := context.Background()
+	id := enqueueAndClaim(t, store)
+	ageClaim(t, db, id, time.Now().Add(-time.Hour))
+
+	reclaimed, err := store.ReclaimStale(ctx, time.Now().UTC().Add(-time.Minute))
+	if err != nil {
+		t.Fatalf("ReclaimStale() error = %v", err)
+	}
+	if reclaimed != 1 {
+		t.Fatalf("ReclaimStale() = %d, want 1", reclaimed)
+	}
+
+	job, err := store.Get(ctx, id)
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if job.State != outbox.StatePending {
+		t.Fatalf("state = %q, want %q", job.State, outbox.StatePending)
+	}
+	if job.LastError != "lease expired" {
+		t.Errorf("last error = %q, want %q", job.LastError, "lease expired")
+	}
+
+	// The recovered job is claimable again and consumes one more attempt.
+	claimed, err := store.Claim(ctx, 1)
+	if err != nil {
+		t.Fatalf("Claim() error = %v", err)
+	}
+	if len(claimed) != 1 || claimed[0].ID != id || claimed[0].Attempts != 2 {
+		t.Fatalf("Claim() = %+v, want job %s with 2 attempts", claimed, id)
+	}
+}
+
+func TestReclaimStaleLeavesActiveAndPendingJobs(t *testing.T) {
+	store, db, _ := newStore(t)
+	ctx := context.Background()
+	activeID := enqueueAndClaim(t, store)
+	staleID := enqueueAndClaim(t, store)
+	if _, err := store.Enqueue(ctx, outbox.Request{Message: testMessage("pending")}); err != nil {
+		t.Fatalf("Enqueue() error = %v", err)
+	}
+	ageClaim(t, db, staleID, time.Now().Add(-time.Hour))
+
+	reclaimed, err := store.ReclaimStale(ctx, time.Now().UTC().Add(-time.Minute))
+	if err != nil {
+		t.Fatalf("ReclaimStale() error = %v", err)
+	}
+	if reclaimed != 1 {
+		t.Fatalf("ReclaimStale() = %d, want only the stale job", reclaimed)
+	}
+
+	active, err := store.Get(ctx, activeID)
+	if err != nil {
+		t.Fatalf("Get(active) error = %v", err)
+	}
+	if active.State != outbox.StateSending {
+		t.Errorf("active state = %q, want it left in %q", active.State, outbox.StateSending)
+	}
+
+	var pending int
+	if err := db.NewRaw("SELECT COUNT(*) FROM mail_outbox WHERE state = ?", string(outbox.StatePending)).Scan(ctx, &pending); err != nil {
+		t.Fatalf("count pending: %v", err)
+	}
+	if pending != 2 {
+		t.Errorf("pending jobs = %d, want 2 (the untouched queue job and the stale one)", pending)
+	}
+}
+
+func TestReclaimStaleFailsAnExhaustedJob(t *testing.T) {
+	store, db, _ := newStore(t)
+	ctx := context.Background()
+	id := enqueueAndClaim(t, store)
+	for attempt := 1; attempt < outbox.DefaultMaxAttempts; attempt++ {
+		if err := store.MarkRetry(ctx, id, errors.New("temporary"), time.Now().Add(-time.Hour)); err != nil {
+			t.Fatalf("MarkRetry() error = %v", err)
+		}
+		claimed, err := store.Claim(ctx, 1)
+		if err != nil || len(claimed) != 1 {
+			t.Fatalf("Claim() = %d jobs, %v; want the retried job", len(claimed), err)
+		}
+	}
+	ageClaim(t, db, id, time.Now().Add(-time.Hour))
+
+	if _, err := store.ReclaimStale(ctx, time.Now().UTC().Add(-time.Minute)); err != nil {
+		t.Fatalf("ReclaimStale() error = %v", err)
+	}
+	job, err := store.Get(ctx, id)
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if job.State != outbox.StateFailed {
+		t.Fatalf("state = %q, want %q after the last attempt was interrupted", job.State, outbox.StateFailed)
+	}
+}
+
 func TestMarkSentCompletesAClaimedJob(t *testing.T) {
 	store, _, _ := newStore(t)
 	ctx := context.Background()
