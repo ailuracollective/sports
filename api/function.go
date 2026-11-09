@@ -22,6 +22,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/health"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
+	"github.com/ailuracollective/sports/api/internal/platform/capability"
+	"github.com/ailuracollective/sports/api/internal/platform/capability/builtin"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
@@ -106,6 +108,15 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	}
 	docs.Register(r)
 	health.Register(r)
+
+	capabilityRegistry := capability.NewRegistry()
+	if err := capabilityRegistry.Register(builtin.Definitions()...); err != nil {
+		return nil, fmt.Errorf("register capabilities: %w", err)
+	}
+	if err := capabilityRegistry.Freeze(); err != nil {
+		return nil, fmt.Errorf("freeze capabilities: %w", err)
+	}
+
 	if err := auth.Bootstrap(cfg, db); err != nil {
 		return nil, err
 	}
