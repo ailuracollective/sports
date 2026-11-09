@@ -375,6 +375,7 @@ func newIdempotencyApp(t *testing.T) *idempotencyApp {
 		PasswordResetTTL:  30 * time.Minute,
 		WebURL:            "http://localhost:3000",
 		MailFrom:          "no-reply@sports.local",
+		MailAdapter:       "logger",
 		AllowedOrigins:    []string{"*"},
 		AllowedMethods:    []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:    []string{"Content-Type", "Authorization", "Idempotency-Key"},
