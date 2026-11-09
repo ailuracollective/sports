@@ -25,9 +25,16 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 		t.Fatalf("addPermissions() error = %v", err)
 	}
 
-	// Simulate a previously-migrated database: the catalog permissions
-	// existed only as seeds of the fresh migration, so drop their rows.
-	for _, name := range []string{"disciplines.read", "rulesets.publish"} {
+	// Simulate a previously-migrated database, where addPermissions did not
+	// seed the catalog permissions at all: drop every catalog row, so the
+	// count below proves the migration's literal list is complete.
+	catalogNames := []string{
+		"disciplines.read", "disciplines.create", "disciplines.update", "disciplines.deactivate",
+		"modalities.read", "modalities.create", "modalities.update", "modalities.deactivate",
+		"capabilities.read",
+		"rulesets.read", "rulesets.create", "rulesets.update", "rulesets.publish",
+	}
+	for _, name := range catalogNames {
 		if _, err := db.ExecContext(ctx, `DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE name = ?)`, name); err != nil {
 			t.Fatalf("delete role_permissions %s: %v", name, err)
 		}
@@ -57,12 +64,22 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	if want := len(domain.Catalog()); permissions != want {
 		t.Errorf("permissions = %d, want %d", permissions, want)
 	}
-	if got := selectCount(`
-SELECT count(*) FROM role_permissions rp
+	if got := selectCount(`SELECT count(*) FROM permissions WHERE name IN (
+		'disciplines.read', 'disciplines.create', 'disciplines.update', 'disciplines.deactivate',
+		'modalities.read', 'modalities.create', 'modalities.update', 'modalities.deactivate',
+		'capabilities.read',
+		'rulesets.read', 'rulesets.create', 'rulesets.update', 'rulesets.publish')`); got != len(catalogNames) {
+		t.Errorf("catalog permissions present = %d, want %d", got, len(catalogNames))
+	}
+	if got := selectCount(`SELECT count(*) FROM role_permissions rp
 JOIN roles r ON r.id = rp.role_id
 JOIN permissions p ON p.id = rp.permission_id
-WHERE r.name = 'admin' AND p.name IN ('disciplines.read', 'rulesets.publish')`); got != 2 {
-		t.Errorf("admin grants for catalog permissions = %d, want 2", got)
+WHERE r.name = 'admin' AND p.name IN (
+	'disciplines.read', 'disciplines.create', 'disciplines.update', 'disciplines.deactivate',
+	'modalities.read', 'modalities.create', 'modalities.update', 'modalities.deactivate',
+	'capabilities.read',
+	'rulesets.read', 'rulesets.create', 'rulesets.update', 'rulesets.publish')`); got != len(catalogNames) {
+		t.Errorf("admin grants for catalog permissions = %d, want %d", got, len(catalogNames))
 	}
 	// Existing grants stay intact.
 	if got := selectCount(`
@@ -71,5 +88,19 @@ JOIN roles r ON r.id = rp.role_id
 JOIN permissions p ON p.id = rp.permission_id
 WHERE r.name = 'user'`); got != 0 {
 		t.Errorf("user permissions = %d, want 0", got)
+	}
+
+	if err := dropCatalogPermissions(ctx, db); err != nil {
+		t.Fatalf("dropCatalogPermissions() error = %v", err)
+	}
+	if got := selectCount(`SELECT count(*) FROM permissions WHERE name IN (
+		'disciplines.read', 'disciplines.create', 'disciplines.update', 'disciplines.deactivate',
+		'modalities.read', 'modalities.create', 'modalities.update', 'modalities.deactivate',
+		'capabilities.read',
+		'rulesets.read', 'rulesets.create', 'rulesets.update', 'rulesets.publish')`); got != 0 {
+		t.Errorf("catalog permissions after drop = %d, want 0", got)
+	}
+	if got := selectCount(`SELECT count(*) FROM permissions`); got != len(domain.Catalog())-len(catalogNames) {
+		t.Errorf("permissions after drop = %d, want %d", got, len(domain.Catalog())-len(catalogNames))
 	}
 }
