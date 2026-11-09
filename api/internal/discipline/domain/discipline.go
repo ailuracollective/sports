@@ -59,6 +59,12 @@ func NormalizeText(value string) string {
 // ValidateDefinition returns every invalid field of a definition as a 422
 // validation error. It expects already normalized values.
 func ValidateDefinition(code, name, description string) error {
+	return apperr.Validation(definitionFieldErrors(code, name, description)...)
+}
+
+// definitionFieldErrors is the code, name and description check shared by
+// disciplines and modalities.
+func definitionFieldErrors(code, name, description string) []apperr.FieldError {
 	var fields []apperr.FieldError
 	switch {
 	case code == "":
@@ -78,5 +84,5 @@ func ValidateDefinition(code, name, description string) error {
 	if utf8.RuneCountInString(description) > MaxDescriptionLength {
 		fields = append(fields, apperr.FieldError{Field: "description", Detail: "must be at most 255 characters"})
 	}
-	return apperr.Validation(fields...)
+	return fields
 }
