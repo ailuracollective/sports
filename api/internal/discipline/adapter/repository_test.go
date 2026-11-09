@@ -286,6 +286,10 @@ func TestModalityRepositoryListIsScopedAndOrdered(t *testing.T) {
 	if err := repo.Create(ctx, testModality("modality-1", "football", "football-7", earlier)); err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
+	// The same timestamp as football-7 proves the code tie-break.
+	if err := repo.Create(ctx, testModality("modality-4", "football", "football-3x3", earlier)); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
 	if err := repo.Create(ctx, testModality("modality-3", "basketball", "basketball-3x3", earlier)); err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
@@ -294,11 +298,14 @@ func TestModalityRepositoryListIsScopedAndOrdered(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListByDiscipline() error = %v", err)
 	}
-	if len(list) != 2 {
-		t.Fatalf("len(list) = %d, want 2", len(list))
+	if len(list) != 3 {
+		t.Fatalf("len(list) = %d, want 3", len(list))
 	}
-	if list[0].Code != "football-7" || list[1].Code != "football-11" {
-		t.Errorf("list order = %q, %q; want football-7, football-11", list[0].Code, list[1].Code)
+	want := []string{"football-3x3", "football-7", "football-11"}
+	for i, code := range want {
+		if list[i].Code != code {
+			t.Fatalf("list order = %q, %q, %q; want %v", list[0].Code, list[1].Code, list[2].Code, want)
+		}
 	}
 }
 
