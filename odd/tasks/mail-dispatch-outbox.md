@@ -85,7 +85,12 @@ Issue: [#45](https://github.com/ailuracollective/sports/issues/45) —
     cutoff in one statement; batch it if a deployment's outbox grows large.
   - **SUGGESTION (readability)** — `ValidateRequest` measures the raw key
     before `NormalizeKey`; a padded key whose trimmed form fits is rejected.
-    Normalize before validating.
+    Fixed in `4e72a9a` on the contract branch: `ValidateRequest` validates the
+    normalized key, so the raw form never decides.
+- **L6** — Second review pass corrected two more edges: the dedupe fallback
+  select no longer fails when the conflicting row was purged between the
+  conflict and the read (the store retries the insert instead), and
+  `errorText` now truncates `last_error` on a rune boundary.
 - **L5** — The composition root merges the auth and outbox migrations with one
   helper, `allMigrations`, and a startup test asserts both sets are present, so
   a slice cannot silently stop applying its schema.

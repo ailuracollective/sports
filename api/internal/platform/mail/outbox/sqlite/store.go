@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -94,29 +95,38 @@ func (s *Store) enqueue(ctx context.Context, db bun.IDB, req outbox.Request) (ou
 		row.DedupeKey = &key
 	}
 
-	insert := db.NewInsert().Model(&row)
-	if key != "" {
-		insert = insert.On("CONFLICT (dedupe_key) DO NOTHING")
-	}
-	result, err := insert.Exec(ctx)
-	if err != nil {
-		return "", fmt.Errorf("mail outbox: enqueue: %w", err)
-	}
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return "", fmt.Errorf("mail outbox: enqueue: %w", err)
-	}
-	if affected > 0 {
-		return outbox.JobID(row.ID), nil
-	}
+	for {
+		insert := db.NewInsert().Model(&row)
+		if key != "" {
+			insert = insert.On("CONFLICT (dedupe_key) DO NOTHING")
+		}
+		result, err := insert.Exec(ctx)
+		if err != nil {
+			return "", fmt.Errorf("mail outbox: enqueue: %w", err)
+		}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return "", fmt.Errorf("mail outbox: enqueue: %w", err)
+		}
+		if affected > 0 {
+			return outbox.JobID(row.ID), nil
+		}
 
-	// The deduplication key already exists: a retried enqueue returns the
-	// original identifier instead of storing a second job.
-	var existing jobRow
-	if err := db.NewSelect().Model(&existing).Column("id").Where("o.dedupe_key = ?", key).Scan(ctx); err != nil {
-		return "", fmt.Errorf("mail outbox: resolve dedupe key: %w", err)
+		// The deduplication key already exists: a retried enqueue returns the
+		// original identifier instead of storing a second job.
+		var existing jobRow
+		err = db.NewSelect().Model(&existing).Column("id").Where("o.dedupe_key = ?", key).Scan(ctx)
+		if database.IsNotFound(err) {
+			// The conflicting row was purged between the insert and the
+			// select, so the key is free again; store a new job instead of
+			// failing the retried enqueue.
+			continue
+		}
+		if err != nil {
+			return "", fmt.Errorf("mail outbox: resolve dedupe key: %w", err)
+		}
+		return outbox.JobID(existing.ID), nil
 	}
-	return outbox.JobID(existing.ID), nil
 }
 
 // Get returns one job or outbox.ErrNotFound.
@@ -287,8 +297,13 @@ func errorText(cause error) string {
 		return ""
 	}
 	text := cause.Error()
-	if len(text) > maxErrorLength {
-		return text[:maxErrorLength]
+	if len(text) <= maxErrorLength {
+		return text
 	}
-	return text
+	// End on a rune boundary so last_error stays valid UTF-8.
+	cut := maxErrorLength
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut]
 }
