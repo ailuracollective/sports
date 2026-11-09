@@ -25,6 +25,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -147,6 +148,16 @@ func TestIntegrationAdminIdempotency(t *testing.T) {
 	})
 }
 
+// mustStateMachines builds the shared state machines or fails the test.
+func mustStateMachines(t *testing.T) statemachine.Service {
+	t.Helper()
+	machines, err := newStateMachines()
+	if err != nil {
+		t.Fatalf("newStateMachines() error = %v", err)
+	}
+	return machines
+}
+
 // newIdempotencyApp assembles the production graph over an isolated SQLite
 // database and a real Valkey store. It skips unless CACHE_TEST_ADDR is set.
 func newIdempotencyApp(t *testing.T) *idempotencyApp {
@@ -182,11 +193,15 @@ func newIdempotencyApp(t *testing.T) *idempotencyApp {
 		AllowedMethods:    []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:    []string{"Content-Type", "Authorization", "Idempotency-Key"},
 	}
-	service, err := newIdempotencyService(cfg, reservations)
+	machines, err := newStateMachines()
+	if err != nil {
+		t.Fatalf("newStateMachines() error = %v", err)
+	}
+	service, err := newIdempotencyService(cfg, reservations, machines)
 	if err != nil {
 		t.Fatalf("newIdempotencyService() error = %v", err)
 	}
-	router, err := buildRouter(cfg, zerolog.Nop(), db, store, service)
+	router, err := buildRouter(cfg, zerolog.Nop(), db, store, service, machines)
 	if err != nil {
 		t.Fatalf("buildRouter() error = %v", err)
 	}

@@ -23,7 +23,7 @@ func TestIntegrationIdempotentConcurrentConflict(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Idempotency() error = %v", err)
 	}
-	service, err := newIdempotencyService(config.Config{}, reservations)
+	service, err := newIdempotencyService(config.Config{}, reservations, mustStateMachines(t))
 	if err != nil {
 		t.Fatalf("newIdempotencyService() error = %v", err)
 	}
@@ -89,7 +89,7 @@ func TestIntegrationIdempotentRetainsAfterClientDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Idempotency() error = %v", err)
 	}
-	service, err := newIdempotencyService(config.Config{}, reservations)
+	service, err := newIdempotencyService(config.Config{}, reservations, mustStateMachines(t))
 	if err != nil {
 		t.Fatalf("newIdempotencyService() error = %v", err)
 	}
@@ -133,7 +133,7 @@ func TestIntegrationIdempotentExpiry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Idempotency() error = %v", err)
 	}
-	service, err := newIdempotencyService(config.Config{IdempotencyRetentionTTL: 50 * time.Millisecond}, reservations)
+	service, err := newIdempotencyService(config.Config{IdempotencyRetentionTTL: 50 * time.Millisecond}, reservations, mustStateMachines(t))
 	if err != nil {
 		t.Fatalf("newIdempotencyService() error = %v", err)
 	}
@@ -187,7 +187,7 @@ func TestIntegrationIdempotentOutage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Idempotency() error = %v", err)
 	}
-	service, err := newIdempotencyService(config.Config{}, reservations)
+	service, err := newIdempotencyService(config.Config{}, reservations, mustStateMachines(t))
 	if err != nil {
 		t.Fatalf("newIdempotencyService() error = %v", err)
 	}

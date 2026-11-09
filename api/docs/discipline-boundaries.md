@@ -208,11 +208,9 @@ Order matters at four points:
    `Freeze()`. A duplicate or malformed definition stops startup.
 3. Build one state-machine service and freeze its registry only after every
    definition is registered: `idempotency.Definition()` and
-   `ruleset.Definition()`. `newIdempotencyService` (`function.go:113`) already
-   creates, registers and freezes a registry of its own, so a second definition
-   cannot be added today: registry creation must move to a shared constructor
-   that the idempotency service and `ruleset.Register` both receive, before the
-   publication lifecycle is registered.
+   `ruleset.Definition()`. `router` builds it once (`newStateMachines` in
+   `app.go`) and hands the same service to the idempotency service and to
+   `ruleset.Register`, so a new lifecycle definition is added in one place.
 4. Assemble the router: docs, health, `auth.Bootstrap`, `auth.Register`,
    `discipline.Bootstrap` (built-in seeds, after migrations),
    `discipline.Register`, `ruleset.Register`.

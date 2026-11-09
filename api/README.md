@@ -195,7 +195,7 @@ internal/platform/cache/          Store contract, errors, TTL rules, typed helpe
 internal/platform/cache/valkey/   Valkey adapter (one pooled client per process)
 ```
 
-The composition root (`function.go`) opens the store once and shares it.
+The composition root (`infra.go`) opens the store once and shares it.
 Opening does not dial the server: the pool connects lazily, retries once per
 operation and reconnects after network failures. `Store.Close` releases the
 pool; Cloud Run ends the process without a shutdown hook, so process lifetime is
@@ -704,7 +704,7 @@ the permission is recreated with the same name and granted again.
 The contract lives in `internal/docs/openapi.yaml` and is embedded in the binary
 with `go:embed`; nothing is generated or copied at deploy time. Edit that file
 in the same change that adds or changes an endpoint, then keep `paths` in sync
-with the routes registered in `function.go`.
+with the routes registered in the composition root (`app.go`).
 
 `GET /api/docs` renders it with [Scalar](https://scalar.com). The page loads the
 Scalar bundle from jsDelivr, pinned by `scalarVersion` in
@@ -809,7 +809,9 @@ Clean Architecture organized by domain: each feature is a vertical slice that
 only exposes what it needs, and dependencies point inward.
 
 ```
-function.go          composition root: the only one that knows every slice
+function.go          composition root entry point (init + startup order)
+app.go               composition root: shared services and router assembly
+infra.go             composition root: process-wide DB/cache singletons + migrations
 cmd/local/           local server (Functions Framework)
 internal/
   platform/
