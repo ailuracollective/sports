@@ -19,3 +19,20 @@ type DisciplineRepository interface {
 	// discipline is a no-op that returns the stored row.
 	Deactivate(ctx context.Context, id string, at time.Time) (domain.Discipline, error)
 }
+
+// ModalityRepository stores discipline modalities. Implementations return
+// apperr.ErrNotFound when a lookup matches no row and apperr.ErrConflict when a
+// write reuses a code within the same discipline.
+type ModalityRepository interface {
+	Create(ctx context.Context, modality domain.Modality) error
+	ByID(ctx context.Context, id string) (domain.Modality, error)
+	// ListByDiscipline returns the modalities of one discipline in a stable
+	// order.
+	ListByDiscipline(ctx context.Context, disciplineID string) ([]domain.Modality, error)
+	// Update changes the display name and description and returns the stored
+	// row. The code and the parent never change.
+	Update(ctx context.Context, id, name, description string, at time.Time) (domain.Modality, error)
+	// Deactivate marks a modality inactive. Deactivating an inactive modality
+	// is a no-op that returns the stored row.
+	Deactivate(ctx context.Context, id string, at time.Time) (domain.Modality, error)
+}

@@ -5,9 +5,9 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: the catalog is implemented; modalities, capabilities, rulesets and
-publication are still design. No production endpoint ships with this document;
-it is the specification the remaining slices build from.
+Status: the catalog and its modalities are implemented; capabilities, rulesets
+and publication are still design. No production endpoint ships with this
+document; it is the specification the remaining slices build from.
 
 ## Decisions
 
@@ -113,8 +113,9 @@ ruleset_version_transitions
    and cannot be deleted or re-coded; at most deactivated.
 4. Nothing is hard-deleted: disciplines and modalities deactivate; published
    ruleset versions are never deleted.
-5. A row cannot be deactivated while an active child depends on it; the use
-   case checks this in the same transaction.
+5. A row cannot be deactivated while an active child depends on it. The
+   deactivation is one conditional `UPDATE ... WHERE NOT EXISTS (active child)`,
+   so the check and the write cannot diverge.
 6. A capability code and version must exist in the frozen registry when a
    binding or a version parameter is written. Capability codes are dotted
    (`area.behaviour`) and versions are integers starting at 1.
@@ -233,6 +234,7 @@ reordering an applied one. These prefixes are frozen:
 | `20260107000000` | `add_permissions` |
 | `20260108000000` | `create_mail_outbox` |
 | `20260109000000` | `create_disciplines` |
+| `20260110000000` | `create_modalities` |
 
 The rules:
 
@@ -366,7 +368,7 @@ revision, after the read path is measured. Drafts are never cached.
 
 | Criterion | Proof |
 |-----------|-------|
-| Applied migration identifiers preserved | The nine prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
+| Applied migration identifiers preserved | The ten prefixes are listed and frozen here. The auth and discipline migration tests pin their own prefixes, `TestMigrationsCoverEverySlice` asserts the merged set, and `database.ValidateMigrations` rejects a reused prefix at startup. |
 | Collisions and ordering addressed | Startup validation, the repository-wide test and the prefix rules above. |
 | No assumption of teams, periods or sets | Schema has no such columns; the chess counterexample and a zero-binding modality are valid. |
 | Decision records constraints and unresolved dependencies | This document, sections above. |

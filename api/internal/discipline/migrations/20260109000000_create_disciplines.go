@@ -14,6 +14,7 @@ import (
 func Migrations() *migrate.Migrations {
 	m := migrate.NewMigrations()
 	registerDisciplines(m)
+	registerModalities(m)
 	return m
 }
 
