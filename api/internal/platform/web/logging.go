@@ -181,9 +181,9 @@ func requestID(inbound string) string {
 
 	var buf [16]byte
 	if _, err := rand.Read(buf[:]); err != nil {
-		// crypto/rand does not fail in practice; keep serving requests with a
-		// time-based ID rather than failing them.
-		return fmt.Sprintf("ts-%d", time.Now().UnixNano())
+		// crypto/rand failing means the runtime is broken; a time-based id
+		// would be predictable and clash, so serve without one instead.
+		return ""
 	}
 	return hex.EncodeToString(buf[:])
 }
