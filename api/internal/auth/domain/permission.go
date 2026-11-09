@@ -43,6 +43,20 @@ const (
 	PermissionPermissionsCreate      = "permissions.create"
 	PermissionPermissionsUpdate      = "permissions.update"
 	PermissionPermissionsDelete      = "permissions.delete"
+
+	PermissionDisciplinesRead       = "disciplines.read"
+	PermissionDisciplinesCreate     = "disciplines.create"
+	PermissionDisciplinesUpdate     = "disciplines.update"
+	PermissionDisciplinesDeactivate = "disciplines.deactivate"
+	PermissionModalitiesRead        = "modalities.read"
+	PermissionModalitiesCreate      = "modalities.create"
+	PermissionModalitiesUpdate      = "modalities.update"
+	PermissionModalitiesDeactivate  = "modalities.deactivate"
+	PermissionCapabilitiesRead      = "capabilities.read"
+	PermissionRulesetsRead          = "rulesets.read"
+	PermissionRulesetsCreate        = "rulesets.create"
+	PermissionRulesetsUpdate        = "rulesets.update"
+	PermissionRulesetsPublish       = "rulesets.publish"
 )
 
 // accessNamePattern accepts lowercase names that start with a letter and use
@@ -93,6 +107,19 @@ func Catalog() []PermissionSeed {
 		{Name: PermissionPermissionsCreate, Description: "Create permissions"},
 		{Name: PermissionPermissionsUpdate, Description: "Rename or describe permissions"},
 		{Name: PermissionPermissionsDelete, Description: "Delete permissions"},
+		{Name: PermissionDisciplinesRead, Description: "Read disciplines"},
+		{Name: PermissionDisciplinesCreate, Description: "Create disciplines"},
+		{Name: PermissionDisciplinesUpdate, Description: "Update disciplines"},
+		{Name: PermissionDisciplinesDeactivate, Description: "Deactivate disciplines"},
+		{Name: PermissionModalitiesRead, Description: "Read modalities"},
+		{Name: PermissionModalitiesCreate, Description: "Create modalities"},
+		{Name: PermissionModalitiesUpdate, Description: "Update modalities"},
+		{Name: PermissionModalitiesDeactivate, Description: "Deactivate modalities"},
+		{Name: PermissionCapabilitiesRead, Description: "Read capabilities"},
+		{Name: PermissionRulesetsRead, Description: "Read rulesets"},
+		{Name: PermissionRulesetsCreate, Description: "Create rulesets"},
+		{Name: PermissionRulesetsUpdate, Description: "Update rulesets"},
+		{Name: PermissionRulesetsPublish, Description: "Publish rulesets"},
 	}
 }
 

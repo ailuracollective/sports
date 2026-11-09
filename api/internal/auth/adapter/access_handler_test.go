@@ -97,8 +97,8 @@ func TestAdminPermissionsCRUD(t *testing.T) {
 		t.Fatalf("list status = %d, want %d", rec.Code, http.StatusOK)
 	}
 	list := decodeCollection(t, rec)
-	if len(list.Data) != 16 {
-		t.Fatalf("permissions = %d, want 16", len(list.Data))
+	if want := len(domain.Catalog()) + 1; len(list.Data) != want {
+		t.Fatalf("permissions = %d, want %d", len(list.Data), want)
 	}
 
 	rec = doRequest(t, router, http.MethodGet, "/api/admin/permissions/"+id, "", token)

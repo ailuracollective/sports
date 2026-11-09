@@ -647,6 +647,17 @@ Every admin route declares the permission it needs with
 | `permissions.*`               | `GET/POST /api/admin/permissions` and `GET/PATCH/DELETE /api/admin/permissions/{id}` |
 | `roles.*`                     | `GET/POST /api/admin/roles` and `GET/PATCH/DELETE /api/admin/roles/{id}` |
 | `roles.permissions.update`    | `PUT /api/admin/roles/{id}/permissions` |
+| `disciplines.read` / `disciplines.create` / `disciplines.update` / `disciplines.deactivate` | Reserved for future discipline routes; seeded and granted to `admin` |
+| `modalities.read` / `modalities.create` / `modalities.update` / `modalities.deactivate` | Reserved for future modality routes; seeded and granted to `admin` |
+| `capabilities.read`           | Reserved for future capability list; seeded and granted to `admin` |
+| `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | Reserved for future ruleset routes; seeded and granted to `admin` |
+
+The discipline, modality, capability and ruleset permissions are seeded by the
+catalog migration and granted to `admin`, but the discipline and ruleset
+routes are not mounted yet, so these names protect no endpoint today. When
+those routes land they must declare the matching name with
+`web.RequirePermission`; `rulesets.publish` stays a separate grant from
+`rulesets.update`.
 
 The self-service authentication routes (`/api/auth/me`, logout and password
 change) require only a valid access token.
