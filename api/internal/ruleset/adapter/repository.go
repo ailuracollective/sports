@@ -203,6 +203,90 @@ func (r *VersionRepository) UpdateDraft(ctx context.Context, id string, expected
 	return stored, nil
 }
 
+// Transition moves a revision from one lifecycle state to the next. The
+// stored state and the counter are part of the UPDATE, so concurrent
+// publication attempts cannot silently overwrite each other: zero affected
+// rows becomes apperr.ErrConflict, and a missing row stays
+// apperr.ErrNotFound. The audit record is appended in the same
+// transaction, so a move without its actor, event and time cannot persist.
+// Publishing records actor and time on the revision itself.
+func (r *VersionRepository) Transition(ctx context.Context, id, from, to, event, actor string, expectedVersion int, at time.Time) (domain.Version, error) {
+	stored := domain.Version{}
+	err := r.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		update := tx.NewUpdate().Model((*versionModel)(nil)).
+			Set("state = ?", to).
+			Set("version = version + 1").
+			Set("updated_at = ?", at.UTC()).
+			Where("rv.id = ?", id).
+			Where("rv.state = ?", from).
+			Where("rv.version = ?", expectedVersion)
+		if to == domain.StatePublished {
+			update = update.Set("published_by = ?", actor).Set("published_at = ?", at.UTC())
+		}
+		result, err := update.Exec(ctx)
+		if err != nil {
+			return fmt.Errorf("transition version: %w", err)
+		}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("transition version: %w", err)
+		}
+		if affected == 0 {
+			if _, err := r.load(ctx, tx, id); err != nil {
+				return err
+			}
+			return fmt.Errorf("transition version: %w", apperr.ErrConflict)
+		}
+		audit := transitionModel{
+			VersionID: id,
+			FromState: from,
+			ToState:   to,
+			Event:     event,
+			Actor:     actor,
+			CreatedAt: at.UTC(),
+		}
+		if _, err := tx.NewInsert().Model(&audit).Exec(ctx); err != nil {
+			return fmt.Errorf("record transition audit: %w", err)
+		}
+		loaded, err := r.load(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		stored = loaded
+		return nil
+	})
+	if err != nil {
+		if database.IsBusy(err) {
+			return domain.Version{}, fmt.Errorf("transition version: %w", apperr.ErrConflict)
+		}
+		return domain.Version{}, err
+	}
+	return stored, nil
+}
+
+// Transitions lists the audit records of one revision, oldest first.
+func (r *VersionRepository) Transitions(ctx context.Context, versionID string) ([]domain.TransitionRecord, error) {
+	var rows []transitionModel
+	if err := r.db.NewSelect().Model(&rows).
+		Where("rvt.ruleset_version_id = ?", versionID).
+		Order("rvt.id ASC").
+		Scan(ctx); err != nil {
+		return nil, fmt.Errorf("list transition audit: %w", err)
+	}
+	records := make([]domain.TransitionRecord, 0, len(rows))
+	for _, row := range rows {
+		records = append(records, domain.TransitionRecord{
+			VersionID: row.VersionID,
+			From:      row.FromState,
+			To:        row.ToState,
+			Event:     row.Event,
+			Actor:     row.Actor,
+			At:        row.CreatedAt,
+		})
+	}
+	return records, nil
+}
+
 // load returns one revision with its capability parameters.
 func (r *VersionRepository) load(ctx context.Context, db bun.IDB, id string) (domain.Version, error) {
 	var model versionModel

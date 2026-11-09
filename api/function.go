@@ -191,8 +191,8 @@ func newMailTransport(cfg config.Config) (mail.Transport, error) {
 // a missing definition or an invalid option stops the process at startup.
 func newIdempotencyService(cfg config.Config, reservations cache.IdempotencyStore) (*idempotency.Service, error) {
 	registry := statemachine.NewRegistry()
-	if err := registry.Register(idempotency.Definition()); err != nil {
-		return nil, fmt.Errorf("register idempotency definition: %w", err)
+	if err := registry.Register(idempotency.Definition(), ruleset.Definition()); err != nil {
+		return nil, fmt.Errorf("register state machine definitions: %w", err)
 	}
 	registry.Freeze()
 

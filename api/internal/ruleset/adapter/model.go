@@ -35,6 +35,20 @@ type versionModel struct {
 	UpdatedAt   time.Time  `bun:",notnull"`
 }
 
+// transitionModel is one audit entry of a revision lifecycle move. Rows
+// are append-only: the current state always lives on the revision row.
+type transitionModel struct {
+	bun.BaseModel `bun:"table:ruleset_version_transitions,alias:rvt"`
+
+	ID        int64     `bun:",pk,autoincrement"`
+	VersionID string    `bun:"ruleset_version_id,notnull"`
+	FromState string    `bun:"from_state,notnull"`
+	ToState   string    `bun:"to_state,notnull"`
+	Event     string    `bun:",notnull"`
+	Actor     string    `bun:",notnull"`
+	CreatedAt time.Time `bun:"created_at,notnull"`
+}
+
 // capabilityModel is one typed parameter snapshot inside a revision. The
 // capability version is stored per row, so a schema bump cannot reinterpret
 // previously published values.

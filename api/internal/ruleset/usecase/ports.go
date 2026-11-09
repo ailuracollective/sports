@@ -36,4 +36,11 @@ type VersionRepository interface {
 	// UpdateDraft replaces the draft parameters when the stored state is
 	// still draft and the counter still equals expectedVersion.
 	UpdateDraft(ctx context.Context, id string, expectedVersion int, capabilities []domain.CapabilityValue, at time.Time) (domain.Version, error)
+	// Transition moves a revision from its stored state to the next state
+	// when the counter still equals expectedVersion, and appends one audit
+	// record. A state or counter mismatch is apperr.ErrConflict; a missing
+	// row is apperr.ErrNotFound.
+	Transition(ctx context.Context, id, from, to, event, actor string, expectedVersion int, at time.Time) (domain.Version, error)
+	// Transitions lists the audit records of one revision, oldest first.
+	Transitions(ctx context.Context, versionID string) ([]domain.TransitionRecord, error)
 }
