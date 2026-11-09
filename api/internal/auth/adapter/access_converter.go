@@ -1,3 +1,4 @@
+// Package adapter implements the auth HTTP handlers and repositories.
 package adapter
 
 import (

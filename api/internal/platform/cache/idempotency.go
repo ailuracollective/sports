@@ -12,6 +12,7 @@ var ErrInvalidReservation = errors.New("cache: invalid idempotency reservation")
 // IdempotencyState describes the stored request lifecycle.
 type IdempotencyState string
 
+// IdempotencyState values an IdempotencyRecord can hold.
 const (
 	IdempotencyProcessing IdempotencyState = "processing"
 	IdempotencyCompleted  IdempotencyState = "completed"

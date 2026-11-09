@@ -39,7 +39,7 @@ func TestRulesetColumnsStayStructureFree(t *testing.T) {
 			"capability_code", "capability_version", "parameters", "ruleset_version_id",
 		},
 	} {
-		columns := columnsOf(t, ctx, db, table)
+		columns := columnsOf(ctx, t, db, table)
 		sort.Strings(columns)
 		if len(columns) != len(want) {
 			t.Fatalf("%s columns = %v, want %v", table, columns, want)
@@ -52,7 +52,7 @@ func TestRulesetColumnsStayStructureFree(t *testing.T) {
 	}
 }
 
-func columnsOf(t *testing.T, ctx context.Context, db *bun.DB, table string) []string {
+func columnsOf(ctx context.Context, t *testing.T, db *bun.DB, table string) []string {
 	t.Helper()
 
 	rows, err := db.QueryContext(ctx, `SELECT name FROM pragma_table_info(?)`, table)

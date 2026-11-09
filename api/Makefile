@@ -12,6 +12,11 @@ CACHE_TEST_ADDR     ?= 127.0.0.1:6379
 CACHE_TEST_PASSWORD ?= sports-dev
 CACHE_TEST_DB       ?= 15
 
+# Linter: go vet plus revive (default rules, no config file). The version is
+# pinned and kept in sync with .github/workflows/ci_api.yml. The module path
+# stays mgechev/revive (repo: revive-lint/revive); published paths are immutable.
+REVIVE_VERSION := v1.17.1
+
 SONAR_HOST_URL ?= http://127.0.0.1:9000
 # Scanner runs from the sonarsource/sonar-scanner-cli image; SONAR_TOKEN
 # must be exported in the shell. Find it under My Account > Security in SonarQube.
@@ -34,6 +39,7 @@ test-cache:
 
 lint:
 	go vet ./...
+	go run github.com/mgechev/revive@$(REVIVE_VERSION) -config revive.toml ./...
 
 format:
 	gofmt -l -w .

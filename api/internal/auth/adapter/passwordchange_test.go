@@ -26,7 +26,7 @@ func newLiveSession(t *testing.T, sessions *SessionRepository, userID string) {
 	}
 }
 
-func liveRefreshTokens(t *testing.T, db *bun.DB, ctx context.Context, userID string) int {
+func liveRefreshTokens(ctx context.Context, t *testing.T, db *bun.DB, userID string) int {
 	t.Helper()
 	var live int
 	if err := db.NewSelect().
@@ -56,7 +56,7 @@ func TestChangePasswordAppliesTheHashAndRevokesSessionsTogether(t *testing.T) {
 	if got, err := users.TokenVersion(ctx, "user-1"); err != nil || got != 1 {
 		t.Errorf("TokenVersion() = %d, %v; want 1", got, err)
 	}
-	if got := liveRefreshTokens(t, db, ctx, "user-1"); got != 0 {
+	if got := liveRefreshTokens(ctx, t, db, "user-1"); got != 0 {
 		t.Errorf("live refresh tokens = %d, want 0", got)
 	}
 }
@@ -83,7 +83,7 @@ func TestChangePasswordRollsTheRevocationBack(t *testing.T) {
 	if err := repo.Change(ctx, "user-1", "new-hash", time.Date(2026, 2, 1, 10, 0, 0, 0, time.UTC)); err == nil {
 		t.Fatal("Change() error = nil, want the intentional update failure")
 	}
-	if got := liveRefreshTokens(t, db, ctx, "user-1"); got != 1 {
+	if got := liveRefreshTokens(ctx, t, db, "user-1"); got != 1 {
 		t.Errorf("live refresh tokens = %d, want 1: the revocation must roll back", got)
 	}
 }

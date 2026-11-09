@@ -103,7 +103,7 @@ func (f *fakeVersions) UpdateDraft(_ context.Context, id string, expectedVersion
 	return f.updatedResult, f.updatedErr
 }
 
-func (f *fakeVersions) Transitions(_ context.Context, versionID string) ([]domain.TransitionRecord, error) {
+func (f *fakeVersions) Transitions(_ context.Context, _ string) ([]domain.TransitionRecord, error) {
 	return f.audit, nil
 }
 

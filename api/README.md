@@ -19,7 +19,7 @@ make dev        # build and run on :8080 with live reload (Air)
 make build      # go build -o bin/sports-api ./cmd/local
 make test       # go test ./... (integration tests skip without CACHE_TEST_ADDR)
 make test-cache # cache unit + integration tests against a real Valkey
-make lint       # go vet ./...
+make lint       # go vet + revive ./... (revive.toml: 500-line limit)
 make format     # gofmt -l -w .
 make sonar      # SonarQube analysis (needs SONAR_TOKEN and Docker)
 ```

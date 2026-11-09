@@ -1,3 +1,4 @@
+// Package usecase implements the discipline use cases.
 package usecase
 
 import (

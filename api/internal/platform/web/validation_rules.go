@@ -208,14 +208,14 @@ func validateMinBytes(field validator.FieldLevel) bool {
 	if field.Field().Kind() != reflect.String {
 		return false
 	}
-	min, err := strconv.Atoi(field.Param())
-	return err == nil && len(field.Field().String()) >= min
+	limit, err := strconv.Atoi(field.Param())
+	return err == nil && len(field.Field().String()) >= limit
 }
 
 func validateMaxBytes(field validator.FieldLevel) bool {
 	if field.Field().Kind() != reflect.String {
 		return false
 	}
-	max, err := strconv.Atoi(field.Param())
-	return err == nil && len(field.Field().String()) <= max
+	limit, err := strconv.Atoi(field.Param())
+	return err == nil && len(field.Field().String()) <= limit
 }

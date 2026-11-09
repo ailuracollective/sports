@@ -30,7 +30,7 @@ func (s *enqueuerStub) Enqueue(_ context.Context, req outbox.Request) (outbox.Jo
 	return s.id, s.err
 }
 
-func (s *enqueuerStub) EnqueueInTx(_ context.Context, tx any, req outbox.Request) (outbox.JobID, error) {
+func (s *enqueuerStub) EnqueueInTx(_ context.Context, _ any, req outbox.Request) (outbox.JobID, error) {
 	return s.Enqueue(context.Background(), req)
 }
 

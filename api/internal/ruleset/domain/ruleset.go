@@ -19,6 +19,7 @@ const (
 	StateSuperseded = "superseded"
 )
 
+// The maximum lengths of a ruleset name and description.
 const (
 	MaxNameLength        = 120
 	MaxDescriptionLength = 255
