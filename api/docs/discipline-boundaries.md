@@ -5,8 +5,9 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: the catalog and its modalities are implemented; capabilities, rulesets
-and publication are still design. No production endpoint ships with this
+Status: the catalog, its modalities, the capability registry and draft
+ruleset storage are implemented; publication (`#17`) and the JSON:API
+resources (`#19`) are still design. No production endpoint ships with this
 document; it is the specification the remaining slices build from.
 
 ## Decisions
@@ -235,6 +236,7 @@ reordering an applied one. These prefixes are frozen:
 | `20260108000000` | `create_mail_outbox` |
 | `20260109000000` | `create_disciplines` |
 | `20260110000000` | `create_modalities` |
+| `20260111000000` | `create_rulesets` |
 
 The rules:
 
