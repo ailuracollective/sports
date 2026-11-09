@@ -43,6 +43,19 @@ func TestSendRecordsMessages(t *testing.T) {
 	}
 }
 
+func TestSendRejectsAnInvalidMessage(t *testing.T) {
+	transport := New()
+
+	msg := message("reset")
+	msg.To = nil
+	if _, err := transport.Send(context.Background(), msg); !errors.Is(err, mail.ErrInvalidMessage) {
+		t.Fatalf("Send() error = %v, want ErrInvalidMessage", err)
+	}
+	if got := len(transport.Messages()); got != 0 {
+		t.Errorf("Messages() returned %d messages, want none for an invalid message", got)
+	}
+}
+
 func TestSendReturnsTheConfiguredFailureWithoutRecording(t *testing.T) {
 	transport := New()
 	transport.FailWith(mail.ErrUnavailable)

@@ -32,9 +32,13 @@ func (t *Transport) FailWith(err error) {
 	t.err = err
 }
 
-// Send records msg and returns an empty result. It skips mail.ValidateMessage:
-// the fake exists so tests assert on whatever reached it.
+// Send validates msg and records it, returning an empty result. The fake
+// mirrors the contract: validation fires only when a caller builds an invalid
+// message, which is what tests must catch.
 func (t *Transport) Send(ctx context.Context, msg mail.Message) (mail.Result, error) {
+	if err := mail.ValidateMessage(msg); err != nil {
+		return mail.Result{}, err
+	}
 	if err := ctx.Err(); err != nil {
 		return mail.Result{}, err
 	}
