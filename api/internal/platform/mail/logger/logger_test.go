@@ -27,7 +27,7 @@ func validMessage() mail.Message {
 	}
 }
 
-func TestSendLogsTheMessage(t *testing.T) {
+func TestSendLogsTheEnvelopeWithoutTheBody(t *testing.T) {
 	var buf bytes.Buffer
 	transport := newTransport(&buf)
 
@@ -36,9 +36,14 @@ func TestSendLogsTheMessage(t *testing.T) {
 	}
 
 	logged := buf.String()
-	for _, want := range []string{"ada@example.com", "Reset your Sports password", "reset-password?token=abc"} {
+	for _, want := range []string{"ada@example.com", "Reset your Sports password"} {
 		if !strings.Contains(logged, want) {
 			t.Errorf("log output does not contain %q:\n%s", want, logged)
+		}
+	}
+	for _, secret := range []string{"reset-password?token=abc", "Open http"} {
+		if strings.Contains(logged, secret) {
+			t.Errorf("log output leaks message content %q:\n%s", secret, logged)
 		}
 	}
 }

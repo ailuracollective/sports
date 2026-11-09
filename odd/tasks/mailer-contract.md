@@ -106,3 +106,16 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   TLS case: a mandatory TLS policy against a plaintext server fails as
   `ErrUnavailable` and delivers nothing. README and `api/AGENTS.md` list the
   test adapter. Go suite passes. Route: inline (trigger: none).
+- **L10** — Follow-up [#47](https://github.com/ailuracollective/sports/issues/47)
+  (`improvement: migrate password reset to shared mailer`): the auth mailer
+  became `adapter.PasswordResetNotifier`, which composes the message in the auth
+  slice and calls `outbox.Dispatcher.SendNow`; `auth.Register` now receives the
+  shared dispatcher the composition root builds once. Direct dispatch is
+  deliberate: reset tokens expire after `PASSWORD_RESET_TTL`, so a deferred link
+  could arrive dead, and the request logs an immediate failure. The development
+  `logger` transport no longer logs the body (recipients, subject and body size
+  only), so reset tokens and links never reach the logs; local end-to-end
+  testing uses the SMTP adapter against a catcher such as Mailpit. Tests cover
+  immediate dispatch, no enqueue, dispatcher failure, sender validation, unsafe
+  display names, the real dispatcher composition and the body-free logger.
+  Route: inline (trigger: none).

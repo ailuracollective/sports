@@ -19,7 +19,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
-	"github.com/ailuracollective/sports/api/internal/platform/mail"
+	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -52,11 +52,11 @@ func Bootstrap(cfg config.Config, db *bun.DB) error {
 
 // Register mounts the authentication routes on r. store is the process-wide
 // cache from the composition root; only the auth namespace is touched.
-// mailTransport delivers password reset emails; nil keeps the development
-// fallback that logs the link. idempotencyService backs the opt-in route
-// middleware; a nil service fails startup instead of leaving a protected route
-// without its contract.
-func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, mailTransport mail.Transport, idempotencyService *idempotency.Service) error {
+// mailDispatcher is the shared hybrid dispatcher; password reset uses its
+// immediate path because its tokens expire. idempotencyService backs the
+// opt-in route middleware; a nil service fails startup instead of leaving a
+// protected route without its contract.
+func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, mailDispatcher outbox.Dispatcher, idempotencyService *idempotency.Service) error {
 	users := adapter.NewUserRepository(db)
 	hasher := adapter.NewBcryptHasher(adapter.DefaultBcryptCost)
 	revocations := adapter.NewRevocationRepository(db)
@@ -76,13 +76,13 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, m
 	roles := usecase.NewRoles(roleRepo, permissionRepo)
 	userAccess := usecase.NewUserAccess(users, roleRepo, permissionRepo, access)
 
-	mailer, err := adapter.NewMailer(adapter.MailerConfig{
-		From:      cfg.MailFrom,
-		WebURL:    cfg.WebURL,
-		Transport: mailTransport,
+	notifier, err := adapter.NewPasswordResetNotifier(adapter.PasswordResetNotifierConfig{
+		From:       cfg.MailFrom,
+		WebURL:     cfg.WebURL,
+		Dispatcher: mailDispatcher,
 	})
 	if err != nil {
-		return fmt.Errorf("build password reset mailer: %w", err)
+		return fmt.Errorf("build password reset notifier: %w", err)
 	}
 
 	sessions := adapter.NewSessionRepository(db, cfg.RefreshTTL)
@@ -111,7 +111,7 @@ func Register(r *gin.Engine, cfg config.Config, db *bun.DB, store cache.Store, m
 		Refresh:   usecase.NewRefresh(sessions, tokens, users),
 		GetUser:   getUser,
 		Logout:    usecase.NewLogout(revocations, sessions),
-		Forgot:    usecase.NewRequestPasswordReset(users, resets, mailer, cfg.PasswordResetTTL),
+		Forgot:    usecase.NewRequestPasswordReset(users, resets, notifier, cfg.PasswordResetTTL),
 		Reset:     usecase.NewResetPassword(users, resets, sessions, hasher),
 		Change:    usecase.NewChangePassword(users, changer, revocations, hasher),
 		ListUsers: usecase.NewListUsers(users),
