@@ -48,6 +48,21 @@ func TestSendLogsTheEnvelopeWithoutTheBody(t *testing.T) {
 	}
 }
 
+func TestSendDoesNotLogAnHTMLBody(t *testing.T) {
+	var buf bytes.Buffer
+	transport := newTransport(&buf)
+
+	msg := validMessage()
+	msg.Text = ""
+	msg.HTML = `<a href="https://sports.example/reset-password?token=html">Reset</a>`
+	if _, err := transport.Send(context.Background(), msg); err != nil {
+		t.Fatalf("Send() error = %v", err)
+	}
+	if logged := buf.String(); strings.Contains(logged, "token=html") {
+		t.Errorf("log output leaks the HTML body:\n%s", logged)
+	}
+}
+
 func TestSendRejectsAnInvalidMessageWithoutLogging(t *testing.T) {
 	var buf bytes.Buffer
 	transport := newTransport(&buf)

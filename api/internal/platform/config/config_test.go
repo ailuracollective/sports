@@ -317,7 +317,7 @@ func TestLoadPasswordResetDefaults(t *testing.T) {
 		t.Errorf("WebURL = %q, want %q", got, want)
 	}
 	if cfg.SMTPHost != "" {
-		t.Errorf("SMTPHost = %q, want empty so development logs the link", cfg.SMTPHost)
+		t.Errorf("SMTPHost = %q, want empty so development needs no SMTP server", cfg.SMTPHost)
 	}
 	if got, want := cfg.SMTPPort, 587; got != want {
 		t.Errorf("SMTPPort = %d, want %d", got, want)

@@ -119,3 +119,14 @@ Issue: [#43](https://github.com/ailuracollective/sports/issues/43) —
   immediate dispatch, no enqueue, dispatcher failure, sender validation, unsafe
   display names, the real dispatcher composition and the body-free logger.
   Route: inline (trigger: none).
+- **L11** — RDD review of L10 at `high` (risk, resilience, readability,
+  reliability) approved with no blocker or critical finding
+  (`review-5f8f0e4d2b09665b`); the four advisory
+  findings drove this follow-up: the README still said features depend on
+  `mail.Transport` while the slice now takes the dispatcher, the local catcher
+  recipe omitted Mailpit's `SMTP_PORT=1025`, the `newMailTransport` comment and
+  a config test still claimed the logger records the link, and the body-free
+  logger test only covered a plain-text body. The docs and comment are
+  corrected, the local recipe includes a runnable Mailpit command, and an
+  HTML-only logger test now pins the same rule. Format, vet and the full Go
+  suite pass; route: inline (trigger: none).

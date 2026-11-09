@@ -157,7 +157,7 @@ func registerMailWorker(r *gin.Engine, cfg config.Config, db *bun.DB, transport 
 
 // newMailTransport builds the process-wide mail transport. MAIL_ADAPTER picks
 // the delivery: "smtp" over SMTP, or the "logger" adapter, the default, which
-// records each message instead of sending it so development needs no mail
+// logs the message envelope instead of sending it so development needs no mail
 // server.
 func newMailTransport(cfg config.Config) (mail.Transport, error) {
 	switch cfg.MailAdapter {

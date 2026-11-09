@@ -110,9 +110,12 @@ secret, an empty issuer or a non-positive TTL.
 (recipients, subject and body size), so password reset emails are not sent and
 no reset link or body reaches the log. Set `MAIL_ADAPTER=smtp` with the `SMTP_*`
 variables in every deployed environment. To test the full reset flow locally,
-run a mail catcher such as Mailpit, point `SMTP_HOST` at it and set
-`SMTP_TLS=false` (port 587 by default); the link arrives in the catcher, never
-in the logs. The API refuses to start with an invalid port or sender.
+run a mail catcher such as Mailpit
+(`docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit`) and set
+`SMTP_HOST=localhost`, `SMTP_PORT=1025` (Mailpit's default SMTP port) and
+`SMTP_TLS=false`; the link arrives in the catcher at
+`http://localhost:8025`, never in the logs. `SMTP_PORT` defaults to 587 for real
+providers. The API refuses to start with an invalid port or sender.
 
 `WEB_URL` is only used to build the reset link
 (`<WEB_URL>/reset-password?token=...`); the API never redirects to it.
@@ -363,8 +366,9 @@ against a `valkey/valkey:8.1-alpine` service container.
 
 The API exposes a provider-neutral mail contract in `internal/platform/mail` and
 implements it over SMTP in `internal/platform/mail/smtp`. Features build a
-`mail.Message` and depend on `mail.Transport`, so the SMTP client never leaks
-into a slice:
+`mail.Message` and send it through the injected `mail.Transport`, or through the
+shared `outbox.Dispatcher` when they need immediate or deferred delivery; the
+SMTP client never leaks into a slice:
 
 ```
 internal/platform/mail/         Message, Address, Attachment, Result, validation and errors
@@ -869,12 +873,13 @@ errors). Nothing imports the composition root: `function.go` builds the router
 (`web.New(config.Load())`), opens the database once, runs the slice migrations,
 opens the process-wide cache, runs each slice's bootstrap side effects
 (`auth.Bootstrap(cfg, db)`), registers each slice (`health.Register(r)`,
-`auth.Register(r, cfg, db, appCache)`) and publishes the Cloud Run functions. A
+`auth.Register(...)`) and publishes the Cloud Run functions. A
 feature that needs caching accepts a `cache.Store`; it never imports
 `cache/valkey` or go-redis. Likewise, a feature that needs lifecycle
 transitions accepts a `statemachine.Service`; it never imports
-`statemachine/looplab` or `github.com/looplab/fsm`. A feature that sends mail
-accepts a `mail.Transport`; it never imports `mail/smtp` or go-mail. Module
+`statemachine/looplab` or `github.com/looplab/fsm`. Like caching, a feature that
+sends mail takes the shared dispatcher or transport from the composition root;
+it never imports `mail/smtp` or go-mail. Module
 definitions are registered and frozen during bootstrap, and the service builds
 one isolated machine per entity from its persisted state. See
 [State machine service](internal/platform/statemachine/README.md) for the
