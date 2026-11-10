@@ -30,7 +30,9 @@ jobs:
         with:
           # `title-types` minus `breaking-change`, which is a commit marker, not a branch type.
           branch-types: feat,fix,chore,docs,style,refactor,perf,test,build,ci,revert
-          skip-actors: ''
+          # Dependabot branches are immutable and cannot carry the linked issue a human
+          # PR can, so the gate skips them instead of failing every dependency bump.
+          skip-actors: 'dependabot[bot]'
           enable-status-comment: true
           # The PAT keeps the comment out of `github-actions[bot]`'s name, which nobody can edit.
           comment-token: ${{ secrets.AILURA_PR_COMPLIANCE_TOKEN }}
@@ -65,7 +67,8 @@ jobs:
           # The action's default template path is beside the directory, which does not exist here.
           template-dir: .github/PULL_REQUEST_TEMPLATE
           default-template: .github/PULL_REQUEST_TEMPLATE/PULL_REQUEST_TEMPLATE.md
-          skip-actors: ''
+          # Same Dependabot exemption as branch-validation above.
+          skip-actors: 'dependabot[bot]'
           enable-status-comment: true
           comment-token: ${{ secrets.AILURA_PR_COMPLIANCE_TOKEN }}
           comment-author: AiluraKitty
