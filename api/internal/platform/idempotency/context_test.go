@@ -58,7 +58,7 @@ func TestExecuteReleasesAfterRequestCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	result, err := service.Execute(ctx, testRequest(), func(operationCtx context.Context) (Response, error) {
+	result, err := service.Execute(ctx, testRequest(), func(_ context.Context) (Response, error) {
 		cancel()
 		return Response{Status: 500}, nil
 	})
