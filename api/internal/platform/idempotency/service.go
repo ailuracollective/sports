@@ -214,7 +214,7 @@ func (s *Service) Execute(ctx context.Context, request Request, operation Operat
 			return Result{}, storageError("claim", err)
 		}
 		if claimed {
-			return s.run(ctx, request, operation, key, owner)
+			return s.runWithLease(ctx, request, operation, key, owner)
 		}
 
 		result, retry, err := s.inspect(ctx, request, key, fingerprint)

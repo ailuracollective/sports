@@ -66,6 +66,55 @@ func (i *idempotencyStore) Claim(ctx context.Context, key, owner, fingerprint st
 	return claimed, nil
 }
 
+// Renew atomically extends an owned processing reservation without replacing its payload.
+func (i *idempotencyStore) Renew(ctx context.Context, key, owner string, ttl time.Duration) (bool, error) {
+	full, err := i.validate(key, owner, ttl)
+	if err != nil {
+		return false, err
+	}
+	opCtx, cancel := i.store.opContext(ctx)
+	defer cancel()
+	const maxAttempts = 5
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		renewed := false
+		err := i.store.state.client.Watch(opCtx, func(tx *redis.Tx) error {
+			raw, err := tx.Get(opCtx, full).Bytes()
+			if errors.Is(err, redis.Nil) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			var record cache.IdempotencyRecord
+			if err := json.Unmarshal(raw, &record); err != nil {
+				return fmt.Errorf("%w: decode stored record: %v", cache.ErrInvalidReservation, err)
+			}
+			if record.State != cache.IdempotencyProcessing || record.Owner != owner {
+				return nil
+			}
+			_, err = tx.TxPipelined(opCtx, func(pipe redis.Pipeliner) error {
+				pipe.PExpire(opCtx, full, ttl)
+				return nil
+			})
+			if err == nil {
+				renewed = true
+			}
+			return err
+		}, full)
+		if errors.Is(err, redis.TxFailedErr) {
+			continue
+		}
+		if err != nil {
+			if errors.Is(err, cache.ErrInvalidReservation) {
+				return false, err
+			}
+			return false, i.store.resultErr(ctx, "idempotency_renew", key, err)
+		}
+		return renewed, nil
+	}
+	return false, fmt.Errorf("%w: idempotency_renew transaction conflict", cache.ErrUnavailable)
+}
+
 func (i *idempotencyStore) Read(ctx context.Context, key string) (cache.IdempotencyRecord, error) {
 	var record cache.IdempotencyRecord
 	full, err := i.store.key(key)
