@@ -43,6 +43,9 @@ type IdempotencyStore interface {
 	// Claim reserves an absent key for owner and returns true. A present key
 	// is never modified, and returns false regardless of its state.
 	Claim(ctx context.Context, key, owner, fingerprint string, ttl time.Duration) (bool, error)
+	// Renew extends a processing lease only while owner still holds it. A
+	// missing, completed or replaced reservation returns false.
+	Renew(ctx context.Context, key, owner string, ttl time.Duration) (bool, error)
 	// Read returns ErrMiss when a reservation is absent or expired.
 	Read(ctx context.Context, key string) (IdempotencyRecord, error)
 	// Complete replaces a processing reservation only if owner matches, and
