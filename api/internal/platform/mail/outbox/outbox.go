@@ -122,13 +122,13 @@ type Store interface {
 	// how many jobs changed. The cutoff is the lease deadline, so it must be
 	// older than any in-flight send.
 	ReclaimStale(ctx context.Context, before time.Time) (int64, error)
-	// MarkSent marks a claimed job delivered.
-	MarkSent(ctx context.Context, id JobID) error
-	// MarkRetry returns a claimed job to pending for another attempt at next,
+	// MarkSent marks a claimed job delivered only for its active attempt.
+	MarkSent(ctx context.Context, id JobID, attempt int) error
+	// MarkRetry returns the active claim to pending for another attempt at next,
 	// recording cause. A job that exhausted MaxAttempts becomes failed instead.
-	MarkRetry(ctx context.Context, id JobID, cause error, next time.Time) error
-	// MarkFailed ends a claimed job permanently, recording cause.
-	MarkFailed(ctx context.Context, id JobID, cause error) error
+	MarkRetry(ctx context.Context, id JobID, attempt int, cause error, next time.Time) error
+	// MarkFailed ends the active claim permanently, recording cause.
+	MarkFailed(ctx context.Context, id JobID, attempt int, cause error) error
 	// Purge removes sent and failed jobs last updated before the cutoff and
 	// reports how many were removed. Pending and sending jobs are never
 	// removed, so a deliverable message is never lost to retention.
