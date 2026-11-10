@@ -33,7 +33,7 @@ func (u *UserAccess) SetRoles(ctx context.Context, userID string, roleIDs []stri
 	if _, err := u.users.ByID(ctx, userID); err != nil {
 		return nil, err
 	}
-	known, err := listAll(ctx, u.roles.List)
+	known, _, err := u.roles.List(ctx, query.Page{Number: 1, Size: collectionPageSize}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -43,9 +43,11 @@ func (u *UserAccess) SetRoles(ctx context.Context, userID string, roleIDs []stri
 	if err := u.access.SetRoles(ctx, userID, roleIDs); err != nil {
 		return nil, err
 	}
-	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
-		return u.access.Roles(ctx, userID, page, sorts)
-	})
+	roles, _, err := u.access.Roles(ctx, userID, query.Page{Number: 1, Size: collectionPageSize}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return roles, nil
 }
 
 // Permissions returns one page of the effective permissions of the account:
@@ -64,7 +66,7 @@ func (u *UserAccess) SetDirectPermissions(ctx context.Context, userID string, pe
 	if _, err := u.users.ByID(ctx, userID); err != nil {
 		return nil, err
 	}
-	known, err := listAll(ctx, u.permissions.List)
+	known, _, err := u.permissions.List(ctx, query.Page{Number: 1, Size: collectionPageSize}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +76,9 @@ func (u *UserAccess) SetDirectPermissions(ctx context.Context, userID string, pe
 	if err := u.access.SetDirectPermissions(ctx, userID, permissionIDs); err != nil {
 		return nil, err
 	}
-	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
-		return u.access.EffectivePermissions(ctx, userID, page, sorts)
-	})
+	permissions, _, err := u.access.EffectivePermissions(ctx, userID, query.Page{Number: 1, Size: collectionPageSize}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return permissions, nil
 }
