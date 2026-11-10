@@ -8,23 +8,12 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
-// listAll collects every row of a paginated port by walking its pages of
-// 100, the largest page size the HTTP layer allows. Use cases that must
-// validate or mutate a whole collection use it; the list endpoints take a
-// single page instead.
-func listAll[T any](ctx context.Context, list func(context.Context, query.Page, []query.Sort) ([]T, int, error)) ([]T, error) {
-	var all []T
-	for number := 1; ; number++ {
-		items, _, err := list(ctx, query.Page{Number: number, Size: 100}, nil)
-		if err != nil {
-			return nil, err
-		}
-		all = append(all, items...)
-		if len(items) < 100 {
-			return all, nil
-		}
-	}
-}
+// collectionPageSize is the page size used for whole-collection reads inside use
+// cases. A single statement returns every row, so collection-wide validation and
+// mutation no longer depend on walking offset pages (which could skip or repeat
+// rows under concurrent inserts or deletes). HTTP list endpoints keep their own
+// bounded page sizes.
+const collectionPageSize = 1_000_000
 
 // UserRepository stores accounts. Implementations return apperr.ErrNotFound
 // when a lookup matches no account and apperr.ErrConflict when a write reuses

@@ -128,7 +128,7 @@ func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs
 	if _, err := r.roles.ByID(ctx, roleID); err != nil {
 		return nil, err
 	}
-	known, err := listAll(ctx, r.permissions.List)
+	known, _, err := r.permissions.List(ctx, query.Page{Number: 1, Size: collectionPageSize}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -138,9 +138,11 @@ func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs
 	if err := r.roles.SetPermissions(ctx, roleID, permissionIDs); err != nil {
 		return nil, err
 	}
-	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
-		return r.roles.Permissions(ctx, roleID, page, sorts)
-	})
+	permissions, _, err := r.roles.Permissions(ctx, roleID, query.Page{Number: 1, Size: collectionPageSize}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return permissions, nil
 }
 
 // unknownIDs returns the requested ids missing from the known resources.
