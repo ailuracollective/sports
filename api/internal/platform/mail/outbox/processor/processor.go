@@ -21,10 +21,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 )
 
-// Defaults bound one worker invocation. The lease covers a whole claimed
-// batch, from the claim until the last job of the batch finishes, so it must
-// outlast one batch's processing time; otherwise a concurrent worker could
-// recover jobs that are still being sent.
+// Defaults bound one worker invocation. Each job is claimed immediately before
+// delivery, so queued jobs do not consume their lease while waiting in a batch.
 const (
 	DefaultLease       = 5 * time.Minute
 	DefaultBatch       = 20
@@ -50,8 +48,8 @@ type Report struct {
 // caller only sets what it needs; Now, Rand and Logger are injectable for
 // deterministic tests.
 type Options struct {
-	// Lease is how long a claimed batch may stay in sending before another
-	// worker may recover it, so it must outlast one batch's processing time.
+	// Lease is how long one claimed job may stay in sending before another
+	// worker may recover it. Slow providers may still outlast the lease.
 	Lease time.Duration
 	// Batch bounds how many jobs one invocation claims.
 	Batch int
@@ -144,7 +142,7 @@ func New(store outbox.Store, transport mail.Transport, opts Options) (*Processor
 	}, nil
 }
 
-// Run reclaims expired leases, claims one due batch and delivers it. A store
+// Run reclaims expired leases, then claims and delivers one job at a time. A store
 // failure stops the invocation with an error; a per-job delivery failure is a
 // job outcome, not a run failure, so one bad message never blocks the queue.
 func (p *Processor) Run(ctx context.Context) (Report, error) {
@@ -156,20 +154,23 @@ func (p *Processor) Run(ctx context.Context) (Report, error) {
 	}
 	report.Reclaimed = int(reclaimed)
 
-	jobs, err := p.store.Claim(ctx, p.batch)
-	if err != nil {
-		return report, fmt.Errorf("mail worker: claim jobs: %w", err)
-	}
-	report.Claimed = len(jobs)
-
-	for _, job := range jobs {
+	for range p.batch {
 		if ctx.Err() != nil {
-			// The claim already consumed an attempt; stop here and let the
-			// lease recover the remaining jobs instead of failing them.
-			p.logger.Warn().Str("job_id", string(job.ID)).Msg("mail worker: interrupted; the lease will recover the job")
 			break
 		}
-		p.deliver(ctx, job, &report)
+		jobs, err := p.store.Claim(ctx, 1)
+		if err != nil {
+			return report, fmt.Errorf("mail worker: claim jobs: %w", err)
+		}
+		if len(jobs) == 0 {
+			break
+		}
+		report.Claimed++
+		if ctx.Err() != nil {
+			p.logger.Warn().Str("job_id", string(jobs[0].ID)).Msg("mail worker: interrupted; the lease will recover the job")
+			break
+		}
+		p.deliver(ctx, jobs[0], &report)
 	}
 
 	p.logger.Info().
@@ -198,7 +199,7 @@ func (p *Processor) deliver(ctx context.Context, job outbox.Job, report *Report)
 
 	switch {
 	case sendErr == nil:
-		if err := p.store.MarkSent(ctx, job.ID); err != nil {
+		if err := p.store.MarkSent(ctx, job.ID, job.Attempts); err != nil {
 			p.fail(job, "sent", err, report)
 			return
 		}
@@ -210,7 +211,7 @@ func (p *Processor) deliver(ctx context.Context, job outbox.Job, report *Report)
 			Msg("mail worker: job delivered")
 
 	case permanent(sendErr):
-		if err := p.store.MarkFailed(ctx, job.ID, sendErr); err != nil {
+		if err := p.store.MarkFailed(ctx, job.ID, job.Attempts, sendErr); err != nil {
 			p.fail(job, "failed", err, report)
 			return
 		}
@@ -223,7 +224,7 @@ func (p *Processor) deliver(ctx context.Context, job outbox.Job, report *Report)
 
 	default:
 		next := p.now().Add(p.nextDelay(job.Attempts))
-		if err := p.store.MarkRetry(ctx, job.ID, sendErr, next); err != nil {
+		if err := p.store.MarkRetry(ctx, job.ID, job.Attempts, sendErr, next); err != nil {
 			p.fail(job, "retry", err, report)
 			return
 		}
