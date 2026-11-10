@@ -26,7 +26,7 @@ func (r *UserAccessRepository) Roles(ctx context.Context, userID string, page qu
 		Model(&models).
 		Join("JOIN user_roles AS ur ON ur.role_id = role.id").
 		Where("ur.user_id = ?", userID).
-		Order(database.OrderBy(sorts, roleSortColumns, "role.name ASC")).
+		Order(database.OrderBy(sorts, roleSortColumns, "role.name ASC", "role.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list user roles: %w", err)
@@ -81,7 +81,7 @@ func (r *UserAccessRepository) EffectivePermissions(ctx context.Context, userID 
 	}
 	var models []permissionModel
 	if err := applyWhere(r.db.NewSelect().Model(&models)).
-		Order(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC")).
+		Order(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list effective permissions: %w", err)

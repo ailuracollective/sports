@@ -76,7 +76,7 @@ func (r *UserRepository) List(ctx context.Context, page query.Page, sorts []quer
 	var models []userModel
 	if err := r.db.NewSelect().
 		Model(&models).
-		Order(database.OrderBy(sorts, userSortColumns, "usr.created_at ASC, usr.email ASC")).
+		Order(database.OrderBy(sorts, userSortColumns, "usr.created_at ASC, usr.email ASC", "usr.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list users: %w", err)
