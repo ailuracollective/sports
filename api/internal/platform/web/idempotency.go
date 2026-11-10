@@ -90,17 +90,16 @@ func Idempotent(service *idempotency.Service, cfg IdempotencyConfig) (gin.Handle
 			return
 		}
 
-		// The client hanging up cancels the request context. The reservation
-		// must outlive it: Complete and Release run afterwards, so a retry
-		// replays the stored response instead of executing the mutation again.
-		result, err := service.Execute(context.WithoutCancel(c.Request.Context()), idempotency.Request{
+		// Claim and handler execution share request cancellation. Completion and
+		// release use a separate bounded context inside the service.
+		result, err := service.Execute(c.Request.Context(), idempotency.Request{
 			Scope:  cfg.Scope,
 			Actor:  principal,
 			Key:    key,
 			Method: c.Request.Method,
 			Route:  c.FullPath(),
 			Body:   body,
-		}, func(context.Context) (idempotency.Response, error) {
+		}, func(_ context.Context) (idempotency.Response, error) {
 			return captureResponse(c, service.MaxResponseBodyBytes()), nil
 		})
 		if err != nil {

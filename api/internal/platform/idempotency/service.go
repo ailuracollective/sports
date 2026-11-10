@@ -31,6 +31,9 @@ const (
 // between Claim and Read. A larger number would spin under a failing store.
 const maxClaimAttempts = 3
 
+// persistenceTimeout bounds completion and release after the handler returns.
+const persistenceTimeout = 5 * time.Second
+
 // maxHeaderValueBytes bounds a retained header value.
 const maxHeaderValueBytes = 2048
 
@@ -236,48 +239,63 @@ func (s *Service) Execute(ctx context.Context, request Request, operation Operat
 // degrades replay. Errors remain on the operation itself, where a retry is
 // safe.
 func (s *Service) run(ctx context.Context, request Request, operation Operation, key, owner string) (Result, error) {
+	// Keep finalization independent from client cancellation and bounded in time.
+	// Start its deadline only after operation execution has returned.
+	var persistCtx context.Context
+	var cancel context.CancelFunc
+	defer func() {
+		if cancel != nil {
+			cancel()
+		}
+	}()
+	finalize := func() context.Context {
+		if persistCtx == nil {
+			persistCtx, cancel = context.WithTimeout(context.WithoutCancel(ctx), persistenceTimeout)
+		}
+		return persistCtx
+	}
 	defer func() {
 		// A panicking operation must release its reservation: otherwise the key
 		// stays in processing state until the lease expires and every retry
 		// during that window answers DecisionConflict without re-running the
 		// operation.
 		if recovered := recover(); recovered != nil {
-			s.release(ctx, key, owner)
+			s.release(finalize(), key, owner)
 			panic(recovered)
 		}
 	}()
 
 	response, err := operation(ctx)
 	if err != nil {
-		s.release(ctx, key, owner)
+		s.release(finalize(), key, owner)
 		return Result{}, err
 	}
 
 	if err := validateStatus(response.Status); err != nil {
-		s.notRetained(ctx, request, key, owner, err)
+		s.notRetained(finalize(), request, key, owner, err)
 		return Result{Decision: DecisionExecuted}, nil
 	}
 
 	// An unsuccessful response carries no retained bytes: it is released
 	// regardless of its size, so a retry can run the operation again.
 	if !retainable(response.Status) {
-		s.release(ctx, key, owner)
+		s.release(finalize(), key, owner)
 		s.logDecision(request, DecisionExecuted)
 		return Result{Decision: DecisionExecuted}, nil
 	}
 
 	record, err := s.record(response)
 	if err != nil {
-		s.notRetained(ctx, request, key, owner, err)
+		s.notRetained(finalize(), request, key, owner, err)
 		return Result{Decision: DecisionExecuted}, nil
 	}
 
 	if err := s.canComplete(); err != nil {
-		s.notRetained(ctx, request, key, owner, err)
+		s.notRetained(finalize(), request, key, owner, err)
 		return Result{Decision: DecisionExecuted}, nil
 	}
 
-	saved, err := s.reservations.Complete(ctx, key, owner, record, s.retentionTTL)
+	saved, err := s.reservations.Complete(finalize(), key, owner, record, s.retentionTTL)
 	switch {
 	case err != nil:
 		// The business operation already succeeded. Failing the request now
