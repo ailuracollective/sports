@@ -15,10 +15,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 )

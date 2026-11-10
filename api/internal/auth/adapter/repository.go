@@ -10,6 +10,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
@@ -40,7 +41,7 @@ func (r *UserRepository) WithTx(tx bun.Tx) *UserRepository {
 func (r *UserRepository) Create(ctx context.Context, user domain.User) error {
 	model := toUserModel(user)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create user: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create user: %w", err)

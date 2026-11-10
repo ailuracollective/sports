@@ -6,21 +6,21 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 )
 
 // TestModalityColumnsStayCategoryFree guards the modality schema boundary:
 // age, gender, team size and scoring are configuration, not columns, so a
 // category cannot leak into the catalog by accident.
 func TestModalityColumnsStayCategoryFree(t *testing.T) {
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
 	ctx := context.Background()
-	if err := database.Migrate(ctx, db, Migrations()); err != nil {
+	if err := sqlite.Migrate(ctx, db, Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 

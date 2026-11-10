@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 )
 
 // newLegacyUsersTable creates the account table as the old schema had it,
@@ -16,7 +16,7 @@ func newLegacyUsersTable(t *testing.T, columns string) *bun.DB {
 	t.Helper()
 
 	dsn := "file:" + uuid.NewString() + "?mode=memory&cache=shared"
-	db, err := database.Open(dsn, 1)
+	db, err := sqlite.Open(dsn, 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}

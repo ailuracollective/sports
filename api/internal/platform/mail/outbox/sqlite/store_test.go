@@ -10,7 +10,7 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	dbsqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
@@ -31,12 +31,12 @@ func testMessage(subject string) mail.Message {
 
 func openDB(t *testing.T, dsn string) *bun.DB {
 	t.Helper()
-	db, err := database.Open(dsn, 1)
+	db, err := dbsqlite.Open(dsn, 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
+	if err := dbsqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return db

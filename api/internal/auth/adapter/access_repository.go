@@ -10,6 +10,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
@@ -91,7 +92,7 @@ func NewUserAccessRepository(db *bun.DB) *UserAccessRepository {
 func (r *PermissionRepository) Create(ctx context.Context, permission domain.Permission) error {
 	model := toPermissionModel(permission)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create permission: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create permission: %w", err)
@@ -109,7 +110,7 @@ func (r *PermissionRepository) Update(ctx context.Context, permission domain.Per
 		Where("perm.id = ?", permission.ID).
 		Exec(ctx)
 	if err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("update permission: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("update permission: %w", err)
@@ -191,7 +192,7 @@ func (r *PermissionRepository) List(ctx context.Context, page query.Page, sorts 
 func (r *RoleRepository) Create(ctx context.Context, role domain.Role) error {
 	model := toRoleModel(role)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create role: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create role: %w", err)
@@ -209,7 +210,7 @@ func (r *RoleRepository) Update(ctx context.Context, role domain.Role) error {
 		Where("role.id = ?", role.ID).
 		Exec(ctx)
 	if err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("update role: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("update role: %w", err)

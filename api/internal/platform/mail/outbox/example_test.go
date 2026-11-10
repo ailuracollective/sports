@@ -6,7 +6,7 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	dbsqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/memory"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox"
@@ -30,11 +30,11 @@ func exampleMessage() mail.Message {
 // exampleStore opens an isolated in-memory outbox. Examples are not tests: they
 // have no *testing.T, so they own their cleanup.
 func exampleStore(name string) (*sqlite.Store, *bun.DB, func()) {
-	db, err := database.Open("file:"+name+"?mode=memory&cache=shared", 1)
+	db, err := dbsqlite.Open("file:"+name+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		panic(err)
 	}
-	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
+	if err := dbsqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		panic(err)
 	}
 	return sqlite.New(db), db, func() { _ = db.Close() }

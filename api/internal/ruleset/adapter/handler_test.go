@@ -13,7 +13,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/discipline/adapter"
 	"github.com/ailuracollective/sports/api/internal/discipline/migrations"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
@@ -42,7 +42,7 @@ func newTestRouter(t *testing.T, allowed ...bool) *testServer {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
@@ -53,10 +53,10 @@ func newTestRouter(t *testing.T, allowed ...bool) *testServer {
 			merged.Add(m)
 		}
 	}
-	if err := database.ValidateMigrations(merged); err != nil {
+	if err := sqlite.ValidateMigrations(merged); err != nil {
 		t.Fatalf("validate migrations: %v", err)
 	}
-	if err := database.Migrate(context.Background(), db, merged); err != nil {
+	if err := sqlite.Migrate(context.Background(), db, merged); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
