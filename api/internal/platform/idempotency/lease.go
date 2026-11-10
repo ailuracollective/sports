@@ -43,4 +43,3 @@ func (s *Service) runWithLease(ctx context.Context, request Request, operation O
 	}()
 	return s.run(ctx, request, operation, key, owner)
 }
-
