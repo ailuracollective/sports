@@ -78,11 +78,9 @@ func (s *storeStub) Claim(_ context.Context, limit int) ([]outbox.Job, error) {
 	if s.claimErr != nil {
 		return nil, s.claimErr
 	}
-	jobs := s.claimJobs
-	s.claimJobs = nil
-	if len(jobs) > limit {
-		jobs = jobs[:limit]
-	}
+	count := min(len(s.claimJobs), limit)
+	jobs := s.claimJobs[:count]
+	s.claimJobs = s.claimJobs[count:]
 	s.claimedAt = append(s.claimedAt, limit)
 	return jobs, nil
 }
@@ -92,7 +90,7 @@ func (s *storeStub) ReclaimStale(_ context.Context, before time.Time) (int64, er
 	return s.reclaimed, s.reclaimErr
 }
 
-func (s *storeStub) MarkSent(_ context.Context, id outbox.JobID) error {
+func (s *storeStub) MarkSent(_ context.Context, id outbox.JobID, _ int) error {
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -100,7 +98,7 @@ func (s *storeStub) MarkSent(_ context.Context, id outbox.JobID) error {
 	return nil
 }
 
-func (s *storeStub) MarkRetry(_ context.Context, id outbox.JobID, cause error, next time.Time) error {
+func (s *storeStub) MarkRetry(_ context.Context, id outbox.JobID, _ int, cause error, next time.Time) error {
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -108,7 +106,7 @@ func (s *storeStub) MarkRetry(_ context.Context, id outbox.JobID, cause error, n
 	return nil
 }
 
-func (s *storeStub) MarkFailed(_ context.Context, id outbox.JobID, cause error) error {
+func (s *storeStub) MarkFailed(_ context.Context, id outbox.JobID, _ int, cause error) error {
 	if s.markErr != nil {
 		return s.markErr
 	}
@@ -341,7 +339,7 @@ func TestCrashAfterProviderAcceptanceDuplicatesDelivery(t *testing.T) {
 	}
 }
 
-func TestRunLeavesJobsToTheLeaseWhenInterrupted(t *testing.T) {
+func TestRunDoesNotClaimWhenAlreadyInterrupted(t *testing.T) {
 	store := &storeStub{claimJobs: []outbox.Job{testJob("job-1", 1, 5)}}
 	transport := &transportStub{}
 	worker := newProcessor(t, store, transport, processor.Options{})
@@ -352,11 +350,14 @@ func TestRunLeavesJobsToTheLeaseWhenInterrupted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
-	if report.Claimed != 1 || report.Sent != 0 || report.Errored != 0 {
-		t.Fatalf("report = %+v, want the job left claimed without an outcome", report)
+	if report.Claimed != 0 || report.Sent != 0 || report.Errored != 0 {
+		t.Fatalf("report = %+v, want no claim or delivery after cancellation", report)
+	}
+	if len(store.claimJobs) != 1 {
+		t.Fatalf("unclaimed jobs = %d, want the pending job untouched", len(store.claimJobs))
 	}
 	if len(transport.messages) != 0 || len(store.sent) != 0 || len(store.retried) != 0 || len(store.failed) != 0 {
-		t.Fatal("an interrupted run sent or marked the job; the lease must recover it")
+		t.Fatal("an interrupted run sent or marked a job")
 	}
 }
 

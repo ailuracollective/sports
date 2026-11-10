@@ -207,14 +207,14 @@ func (s *Store) ReclaimStale(ctx context.Context, before time.Time) (int64, erro
 	return reclaimed, nil
 }
 
-// MarkSent records delivery of a claimed job.
-func (s *Store) MarkSent(ctx context.Context, id outbox.JobID) error {
+// MarkSent records delivery only for the active claim attempt.
+func (s *Store) MarkSent(ctx context.Context, id outbox.JobID, attempt int) error {
 	result, err := s.db.NewUpdate().
 		Model((*jobRow)(nil)).
 		Set("state = ?", string(outbox.StateSent)).
 		Set("last_error = ''").
 		Set("updated_at = ?", s.now().UTC()).
-		Where("o.id = ? AND o.state = ?", string(id), string(outbox.StateSending)).
+		Where("o.id = ? AND o.state = ? AND o.attempts = ?", string(id), string(outbox.StateSending), attempt).
 		Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("mail outbox: mark sent: %w", err)
@@ -224,14 +224,14 @@ func (s *Store) MarkSent(ctx context.Context, id outbox.JobID) error {
 
 // MarkRetry schedules another attempt, or fails a job that exhausted its
 // attempts in the same statement so it cannot silently stay in sending.
-func (s *Store) MarkRetry(ctx context.Context, id outbox.JobID, cause error, next time.Time) error {
+func (s *Store) MarkRetry(ctx context.Context, id outbox.JobID, attempt int, cause error, next time.Time) error {
 	result, err := s.db.NewUpdate().
 		Model((*jobRow)(nil)).
 		Set("state = CASE WHEN attempts >= max_attempts THEN ? ELSE ? END", string(outbox.StateFailed), string(outbox.StatePending)).
 		Set("next_attempt_at = ?", next.UTC()).
 		Set("last_error = ?", errorText(cause)).
 		Set("updated_at = ?", s.now().UTC()).
-		Where("o.id = ? AND o.state = ?", string(id), string(outbox.StateSending)).
+		Where("o.id = ? AND o.state = ? AND o.attempts = ?", string(id), string(outbox.StateSending), attempt).
 		Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("mail outbox: mark retry: %w", err)
@@ -239,14 +239,14 @@ func (s *Store) MarkRetry(ctx context.Context, id outbox.JobID, cause error, nex
 	return s.transition(ctx, result, id)
 }
 
-// MarkFailed ends a claimed job permanently.
-func (s *Store) MarkFailed(ctx context.Context, id outbox.JobID, cause error) error {
+// MarkFailed ends only the active claim attempt permanently.
+func (s *Store) MarkFailed(ctx context.Context, id outbox.JobID, attempt int, cause error) error {
 	result, err := s.db.NewUpdate().
 		Model((*jobRow)(nil)).
 		Set("state = ?", string(outbox.StateFailed)).
 		Set("last_error = ?", errorText(cause)).
 		Set("updated_at = ?", s.now().UTC()).
-		Where("o.id = ? AND o.state = ?", string(id), string(outbox.StateSending)).
+		Where("o.id = ? AND o.state = ? AND o.attempts = ?", string(id), string(outbox.StateSending), attempt).
 		Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("mail outbox: mark failed: %w", err)

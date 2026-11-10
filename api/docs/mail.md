@@ -219,9 +219,11 @@ individually, while a store failure aborts the whole run.
 - An interrupted claim is recoverable. Once `MAIL_WORKER_LEASE` has passed
   since the claim, the next invocation returns stale `sending` jobs to
   `pending` (recording `lease expired` as the cause) or fails them if their
-  attempts ran out. The lease covers a whole claimed batch, so it must outlast
-  one batch's processing time; otherwise a concurrent worker can recover jobs
-  that are still being sent.
+  attempts ran out. Each job is claimed immediately before its send, so waiting jobs do not
+  consume a lease. A provider send longer than the lease may still be reclaimed
+  by another worker. The attempt number fences stale completions: only the
+  active claim can mark the job sent, retried or failed. This does not prevent
+  duplicate provider sends.
 
 ## Failure recovery
 
@@ -293,7 +295,7 @@ mail paths, the values that matter at deployment are:
 | `SMTP_TLS` | Require STARTTLS; disable only for a local catcher. |
 | `MAIL_FROM` | Sender for both adapters. |
 | `MAIL_WORKER_TOKEN` | Enables the worker endpoint; at least 32 bytes. |
-| `MAIL_WORKER_LEASE` | How long a claim may stay `sending` before recovery; must outlast one batch. |
+| `MAIL_WORKER_LEASE` | How long a claim may stay `sending` before recovery; should outlast a single provider send. |
 | `MAIL_WORKER_BATCH` | Jobs per invocation, 1–100. |
 | `MAIL_WORKER_BACKOFF_BASE`, `MAIL_WORKER_BACKOFF_MAX`, `MAIL_WORKER_JITTER` | Retry delay, its cap and the random spread. |
 
