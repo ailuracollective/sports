@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
-	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -166,25 +165,28 @@ func Bootstrap(args ...any) error {
 		},
 	}
 
-	for _, seed := range seeds {
-		disciplineID, err := ensureDiscipline(ctx, db, seed.disciplineCode, seed.disciplineName, now)
-		if err != nil {
-			return err
-		}
-		modalityID, err := ensureModality(ctx, db, disciplineID, seed.modalityCode, seed.modalityName, now)
-		if err != nil {
-			return err
-		}
-		if catalog != nil {
-			if err := ensureDraftRuleset(ctx, db, catalog, modalityID, seed.modalityCode, seed.capabilities, now); err != nil {
+	err := db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for _, seed := range seeds {
+			disciplineID, err := ensureDiscipline(ctx, tx, seed.disciplineCode, seed.disciplineName, now)
+			if err != nil {
 				return err
 			}
+			modalityID, err := ensureModality(ctx, tx, disciplineID, seed.modalityCode, seed.modalityName, now)
+			if err != nil {
+				return err
+			}
+			if catalog != nil {
+				if err := ensureDraftRuleset(ctx, tx, catalog, modalityID, seed.modalityCode, seed.capabilities, now); err != nil {
+					return err
+				}
+			}
 		}
-	}
-	return nil
+		return nil
+	})
+	return err
 }
 
-func ensureDiscipline(ctx context.Context, db *bun.DB, code, name string, now time.Time) (string, error) {
+func ensureDiscipline(ctx context.Context, db bun.IDB, code, name string, now time.Time) (string, error) {
 	var id string
 	if err := db.QueryRowContext(ctx, `SELECT id FROM disciplines WHERE code = ?`, code).Scan(&id); err == nil {
 		return id, nil
@@ -204,7 +206,7 @@ func ensureDiscipline(ctx context.Context, db *bun.DB, code, name string, now ti
 	return id, nil
 }
 
-func ensureModality(ctx context.Context, db *bun.DB, disciplineID, code, name string, now time.Time) (string, error) {
+func ensureModality(ctx context.Context, db bun.IDB, disciplineID, code, name string, now time.Time) (string, error) {
 	var id string
 	if err := db.QueryRowContext(ctx, `SELECT id FROM modalities WHERE discipline_id = ? AND code = ?`, disciplineID, code).Scan(&id); err == nil {
 		return id, nil
@@ -224,7 +226,7 @@ func ensureModality(ctx context.Context, db *bun.DB, disciplineID, code, name st
 	return id, nil
 }
 
-func ensureDraftRuleset(ctx context.Context, db *bun.DB, catalog capability.Catalog, modalityID, modalityCode string, capabilities []capabilitySeed, now time.Time) error {
+func ensureDraftRuleset(ctx context.Context, db bun.IDB, catalog capability.Catalog, modalityID, modalityCode string, capabilities []capabilitySeed, now time.Time) error {
 	bindings := make([]capability.Binding, 0, len(capabilities))
 	codes := make([]string, 0, len(capabilities))
 	for _, value := range capabilities {
@@ -237,9 +239,6 @@ func ensureDraftRuleset(ctx context.Context, db *bun.DB, catalog capability.Cata
 		}
 		codes = append(codes, value.Code)
 		bindings = append(bindings, capability.Binding{Code: value.Code, Version: value.Version, Required: false})
-	}
-	if err := catalog.ValidateCombination(codes); err != nil {
-		return fmt.Errorf("seed ruleset %q: %w", modalityCode, err)
 	}
 	if err := catalog.ValidateBindings(bindings); err != nil {
 		return fmt.Errorf("seed ruleset %q: %w", modalityCode, err)
@@ -258,9 +257,6 @@ func ensureDraftRuleset(ctx context.Context, db *bun.DB, catalog capability.Cata
 			return fmt.Errorf("reload ruleset %q: %w", modalityCode, err)
 		}
 	} else if err != nil {
-		if strings.Contains(err.Error(), "no such table") {
-			return nil
-		}
 		return fmt.Errorf("lookup ruleset %q: %w", modalityCode, err)
 	}
 
