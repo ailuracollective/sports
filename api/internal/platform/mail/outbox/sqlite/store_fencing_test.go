@@ -34,7 +34,7 @@ func TestStaleClaimCannotFinalizeNewClaim(t *testing.T) {
 
 	// Until claim ownership is part of the transition contract, this exposes
 	// the bug: a stale worker can mark the newer worker's job as sent.
-	if err := store.MarkSent(ctx, first.ID); !errors.Is(err, outbox.ErrInvalidTransition) {
+	if err := store.MarkSent(ctx, first.ID, first.Attempts); !errors.Is(err, outbox.ErrInvalidTransition) {
 		t.Fatalf("stale MarkSent() = %v, want rejected stale claim", err)
 	}
 }
