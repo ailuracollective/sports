@@ -215,6 +215,17 @@ func TestRecoveryLogsPanic(t *testing.T) {
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
+	if got := rec.Header().Get("Content-Type"); got != MediaType {
+		t.Errorf("Content-Type = %q, want JSON:API %q", got, MediaType)
+	}
+	var body struct {
+		Errors []struct {
+			Code string `json:"code"`
+		} `json:"errors"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || len(body.Errors) != 1 || body.Errors[0].Code != "internal_error" {
+		t.Errorf("body = %s, want a JSON:API internal_error document", rec.Body.String())
+	}
 
 	events := logEvents(t, &buf)
 	if len(events) != 2 {

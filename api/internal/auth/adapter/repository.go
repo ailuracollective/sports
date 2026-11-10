@@ -10,7 +10,16 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
+
+// userSortColumns maps the public sort fields of an account list to their SQL
+// expressions.
+var userSortColumns = map[string]string{
+	"name":       "LOWER(usr.name)",
+	"email":      "LOWER(usr.email)",
+	"created_at": "usr.created_at",
+}
 
 // UserRepository stores accounts in the Bun database.
 type UserRepository struct {
@@ -57,22 +66,27 @@ func (r *UserRepository) ByID(ctx context.Context, id string) (domain.User, erro
 	return toUserDomain(model), nil
 }
 
-// List returns every account, oldest first and by email within the same
-// timestamp so the order is stable.
-func (r *UserRepository) List(ctx context.Context) ([]domain.User, error) {
+// List returns one page of accounts in the requested order. The count is the
+// number of accounts before paging.
+func (r *UserRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.User, int, error) {
+	total, err := r.db.NewSelect().Model((*userModel)(nil)).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count users: %w", err)
+	}
 	var models []userModel
 	if err := r.db.NewSelect().
 		Model(&models).
-		Order("usr.created_at ASC", "usr.email ASC").
+		Order(database.OrderBy(sorts, userSortColumns, "usr.created_at ASC, usr.email ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
+		return nil, 0, fmt.Errorf("list users: %w", err)
 	}
 
 	users := make([]domain.User, 0, len(models))
 	for _, model := range models {
 		users = append(users, toUserDomain(model))
 	}
-	return users, nil
+	return users, int(total), nil
 }
 
 // UpdatePassword stores a new password hash and bumps the account's token

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 func TestSetUserRolesRejectsUnknownIDs(t *testing.T) {
@@ -64,8 +65,8 @@ func TestUserPermissionsReturnsEffectiveSet(t *testing.T) {
 	users := &fakeUserRepository{byID: domain.User{ID: "user-1"}}
 	access := &fakeUserAccessRepository{effective: []domain.Permission{{ID: "perm-1", Name: "users.list"}}}
 
-	got, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, access).
-		Permissions(context.Background(), "user-1")
+	got, _, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, access).
+		Permissions(context.Background(), "user-1", query.Page{Number: 1, Size: 10}, nil)
 	if err != nil {
 		t.Fatalf("Permissions() error = %v", err)
 	}
@@ -77,8 +78,8 @@ func TestUserPermissionsReturnsEffectiveSet(t *testing.T) {
 func TestUserAccessUnknownAccount(t *testing.T) {
 	users := &fakeUserRepository{idErr: errors.New("not found")}
 
-	_, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, &fakeUserAccessRepository{}).
-		Roles(context.Background(), "ghost")
+	_, _, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, &fakeUserAccessRepository{}).
+		Roles(context.Background(), "ghost", query.Page{Number: 1, Size: 10}, nil)
 	if err == nil {
 		t.Fatal("Roles() error = nil, want the account lookup error")
 	}

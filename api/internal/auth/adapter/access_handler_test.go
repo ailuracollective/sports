@@ -92,7 +92,7 @@ func TestAdminPermissionsCRUD(t *testing.T) {
 		t.Fatalf("duplicate status = %d, want %d", rec.Code, http.StatusConflict)
 	}
 
-	rec = doRequest(t, router, http.MethodGet, "/api/admin/permissions", "", token)
+	rec = doRequest(t, router, http.MethodGet, "/api/admin/permissions?page[size]=100", "", token)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("list status = %d, want %d", rec.Code, http.StatusOK)
 	}
@@ -245,7 +245,7 @@ func TestAdminUserAccessEndpoints(t *testing.T) {
 	}
 
 	// Find the users.read permission id from the catalog.
-	rec = doRequest(t, router, http.MethodGet, "/api/admin/permissions", "", adminToken)
+	rec = doRequest(t, router, http.MethodGet, "/api/admin/permissions?page[size]=100", "", adminToken)
 	var permissionID string
 	for _, permission := range decodeCollection(t, rec).Data {
 		if permission.Attributes["name"] == domain.PermissionUsersRead {

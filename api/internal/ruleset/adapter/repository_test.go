@@ -13,6 +13,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 	"github.com/ailuracollective/sports/api/internal/ruleset/migrations"
 )
@@ -167,7 +168,7 @@ func TestVersionRepositoryHistoryStaysAddressable(t *testing.T) {
 		ids = append(ids, version.ID)
 	}
 
-	list, err := repo.List(ctx, "ruleset-1")
+	list, _, err := repo.List(ctx, "ruleset-1", query.Page{Number: 1, Size: 100}, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}

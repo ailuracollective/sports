@@ -10,6 +10,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/discipline/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 type fakeDisciplineRepository struct {
@@ -44,8 +45,8 @@ func (f *fakeDisciplineRepository) ByID(_ context.Context, _ string) (domain.Dis
 	return f.byID, f.byIDErr
 }
 
-func (f *fakeDisciplineRepository) List(_ context.Context) ([]domain.Discipline, error) {
-	return f.list, f.listErr
+func (f *fakeDisciplineRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Discipline, int, error) {
+	return f.list, len(f.list), f.listErr
 }
 
 func (f *fakeDisciplineRepository) Update(_ context.Context, id, name, description string, at time.Time) (domain.Discipline, error) {
@@ -144,7 +145,7 @@ func TestGetDisciplineNotFound(t *testing.T) {
 
 func TestListDisciplines(t *testing.T) {
 	want := []domain.Discipline{{ID: "1", Code: "football"}, {ID: "2", Code: "basketball"}}
-	got, err := NewListDisciplines(&fakeDisciplineRepository{list: want}).Execute(context.Background())
+	got, _, err := NewListDisciplines(&fakeDisciplineRepository{list: want}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -160,7 +161,7 @@ func TestListDisciplines(t *testing.T) {
 
 func TestListDisciplinesReturnsRepositoryError(t *testing.T) {
 	wantErr := errors.New("database is down")
-	_, err := NewListDisciplines(&fakeDisciplineRepository{listErr: wantErr}).Execute(context.Background())
+	_, _, err := NewListDisciplines(&fakeDisciplineRepository{listErr: wantErr}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("Execute() error = %v, want %v", err, wantErr)
 	}

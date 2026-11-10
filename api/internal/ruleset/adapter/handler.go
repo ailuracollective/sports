@@ -3,6 +3,7 @@ package adapter
 import (
 	"net/http"
 
+	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
@@ -65,7 +66,27 @@ func NewHandler(deps Dependencies) *Handler {
 // ListCapabilities handles GET /api/admin/capabilities. It lists the frozen
 // code-owned definitions an administrator may reference.
 func (h *Handler) ListCapabilities(c *gin.Context) {
-	web.JSONAPI(c, http.StatusOK, toCapabilityResources(h.catalog.Definitions()))
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]"},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	definitions := h.catalog.Definitions()
+	total := len(definitions)
+	page := list.Page
+	start := page.Offset()
+	end := start + page.Size
+	if start > total {
+		start = total
+	}
+	if end > total {
+		end = total
+	}
+	slice := definitions[start:end]
+	web.JSONAPI(c, http.StatusOK, toCapabilityResources(slice),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // CreateRuleset handles POST /api/admin/rulesets.
@@ -103,12 +124,21 @@ func (h *Handler) ListVersions(c *gin.Context) {
 	if !ok {
 		return
 	}
-	versions, err := h.listVersions.Execute(c.Request.Context(), id)
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"revision": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	versions, total, err := h.listVersions.Execute(c.Request.Context(), id, list.Page, list.Sort)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toVersionResources(versions))
+	web.JSONAPI(c, http.StatusOK, toVersionResources(versions),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // CreateVersion handles POST /api/admin/rulesets/:id/versions. The actor is
@@ -235,12 +265,20 @@ func (h *Handler) ListTransitions(c *gin.Context) {
 	if !ok {
 		return
 	}
-	records, err := h.transitions.Execute(c.Request.Context(), id)
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]", "sort"},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	records, total, err := h.transitions.Execute(c.Request.Context(), id, list.Page, list.Sort)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTransitionResources(records))
+	web.JSONAPI(c, http.StatusOK, toTransitionResources(records),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // actor returns the authenticated account id; RequireAuth guarantees its

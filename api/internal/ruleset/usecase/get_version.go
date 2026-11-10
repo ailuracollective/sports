@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 )
 
@@ -47,11 +48,11 @@ func NewListVersions(rulesets RulesetRepository, versions VersionRepository) *Li
 	return &ListVersions{rulesets: rulesets, versions: versions}
 }
 
-// Execute returns every revision in order. An unknown ruleset is
-// apperr.ErrNotFound instead of an empty list.
-func (l *ListVersions) Execute(ctx context.Context, rulesetID string) ([]domain.Version, error) {
+// Execute returns one page of revisions in the requested order. An unknown
+// ruleset is apperr.ErrNotFound instead of an empty page.
+func (l *ListVersions) Execute(ctx context.Context, rulesetID string, page query.Page, sorts []query.Sort) ([]domain.Version, int, error) {
 	if _, err := l.rulesets.ByID(ctx, rulesetID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return l.versions.List(ctx, rulesetID)
+	return l.versions.List(ctx, rulesetID, page, sorts)
 }

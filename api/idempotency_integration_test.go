@@ -18,13 +18,13 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/auth/adapter"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -96,7 +96,7 @@ func TestIntegrationAdminIdempotency(t *testing.T) {
 		if got, want := replay.Body.String(), first.Body.String(); got != want {
 			t.Errorf("replay body = %s, want the stored body %s", got, want)
 		}
-		permissions, err := adapter.NewPermissionRepository(app.db).List(context.Background())
+		permissions, _, err := adapter.NewPermissionRepository(app.db).List(context.Background(), query.Page{Number: 1, Size: 100}, nil)
 		if err != nil {
 			t.Fatalf("list permissions: %v", err)
 		}
@@ -168,7 +168,11 @@ func newIdempotencyApp(t *testing.T) *idempotencyApp {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := database.Migrate(context.Background(), db, auth.Migrations()); err != nil {
+	migrations, err := allMigrations()
+	if err != nil {
+		t.Fatalf("compose migrations: %v", err)
+	}
+	if err := database.Migrate(context.Background(), db, migrations); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 

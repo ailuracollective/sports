@@ -58,6 +58,14 @@ func TestHandlerRejectsAMissingOrWrongToken(t *testing.T) {
 			if rec.Header().Get("WWW-Authenticate") == "" {
 				t.Error("WWW-Authenticate header is empty")
 			}
+			var body struct {
+				Errors []struct {
+					Code string `json:"code"`
+				} `json:"errors"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || len(body.Errors) != 1 || body.Errors[0].Code != "unauthorized" {
+				t.Errorf("body = %s, want a JSON:API unauthorized error document", rec.Body.String())
+			}
 		})
 	}
 	if len(transport.messages) != 0 {
@@ -75,12 +83,27 @@ func TestHandlerRunsTheWorkerWithAValidToken(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body = %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
-	var report processor.Report
-	if err := json.Unmarshal(rec.Body.Bytes(), &report); err != nil {
+	if got := rec.Header().Get("Content-Type"); got != "application/vnd.api+json" {
+		t.Errorf("Content-Type = %q, want JSON:API media type", got)
+	}
+	var document struct {
+		Data struct {
+			Type       string `json:"type"`
+			ID         string `json:"id"`
+			Attributes struct {
+				Claimed int `json:"claimed"`
+				Sent    int `json:"sent"`
+			} `json:"attributes"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &document); err != nil {
 		t.Fatalf("invalid JSON: %v", err)
 	}
-	if report.Sent != 1 || report.Claimed != 1 {
-		t.Errorf("report = %+v, want one claimed and one sent job", report)
+	if document.Data.Type != "mail-worker-report" || document.Data.ID != "last-run" {
+		t.Errorf("primary data = %s/%s, want mail-worker-report/last-run", document.Data.Type, document.Data.ID)
+	}
+	if document.Data.Attributes.Sent != 1 || document.Data.Attributes.Claimed != 1 {
+		t.Errorf("attributes = %+v, want one claimed and one sent job", document.Data.Attributes)
 	}
 	if len(transport.messages) != 1 {
 		t.Fatalf("transport received %d messages, want 1", len(transport.messages))
@@ -97,13 +120,15 @@ func TestHandlerAnswersServerErrorWhenTheStoreFails(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 	var body struct {
-		Error string `json:"error"`
+		Errors []struct {
+			Code string `json:"code"`
+		} `json:"errors"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("invalid JSON: %v", err)
 	}
-	if body.Error != "internal_error" {
-		t.Fatalf("error = %q, want the generic internal_error without the store detail", body.Error)
+	if len(body.Errors) != 1 || body.Errors[0].Code != "internal_error" {
+		t.Fatalf("errors = %+v, want the generic internal_error without the store detail", body.Errors)
 	}
 }
 

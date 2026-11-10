@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ailuracollective/sports/api/internal/discipline/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // ListDisciplines loads every catalog entry, active or not, so an administrator
@@ -17,7 +18,7 @@ func NewListDisciplines(disciplines DisciplineRepository) *ListDisciplines {
 	return &ListDisciplines{disciplines: disciplines}
 }
 
-// Execute returns every discipline in a stable order.
-func (l *ListDisciplines) Execute(ctx context.Context) ([]domain.Discipline, error) {
-	return l.disciplines.List(ctx)
+// Execute returns one page of disciplines in the requested order.
+func (l *ListDisciplines) Execute(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Discipline, int, error) {
+	return l.disciplines.List(ctx, page, sorts)
 }

@@ -5,7 +5,26 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
+
+// listAll collects every row of a paginated port by walking its pages of
+// 100, the largest page size the HTTP layer allows. Use cases that must
+// validate or mutate a whole collection use it; the list endpoints take a
+// single page instead.
+func listAll[T any](ctx context.Context, list func(context.Context, query.Page, []query.Sort) ([]T, int, error)) ([]T, error) {
+	var all []T
+	for number := 1; ; number++ {
+		items, _, err := list(ctx, query.Page{Number: number, Size: 100}, nil)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, items...)
+		if len(items) < 100 {
+			return all, nil
+		}
+	}
+}
 
 // UserRepository stores accounts. Implementations return apperr.ErrNotFound
 // when a lookup matches no account and apperr.ErrConflict when a write reuses
@@ -14,8 +33,9 @@ type UserRepository interface {
 	Create(ctx context.Context, user domain.User) error
 	ByEmail(ctx context.Context, email string) (domain.User, error)
 	ByID(ctx context.Context, id string) (domain.User, error)
-	// List returns every account.
-	List(ctx context.Context) ([]domain.User, error)
+	// List returns one page of accounts in sort order. The count is the
+	// number of matching rows before paging.
+	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.User, int, error)
 	// UpdatePassword stores a new password hash and bumps the token version.
 	UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
 	// TokenVersion returns the version access tokens must carry to be valid.
@@ -100,7 +120,8 @@ type PermissionRepository interface {
 	Delete(ctx context.Context, id string) error
 	ByID(ctx context.Context, id string) (domain.Permission, error)
 	ByName(ctx context.Context, name string) (domain.Permission, error)
-	List(ctx context.Context) ([]domain.Permission, error)
+	// List returns one page of permissions in sort order.
+	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
 }
 
 // RoleRepository stores roles and the permissions each role grants.
@@ -110,22 +131,25 @@ type RoleRepository interface {
 	Delete(ctx context.Context, id string) error
 	ByID(ctx context.Context, id string) (domain.Role, error)
 	ByName(ctx context.Context, name string) (domain.Role, error)
-	List(ctx context.Context) ([]domain.Role, error)
-	Permissions(ctx context.Context, roleID string) ([]domain.Permission, error)
+	// List returns one page of roles in sort order.
+	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error)
+	// Permissions returns one page of the permissions granted by the role.
+	Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
 	// SetPermissions replaces every permission of the role.
 	SetPermissions(ctx context.Context, roleID string, permissionIDs []string) error
 }
 
 // UserAccessRepository assigns roles and direct permissions to accounts.
 type UserAccessRepository interface {
-	Roles(ctx context.Context, userID string) ([]domain.Role, error)
+	// Roles returns one page of the roles assigned to the account.
+	Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Role, int, error)
 	// SetRoles replaces every role of the account.
 	SetRoles(ctx context.Context, userID string, roleIDs []string) error
 	// AddRole grants one role and keeps the existing ones.
 	AddRole(ctx context.Context, userID, roleID string) error
-	// EffectivePermissions returns the direct permissions plus the permissions
-	// of every assigned role.
-	EffectivePermissions(ctx context.Context, userID string) ([]domain.Permission, error)
+	// EffectivePermissions returns one page of the direct permissions plus
+	// the permissions of every assigned role.
+	EffectivePermissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
 	// SetDirectPermissions replaces the permissions granted directly to the
 	// account, leaving role-derived permissions untouched.
 	SetDirectPermissions(ctx context.Context, userID string, permissionIDs []string) error

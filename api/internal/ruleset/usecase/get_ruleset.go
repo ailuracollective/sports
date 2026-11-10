@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 )
 
@@ -31,11 +32,11 @@ func NewListTransitions(versions VersionRepository) *ListTransitions {
 	return &ListTransitions{versions: versions}
 }
 
-// Execute returns the audit records of the revision. An unknown id is
-// apperr.ErrNotFound instead of an empty list.
-func (l *ListTransitions) Execute(ctx context.Context, versionID string) ([]domain.TransitionRecord, error) {
+// Execute returns one page of the audit records of one revision. An unknown
+// revision is apperr.ErrNotFound instead of an empty page.
+func (l *ListTransitions) Execute(ctx context.Context, versionID string, page query.Page, sorts []query.Sort) ([]domain.TransitionRecord, int, error) {
 	if _, err := l.versions.ByID(ctx, versionID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return l.versions.Transitions(ctx, versionID)
+	return l.versions.Transitions(ctx, versionID, page, sorts)
 }

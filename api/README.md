@@ -452,7 +452,8 @@ permanent refusal or an invalid message fails immediately, and `max_attempts`
 bounds every retry. The worker is invoked with `POST /internal/mail/process` and
 an `Authorization: Bearer <MAIL_WORKER_TOKEN>` header; the endpoint is mounted
 only when the token is configured, so an unset secret exposes no worker. It
-answers a JSON report of `reclaimed`, `claimed`, `sent`, `retried`, `failed` and
+answers a JSON:API document (primary data `mail-worker-report`/`last-run`)
+whose attributes are the `reclaimed`, `claimed`, `sent`, `retried`, `failed` and
 `errored` counts. Delivery is at least once.
 
 See [Mail delivery](docs/mail.md) for dispatch examples, transaction

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 // ErrBuiltInRole reports a rename or delete of a seeded role.
@@ -38,9 +39,9 @@ func NewRoles(roles RoleRepository, permissions PermissionRepository) *Roles {
 	return &Roles{roles: roles, permissions: permissions, now: time.Now}
 }
 
-// List returns every role ordered by name.
-func (r *Roles) List(ctx context.Context) ([]domain.Role, error) {
-	return r.roles.List(ctx)
+// List returns one page of roles in the requested order.
+func (r *Roles) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
+	return r.roles.List(ctx, page, sorts)
 }
 
 // Get returns the role with the given id.
@@ -113,21 +114,21 @@ func (r *Roles) Delete(ctx context.Context, id string) error {
 	return r.roles.Delete(ctx, id)
 }
 
-// Permissions returns the permissions granted by a role.
-func (r *Roles) Permissions(ctx context.Context, roleID string) ([]domain.Permission, error) {
+// Permissions returns one page of the permissions granted by a role.
+func (r *Roles) Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
 	if _, err := r.roles.ByID(ctx, roleID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return r.roles.Permissions(ctx, roleID)
+	return r.roles.Permissions(ctx, roleID, page, sorts)
 }
 
-// SetPermissions replaces every permission of a role. Unknown permission ids
-// become an UnknownReferencesError.
+// SetPermissions replaces every permission of a role and returns the new set.
+// Unknown permission ids become an UnknownReferencesError.
 func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs []string) ([]domain.Permission, error) {
 	if _, err := r.roles.ByID(ctx, roleID); err != nil {
 		return nil, err
 	}
-	known, err := r.permissions.List(ctx)
+	known, err := listAll(ctx, r.permissions.List)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +138,9 @@ func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs
 	if err := r.roles.SetPermissions(ctx, roleID, permissionIDs); err != nil {
 		return nil, err
 	}
-	return r.roles.Permissions(ctx, roleID)
+	return listAll(ctx, func(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
+		return r.roles.Permissions(ctx, roleID, page, sorts)
+	})
 }
 
 // unknownIDs returns the requested ids missing from the known resources.

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
 type passwordUpdate struct {
@@ -44,8 +45,8 @@ func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, err
 	return f.byID, f.idErr
 }
 
-func (f *fakeUserRepository) List(_ context.Context) ([]domain.User, error) {
-	return f.users, f.listErr
+func (f *fakeUserRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.User, int, error) {
+	return f.users, len(f.users), f.listErr
 }
 
 func (f *fakeUserRepository) UpdatePassword(_ context.Context, userID, hash string, changedAt time.Time) error {
@@ -235,8 +236,8 @@ func (f *fakePermissionRepository) ByName(_ context.Context, _ string) (domain.P
 	return domain.Permission{}, nil
 }
 
-func (f *fakePermissionRepository) List(_ context.Context) ([]domain.Permission, error) {
-	return f.permissions, f.listErr
+func (f *fakePermissionRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+	return f.permissions, len(f.permissions), f.listErr
 }
 
 type fakeRoleRepository struct {
@@ -284,12 +285,12 @@ func (f *fakeRoleRepository) ByName(_ context.Context, _ string) (domain.Role, e
 	return f.byName, f.nameErr
 }
 
-func (f *fakeRoleRepository) List(_ context.Context) ([]domain.Role, error) {
-	return f.roles, f.listErr
+func (f *fakeRoleRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Role, int, error) {
+	return f.roles, len(f.roles), f.listErr
 }
 
-func (f *fakeRoleRepository) Permissions(_ context.Context, _ string) ([]domain.Permission, error) {
-	return f.rolePermissions, f.permissionsErr
+func (f *fakeRoleRepository) Permissions(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+	return f.rolePermissions, len(f.rolePermissions), f.permissionsErr
 }
 
 func (f *fakeRoleRepository) SetPermissions(_ context.Context, _ string, ids []string) error {
@@ -318,8 +319,8 @@ type fakeUserAccessRepository struct {
 	checked          []string
 }
 
-func (f *fakeUserAccessRepository) Roles(_ context.Context, _ string) ([]domain.Role, error) {
-	return f.roles, f.rolesErr
+func (f *fakeUserAccessRepository) Roles(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Role, int, error) {
+	return f.roles, len(f.roles), f.rolesErr
 }
 
 func (f *fakeUserAccessRepository) SetRoles(_ context.Context, _ string, ids []string) error {
@@ -332,8 +333,8 @@ func (f *fakeUserAccessRepository) AddRole(_ context.Context, userID, roleID str
 	return f.addRoleErr
 }
 
-func (f *fakeUserAccessRepository) EffectivePermissions(_ context.Context, _ string) ([]domain.Permission, error) {
-	return f.effective, f.effectiveErr
+func (f *fakeUserAccessRepository) EffectivePermissions(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+	return f.effective, len(f.effective), f.effectiveErr
 }
 
 func (f *fakeUserAccessRepository) SetDirectPermissions(_ context.Context, _ string, ids []string) error {
