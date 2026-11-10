@@ -51,6 +51,12 @@ Setup, scripts and structure: see `README.md` in this folder.
   formatting and linting in `vite.config.ts`. Do not edit or reformat it by hand.
 - Icons are Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`), not
   Lucide.
+- API access goes through `src/lib/api/` only; do not call `fetch` from a route
+  or component. Server state uses TanStack Query, forms use react-hook-form with
+  a zod schema, and JSON:API bodies are built by `resources.ts`.
+- The session lives in `localStorage` (`src/lib/api/session.ts`). Protected
+  pages sit under `_app` behind `RequireSession`; there is no permissions
+  endpoint, so handle `403` in the page instead of hiding routes.
 - API URL comes from `VITE_API_URL` (build-time, default
   `http://localhost:8080`); do not hardcode URLs in components.
 

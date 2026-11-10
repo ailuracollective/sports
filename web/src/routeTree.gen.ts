@@ -9,50 +9,471 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
+import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
+import { Route as AppCapabilitiesIndexRouteImport } from './routes/_app/capabilities.index'
+import { Route as AppDisciplinesIndexRouteImport } from './routes/_app/disciplines.index'
+import { Route as AppDisciplinesDisciplineIdRouteImport } from './routes/_app/disciplines.$disciplineId'
+import { Route as AppModalitiesModalityIdRouteImport } from './routes/_app/modalities.$modalityId'
+import { Route as AppPermissionsIndexRouteImport } from './routes/_app/permissions.index'
+import { Route as AppRolesIndexRouteImport } from './routes/_app/roles.index'
+import { Route as AppRolesRoleIdRouteImport } from './routes/_app/roles.$roleId'
+import { Route as AppRulesetsRulesetIdRouteImport } from './routes/_app/rulesets.$rulesetId'
+import { Route as AppRulesetsNewRouteImport } from './routes/_app/rulesets.new'
+import { Route as AppUsersIndexRouteImport } from './routes/_app/users.index'
+import { Route as AppUsersUserIdRouteImport } from './routes/_app/users.$userId'
+import { Route as AppRulesetsRulesetIdVersionsVersionIdRouteImport } from './routes/_app/rulesets.$rulesetId.versions.$versionId'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthRegisterRoute = AuthRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AppCapabilitiesIndexRoute = AppCapabilitiesIndexRouteImport.update({
+  id: '/capabilities/',
+  path: '/capabilities/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDisciplinesIndexRoute = AppDisciplinesIndexRouteImport.update({
+  id: '/disciplines/',
+  path: '/disciplines/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDisciplinesDisciplineIdRoute =
+  AppDisciplinesDisciplineIdRouteImport.update({
+    id: '/disciplines/$disciplineId',
+    path: '/disciplines/$disciplineId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppModalitiesModalityIdRoute = AppModalitiesModalityIdRouteImport.update({
+  id: '/modalities/$modalityId',
+  path: '/modalities/$modalityId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPermissionsIndexRoute = AppPermissionsIndexRouteImport.update({
+  id: '/permissions/',
+  path: '/permissions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRolesIndexRoute = AppRolesIndexRouteImport.update({
+  id: '/roles/',
+  path: '/roles/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRolesRoleIdRoute = AppRolesRoleIdRouteImport.update({
+  id: '/roles/$roleId',
+  path: '/roles/$roleId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesetsRulesetIdRoute = AppRulesetsRulesetIdRouteImport.update({
+  id: '/rulesets/$rulesetId',
+  path: '/rulesets/$rulesetId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesetsNewRoute = AppRulesetsNewRouteImport.update({
+  id: '/rulesets/new',
+  path: '/rulesets/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersIndexRoute = AppUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersUserIdRoute = AppUsersUserIdRouteImport.update({
+  id: '/users/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRulesetsRulesetIdVersionsVersionIdRoute =
+  AppRulesetsRulesetIdVersionsVersionIdRouteImport.update({
+    id: '/versions/$versionId',
+    path: '/versions/$versionId',
+    getParentRoute: () => AppRulesetsRulesetIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/account': typeof AppAccountRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/register': typeof AuthRegisterRoute
+  '/reset-password': typeof AuthResetPasswordRoute
+  '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/roles/$roleId': typeof AppRolesRoleIdRoute
+  '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
+  '/rulesets/new': typeof AppRulesetsNewRoute
+  '/users/$userId': typeof AppUsersUserIdRoute
+  '/capabilities/': typeof AppCapabilitiesIndexRoute
+  '/disciplines/': typeof AppDisciplinesIndexRoute
+  '/permissions/': typeof AppPermissionsIndexRoute
+  '/roles/': typeof AppRolesIndexRoute
+  '/users/': typeof AppUsersIndexRoute
+  '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/account': typeof AppAccountRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/register': typeof AuthRegisterRoute
+  '/reset-password': typeof AuthResetPasswordRoute
+  '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/roles/$roleId': typeof AppRolesRoleIdRoute
+  '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
+  '/rulesets/new': typeof AppRulesetsNewRoute
+  '/users/$userId': typeof AppUsersUserIdRoute
+  '/capabilities': typeof AppCapabilitiesIndexRoute
+  '/disciplines': typeof AppDisciplinesIndexRoute
+  '/permissions': typeof AppPermissionsIndexRoute
+  '/roles': typeof AppRolesIndexRoute
+  '/users': typeof AppUsersIndexRoute
+  '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
+  '/_app/account': typeof AppAccountRoute
+  '/_auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_auth/register': typeof AuthRegisterRoute
+  '/_auth/reset-password': typeof AuthResetPasswordRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/_app/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/_app/roles/$roleId': typeof AppRolesRoleIdRoute
+  '/_app/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
+  '/_app/rulesets/new': typeof AppRulesetsNewRoute
+  '/_app/users/$userId': typeof AppUsersUserIdRoute
+  '/_app/capabilities/': typeof AppCapabilitiesIndexRoute
+  '/_app/disciplines/': typeof AppDisciplinesIndexRoute
+  '/_app/permissions/': typeof AppPermissionsIndexRoute
+  '/_app/roles/': typeof AppRolesIndexRoute
+  '/_app/users/': typeof AppUsersIndexRoute
+  '/_app/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/forgot-password'
+    | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/disciplines/$disciplineId'
+    | '/modalities/$modalityId'
+    | '/roles/$roleId'
+    | '/rulesets/$rulesetId'
+    | '/rulesets/new'
+    | '/users/$userId'
+    | '/capabilities/'
+    | '/disciplines/'
+    | '/permissions/'
+    | '/roles/'
+    | '/users/'
+    | '/rulesets/$rulesetId/versions/$versionId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/account'
+    | '/forgot-password'
+    | '/login'
+    | '/register'
+    | '/reset-password'
+    | '/disciplines/$disciplineId'
+    | '/modalities/$modalityId'
+    | '/roles/$roleId'
+    | '/rulesets/$rulesetId'
+    | '/rulesets/new'
+    | '/users/$userId'
+    | '/capabilities'
+    | '/disciplines'
+    | '/permissions'
+    | '/roles'
+    | '/users'
+    | '/rulesets/$rulesetId/versions/$versionId'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/_auth'
+    | '/_app/account'
+    | '/_auth/forgot-password'
+    | '/_auth/login'
+    | '/_auth/register'
+    | '/_auth/reset-password'
+    | '/_app/'
+    | '/_app/disciplines/$disciplineId'
+    | '/_app/modalities/$modalityId'
+    | '/_app/roles/$roleId'
+    | '/_app/rulesets/$rulesetId'
+    | '/_app/rulesets/new'
+    | '/_app/users/$userId'
+    | '/_app/capabilities/'
+    | '/_app/disciplines/'
+    | '/_app/permissions/'
+    | '/_app/roles/'
+    | '/_app/users/'
+    | '/_app/rulesets/$rulesetId/versions/$versionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_auth/forgot-password': {
+      id: '/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/register': {
+      id: '/_auth/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/reset-password': {
+      id: '/_auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_app/capabilities/': {
+      id: '/_app/capabilities/'
+      path: '/capabilities'
+      fullPath: '/capabilities/'
+      preLoaderRoute: typeof AppCapabilitiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/disciplines/': {
+      id: '/_app/disciplines/'
+      path: '/disciplines'
+      fullPath: '/disciplines/'
+      preLoaderRoute: typeof AppDisciplinesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/disciplines/$disciplineId': {
+      id: '/_app/disciplines/$disciplineId'
+      path: '/disciplines/$disciplineId'
+      fullPath: '/disciplines/$disciplineId'
+      preLoaderRoute: typeof AppDisciplinesDisciplineIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/modalities/$modalityId': {
+      id: '/_app/modalities/$modalityId'
+      path: '/modalities/$modalityId'
+      fullPath: '/modalities/$modalityId'
+      preLoaderRoute: typeof AppModalitiesModalityIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/permissions/': {
+      id: '/_app/permissions/'
+      path: '/permissions'
+      fullPath: '/permissions/'
+      preLoaderRoute: typeof AppPermissionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/roles/': {
+      id: '/_app/roles/'
+      path: '/roles'
+      fullPath: '/roles/'
+      preLoaderRoute: typeof AppRolesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/roles/$roleId': {
+      id: '/_app/roles/$roleId'
+      path: '/roles/$roleId'
+      fullPath: '/roles/$roleId'
+      preLoaderRoute: typeof AppRolesRoleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rulesets/$rulesetId': {
+      id: '/_app/rulesets/$rulesetId'
+      path: '/rulesets/$rulesetId'
+      fullPath: '/rulesets/$rulesetId'
+      preLoaderRoute: typeof AppRulesetsRulesetIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rulesets/new': {
+      id: '/_app/rulesets/new'
+      path: '/rulesets/new'
+      fullPath: '/rulesets/new'
+      preLoaderRoute: typeof AppRulesetsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/users/': {
+      id: '/_app/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AppUsersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/users/$userId': {
+      id: '/_app/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/users/$userId'
+      preLoaderRoute: typeof AppUsersUserIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rulesets/$rulesetId/versions/$versionId': {
+      id: '/_app/rulesets/$rulesetId/versions/$versionId'
+      path: '/versions/$versionId'
+      fullPath: '/rulesets/$rulesetId/versions/$versionId'
+      preLoaderRoute: typeof AppRulesetsRulesetIdVersionsVersionIdRouteImport
+      parentRoute: typeof AppRulesetsRulesetIdRoute
     }
   }
 }
 
+interface AppRulesetsRulesetIdRouteChildren {
+  AppRulesetsRulesetIdVersionsVersionIdRoute: typeof AppRulesetsRulesetIdVersionsVersionIdRoute
+}
+
+const AppRulesetsRulesetIdRouteChildren: AppRulesetsRulesetIdRouteChildren = {
+  AppRulesetsRulesetIdVersionsVersionIdRoute:
+    AppRulesetsRulesetIdVersionsVersionIdRoute,
+}
+
+const AppRulesetsRulesetIdRouteWithChildren =
+  AppRulesetsRulesetIdRoute._addFileChildren(AppRulesetsRulesetIdRouteChildren)
+
+interface AppRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppDisciplinesDisciplineIdRoute: typeof AppDisciplinesDisciplineIdRoute
+  AppModalitiesModalityIdRoute: typeof AppModalitiesModalityIdRoute
+  AppRolesRoleIdRoute: typeof AppRolesRoleIdRoute
+  AppRulesetsRulesetIdRoute: typeof AppRulesetsRulesetIdRouteWithChildren
+  AppRulesetsNewRoute: typeof AppRulesetsNewRoute
+  AppUsersUserIdRoute: typeof AppUsersUserIdRoute
+  AppCapabilitiesIndexRoute: typeof AppCapabilitiesIndexRoute
+  AppDisciplinesIndexRoute: typeof AppDisciplinesIndexRoute
+  AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
+  AppRolesIndexRoute: typeof AppRolesIndexRoute
+  AppUsersIndexRoute: typeof AppUsersIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppDisciplinesDisciplineIdRoute: AppDisciplinesDisciplineIdRoute,
+  AppModalitiesModalityIdRoute: AppModalitiesModalityIdRoute,
+  AppRolesRoleIdRoute: AppRolesRoleIdRoute,
+  AppRulesetsRulesetIdRoute: AppRulesetsRulesetIdRouteWithChildren,
+  AppRulesetsNewRoute: AppRulesetsNewRoute,
+  AppUsersUserIdRoute: AppUsersUserIdRoute,
+  AppCapabilitiesIndexRoute: AppCapabilitiesIndexRoute,
+  AppDisciplinesIndexRoute: AppDisciplinesIndexRoute,
+  AppPermissionsIndexRoute: AppPermissionsIndexRoute,
+  AppRolesIndexRoute: AppRolesIndexRoute,
+  AppUsersIndexRoute: AppUsersIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface AuthRouteChildren {
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthLoginRoute: AuthLoginRoute,
+  AuthRegisterRoute: AuthRegisterRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

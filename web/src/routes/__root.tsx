@@ -1,6 +1,8 @@
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
+import { Providers } from "@/components/app/providers";
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -27,7 +29,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <Providers>{children}</Providers>
 
         <Scripts />
       </body>
