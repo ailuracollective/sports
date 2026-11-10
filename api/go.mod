@@ -5,7 +5,7 @@ go 1.26.10
 require (
 	github.com/DataDog/jsonapi v0.14.0
 	github.com/GoogleCloudPlatform/functions-framework-go v1.9.2
-	github.com/caarlos0/env/v11 v11.4.1
+	github.com/caarlos0/env/v11 v11.4.2
 	github.com/gin-contrib/cors v1.7.10
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.3
