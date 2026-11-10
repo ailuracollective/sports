@@ -57,6 +57,10 @@ Setup, scripts and structure: see `README.md` in this folder.
 - The session lives in `localStorage` (`src/lib/api/session.ts`). Protected
   pages sit under `_app` behind `RequireSession`; there is no permissions
   endpoint, so handle `403` in the page instead of hiding routes.
+- The sidebar shell comes from the shadcn `dashboard-01` block and lives in
+  `src/components/app/shell/`, not in the vendored folder. Do not re-run
+  `shadcn add dashboard-01`: it recreates the demo charts, mock table and
+  documents nav.
 - API URL comes from `VITE_API_URL` (build-time, default
   `http://localhost:8080`); do not hardcode URLs in components.
 
