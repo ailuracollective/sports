@@ -86,7 +86,7 @@ func TestReclaimStaleFailsAnExhaustedJob(t *testing.T) {
 	ctx := context.Background()
 	id := enqueueAndClaim(t, store)
 	for attempt := 1; attempt < outbox.DefaultMaxAttempts; attempt++ {
-		if err := store.MarkRetry(ctx, id, errors.New("temporary"), time.Now().Add(-time.Hour)); err != nil {
+		if err := store.MarkRetry(ctx, id, attempt, errors.New("temporary"), time.Now().Add(-time.Hour)); err != nil {
 			t.Fatalf("MarkRetry() error = %v", err)
 		}
 		claimed, err := store.Claim(ctx, 1)
@@ -113,7 +113,7 @@ func TestMarkSentCompletesAClaimedJob(t *testing.T) {
 	ctx := context.Background()
 	id := enqueueAndClaim(t, store)
 
-	if err := store.MarkSent(ctx, id); err != nil {
+	if err := store.MarkSent(ctx, id, 1); err != nil {
 		t.Fatalf("MarkSent() error = %v", err)
 	}
 	job, err := store.Get(ctx, id)
@@ -124,10 +124,10 @@ func TestMarkSentCompletesAClaimedJob(t *testing.T) {
 		t.Fatalf("state = %q, want %q", job.State, outbox.StateSent)
 	}
 
-	if err := store.MarkSent(ctx, id); !errors.Is(err, outbox.ErrInvalidTransition) {
+	if err := store.MarkSent(ctx, id, 1); !errors.Is(err, outbox.ErrInvalidTransition) {
 		t.Errorf("second MarkSent() error = %v, want outbox.ErrInvalidTransition", err)
 	}
-	if err := store.MarkSent(ctx, outbox.JobID("missing")); !errors.Is(err, outbox.ErrNotFound) {
+	if err := store.MarkSent(ctx, outbox.JobID("missing"), 1); !errors.Is(err, outbox.ErrNotFound) {
 		t.Errorf("MarkSent(missing) error = %v, want outbox.ErrNotFound", err)
 	}
 }
@@ -138,7 +138,7 @@ func TestMarkFailedRecordsTheCause(t *testing.T) {
 	id := enqueueAndClaim(t, store)
 
 	cause := errors.New("recipient rejected")
-	if err := store.MarkFailed(ctx, id, cause); err != nil {
+	if err := store.MarkFailed(ctx, id, 1, cause); err != nil {
 		t.Fatalf("MarkFailed() error = %v", err)
 	}
 	job, err := store.Get(ctx, id)
@@ -159,7 +159,7 @@ func TestMarkRetryReschedulesTheJob(t *testing.T) {
 	id := enqueueAndClaim(t, store)
 
 	// A retry scheduled in the future is not due yet.
-	if err := store.MarkRetry(ctx, id, mail.ErrUnavailable, time.Now().Add(time.Hour)); err != nil {
+	if err := store.MarkRetry(ctx, id, 1, mail.ErrUnavailable, time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("MarkRetry() error = %v", err)
 	}
 	if jobs, err := store.Claim(ctx, 10); err != nil || len(jobs) != 0 {
@@ -174,13 +174,13 @@ func TestMarkRetryReschedulesTheJob(t *testing.T) {
 	if job.State != outbox.StatePending || job.LastError != mail.ErrUnavailable.Error() {
 		t.Fatalf("job = %q with %q, want pending with the cause", job.State, job.LastError)
 	}
-	if err := store.MarkRetry(ctx, id, nil, time.Now().Add(-time.Second)); !errors.Is(err, outbox.ErrInvalidTransition) {
+	if err := store.MarkRetry(ctx, id, 1, nil, time.Now().Add(-time.Second)); !errors.Is(err, outbox.ErrInvalidTransition) {
 		t.Fatalf("MarkRetry() on a pending job error = %v, want outbox.ErrInvalidTransition", err)
 	}
 
 	// A job retried with a due time is claimed again with another attempt.
 	dueID := enqueueAndClaim(t, store)
-	if err := store.MarkRetry(ctx, dueID, nil, time.Now().Add(-time.Second)); err != nil {
+	if err := store.MarkRetry(ctx, dueID, 1, nil, time.Now().Add(-time.Second)); err != nil {
 		t.Fatalf("MarkRetry() error = %v", err)
 	}
 	claimed, err := store.Claim(ctx, 1)
@@ -198,7 +198,7 @@ func TestMarkRetryFailsAnExhaustedJob(t *testing.T) {
 	id := enqueueAndClaim(t, store)
 
 	for attempt := 1; attempt <= outbox.DefaultMaxAttempts; attempt++ {
-		if err := store.MarkRetry(ctx, id, mail.ErrUnavailable, time.Now()); err != nil {
+		if err := store.MarkRetry(ctx, id, attempt, mail.ErrUnavailable, time.Now()); err != nil {
 			t.Fatalf("MarkRetry() attempt %d error = %v", attempt, err)
 		}
 		claimed, err := store.Claim(ctx, 1)
@@ -237,9 +237,9 @@ func TestTransitionsRequireAClaimedJob(t *testing.T) {
 	}
 
 	operations := map[string]func() error{
-		"MarkSent":   func() error { return store.MarkSent(ctx, id) },
-		"MarkFailed": func() error { return store.MarkFailed(ctx, id, errors.New("x")) },
-		"MarkRetry":  func() error { return store.MarkRetry(ctx, id, errors.New("x"), time.Now()) },
+		"MarkSent":   func() error { return store.MarkSent(ctx, id, 1) },
+		"MarkFailed": func() error { return store.MarkFailed(ctx, id, 1, errors.New("x")) },
+		"MarkRetry":  func() error { return store.MarkRetry(ctx, id, 1, errors.New("x"), time.Now()) },
 	}
 	for name, operation := range operations {
 		if err := operation(); !errors.Is(err, outbox.ErrInvalidTransition) {
@@ -253,11 +253,11 @@ func TestPurgeRemovesOnlyOldTerminalJobs(t *testing.T) {
 	ctx := context.Background()
 
 	sentID := enqueueAndClaim(t, store)
-	if err := store.MarkSent(ctx, sentID); err != nil {
+	if err := store.MarkSent(ctx, sentID, 1); err != nil {
 		t.Fatalf("MarkSent() error = %v", err)
 	}
 	failedID := enqueueAndClaim(t, store)
-	if err := store.MarkFailed(ctx, failedID, errors.New("x")); err != nil {
+	if err := store.MarkFailed(ctx, failedID, 1, errors.New("x")); err != nil {
 		t.Fatalf("MarkFailed() error = %v", err)
 	}
 	pendingID, err := store.Enqueue(ctx, outbox.Request{Message: testMessage("pending")})
