@@ -13,4 +13,3 @@ func (s *reservationStore) Renew(_ context.Context, key, owner string, _ time.Du
 	record, ok := s.records[key]
 	return ok && record.State == cache.IdempotencyProcessing && record.Owner == owner, nil
 }
-
