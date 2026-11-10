@@ -18,7 +18,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/auth/adapter"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
@@ -169,7 +168,11 @@ func newIdempotencyApp(t *testing.T) *idempotencyApp {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := database.Migrate(context.Background(), db, auth.Migrations()); err != nil {
+	migrations, err := allMigrations()
+	if err != nil {
+		t.Fatalf("compose migrations: %v", err)
+	}
+	if err := database.Migrate(context.Background(), db, migrations); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 
