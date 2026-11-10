@@ -648,17 +648,13 @@ Every admin route declares the permission it needs with
 | `permissions.*`               | `GET/POST /api/admin/permissions` and `GET/PATCH/DELETE /api/admin/permissions/{id}` |
 | `roles.*`                     | `GET/POST /api/admin/roles` and `GET/PATCH/DELETE /api/admin/roles/{id}` |
 | `roles.permissions.update`    | `PUT /api/admin/roles/{id}/permissions` |
-| `disciplines.read` / `disciplines.create` / `disciplines.update` / `disciplines.deactivate` | Reserved for future discipline routes; seeded and granted to `admin` |
-| `modalities.read` / `modalities.create` / `modalities.update` / `modalities.deactivate` | Reserved for future modality routes; seeded and granted to `admin` |
-| `capabilities.read`           | Reserved for future capability list; seeded and granted to `admin` |
-| `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | Reserved for future ruleset routes; seeded and granted to `admin` |
+| `disciplines.read` / `disciplines.create` / `disciplines.update` / `disciplines.deactivate` | `GET/POST /api/admin/disciplines`, `GET/PATCH /api/admin/disciplines/{id}`, `POST /api/admin/disciplines/{id}/deactivate` |
+| `modalities.read` / `modalities.create` / `modalities.update` / `modalities.deactivate` | `GET/POST /api/admin/disciplines/{id}/modalities`, `GET/PATCH /api/admin/modalities/{id}`, `POST /api/admin/modalities/{id}/deactivate` |
+| `capabilities.read`           | `GET /api/admin/capabilities` |
+| `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | `POST /api/admin/rulesets`, `GET /api/admin/rulesets/{id}`, `GET/POST /api/admin/rulesets/{id}/versions`, `GET/PATCH /api/admin/ruleset-versions/{id}`, transitions, validate, publish, return-to-draft, supersede |
 
-The discipline, modality, capability and ruleset permissions are seeded by the
-catalog migration and granted to `admin`, but the discipline and ruleset
-routes are not mounted yet, so these names protect no endpoint today. When
-those routes land they must declare the matching name with
-`web.RequirePermission`; `rulesets.publish` stays a separate grant from
-`rulesets.update`.
+All of the above are seeded by the catalog migration and granted to `admin`;
+`rulesets.publish` stays a separate grant from `rulesets.update`.
 
 The self-service authentication routes (`/api/auth/me`, logout and password
 change) require only a valid access token.
@@ -836,13 +832,13 @@ internal/
     migrations/      users table migration
   discipline/        feature slice: sports discipline catalog and modalities
     domain/          Discipline and Modality entities, code invariant and validation
-    usecase/         Create, Get, List, Update and Deactivate + their ports
-    adapter/         Bun repositories
+    usecase/         Create, Get, List, Update and Deactivate disciplines and modalities + their ports
+    adapter/         Bun repositories and JSON:API handlers
     migrations/      disciplines and modalities table migrations
   ruleset/           feature slice: versioned discipline rulesets
     domain/          Ruleset and Version entities, state and validation rules
-    usecase/         Create, Get, List and UpdateDraft + their ports
-    adapter/         Bun repositories
+    usecase/         Create, Get, List, UpdateDraft, Validate, Publish, ReturnToDraft, Supersede and ListTransitions + their ports
+    adapter/         Bun repositories and JSON:API handlers
     migrations/      rulesets and revision history table migrations
   docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
