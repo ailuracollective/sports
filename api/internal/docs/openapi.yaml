@@ -3117,6 +3117,7 @@ components:
               format: date-time
             capabilities:
               type: array
+              description: Capability parameter snapshots recorded for this revision.
               items:
                 $ref: "#/components/schemas/CapabilityValue"
             created_at:
@@ -3141,7 +3142,11 @@ components:
                       type: string
     CapabilityValue:
       type: object
-      description: One typed capability parameter snapshot inside a revision.
+      description: |
+        One typed capability parameter snapshot inside a revision. The code and
+        version come from the frozen capability catalog (`GET /api/admin/capabilities`);
+        only the parameter values are administrator input, and they are validated
+        against the registered schema for that code and version.
       required:
         - code
         - version
@@ -3149,13 +3154,18 @@ components:
       properties:
         code:
           type: string
+          description: A capability code from the frozen catalog; administrators cannot add new codes.
           example: participants.sides
         version:
           type: integer
           minimum: 1
+          description: The capability schema version the parameters were validated against.
         parameters:
           type: object
           additionalProperties: true
+          description: Administrator-supplied values; validated against the registered schema, unknown fields rejected.
+          example:
+            per_side: 11
     RulesetVersionsDocument:
       type: object
       description: JSON:API document wrapping the revision history collection.
@@ -3194,6 +3204,7 @@ components:
               properties:
                 capabilities:
                   type: array
+                  description: Capability parameter snapshots. Codes must come from the frozen catalog; values are administrator input.
                   items:
                     $ref: "#/components/schemas/CapabilityValue"
     UpdateRulesetVersionDocument:
@@ -3224,6 +3235,7 @@ components:
                   description: The optimistic-concurrency counter the caller last read.
                 capabilities:
                   type: array
+                  description: Capability parameter snapshots. Codes must come from the frozen catalog; values are administrator input.
                   items:
                     $ref: "#/components/schemas/CapabilityValue"
     RulesetTransitionsDocument:

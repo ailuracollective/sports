@@ -5,10 +5,11 @@ metadata, never structure: no column assumes participants, teams, periods, sets
 or rounds, so a sport that has none of them is representable without a schema
 change.
 
-Status: the catalog, its modalities, the capability registry and draft
-ruleset storage are implemented; publication and the JSON:API resources are
-still design. No production endpoint ships with this document; it is the
-specification the remaining slices build from.
+Status: implemented end to end. The catalog, modalities, capability registry,
+built-in football and basketball definitions, versioned rulesets, the
+validate/publish/return-to-draft/supersede lifecycle, permissions and the
+JSON:API resources all ship and are served under /api/admin. This document is
+the specification they implement.
 
 ## Decisions
 
@@ -314,8 +315,11 @@ Resource types: `disciplines`, `modalities`, `capabilities` (read-only),
 Error mapping follows the existing helpers: 404 unknown id or code, 409
 duplicate code or illegal transition, 422 `invalid_attribute` with pointers such
 as `/data/attributes/parameters`, 403 missing permission, 401 missing token.
-The exact paths are a later decision; mutations follow the existing
-`/api/admin` convention.
+The exact paths are the `/api/admin/...` routes documented in
+`internal/docs/openapi.yaml`; mutations follow the existing `/api/admin`
+convention. Published and superseded revisions are immutable: their capability
+parameters never change, and only `state` and the `published_*` fields move,
+with every move appended to `ruleset_version_transitions`.
 
 ### Cache
 
