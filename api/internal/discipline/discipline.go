@@ -2,6 +2,8 @@
 package discipline
 
 import (
+	"context"
+
 	"github.com/gin-gonic/gin"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -10,6 +12,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline/migrations"
 	"github.com/ailuracollective/sports/api/internal/discipline/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/authz"
+	"github.com/ailuracollective/sports/api/internal/platform/capability"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -22,7 +25,9 @@ func Migrations() *migrate.Migrations {
 // builds the authenticator and the permission checker from the auth slice so
 // no feature imports another feature's internals.
 type Deps struct {
+	Context       context.Context
 	DB            *bun.DB
+	Catalog       capability.Catalog
 	Authenticator web.Authenticator
 	Checker       web.PermissionChecker
 }
@@ -58,3 +63,22 @@ func Register(r *gin.Engine, deps Deps) {
 	admin.PATCH("/modalities/:id", web.RequirePermission(deps.Checker, authz.PermissionModalitiesUpdate), handler.UpdateModality)
 	admin.POST("/modalities/:id/deactivate", web.RequirePermission(deps.Checker, authz.PermissionModalitiesDeactivate), handler.DeactivateModality)
 }
+
+// BootstrapDeps is the typed dependency contract for Bootstrap. It is an alias
+// for Deps so callers can name bootstrap dependencies explicitly.
+type BootstrapDeps = Deps
+
+// BootstrapOptions is an alias for BootstrapDeps.
+type BootstrapOptions = Deps
+
+// BootstrapParams is an alias for BootstrapDeps.
+type BootstrapParams = Deps
+
+// BootstrapInput is an alias for BootstrapDeps.
+type BootstrapInput = Deps
+
+// BootstrapArguments is an alias for BootstrapDeps.
+type BootstrapArguments = Deps
+
+// BootstrapConfig is an alias for BootstrapDeps.
+type BootstrapConfig = Deps
