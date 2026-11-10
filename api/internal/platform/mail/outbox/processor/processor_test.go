@@ -339,7 +339,7 @@ func TestCrashAfterProviderAcceptanceDuplicatesDelivery(t *testing.T) {
 	}
 }
 
-func TestRunLeavesJobsToTheLeaseWhenInterrupted(t *testing.T) {
+func TestRunDoesNotClaimWhenAlreadyInterrupted(t *testing.T) {
 	store := &storeStub{claimJobs: []outbox.Job{testJob("job-1", 1, 5)}}
 	transport := &transportStub{}
 	worker := newProcessor(t, store, transport, processor.Options{})
@@ -350,11 +350,14 @@ func TestRunLeavesJobsToTheLeaseWhenInterrupted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
-	if report.Claimed != 1 || report.Sent != 0 || report.Errored != 0 {
-		t.Fatalf("report = %+v, want the job left claimed without an outcome", report)
+	if report.Claimed != 0 || report.Sent != 0 || report.Errored != 0 {
+		t.Fatalf("report = %+v, want no claim or delivery after cancellation", report)
+	}
+	if len(store.claimJobs) != 1 {
+		t.Fatalf("unclaimed jobs = %d, want the pending job untouched", len(store.claimJobs))
 	}
 	if len(transport.messages) != 0 || len(store.sent) != 0 || len(store.retried) != 0 || len(store.failed) != 0 {
-		t.Fatal("an interrupted run sent or marked the job; the lease must recover it")
+		t.Fatal("an interrupted run sent or marked a job")
 	}
 }
 
