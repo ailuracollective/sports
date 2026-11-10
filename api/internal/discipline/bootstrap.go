@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -257,7 +258,7 @@ func ensureDraftRuleset(ctx context.Context, db *bun.DB, catalog capability.Cata
 			return fmt.Errorf("reload ruleset %q: %w", modalityCode, err)
 		}
 	} else if err != nil {
-		if contains(err.Error(), "no such table") {
+		if strings.Contains(err.Error(), "no such table") {
 			return nil
 		}
 		return fmt.Errorf("lookup ruleset %q: %w", modalityCode, err)
@@ -294,19 +295,4 @@ func ensureDraftRuleset(ctx context.Context, db *bun.DB, catalog capability.Cata
 		}
 	}
 	return nil
-}
-
-func isConflict(err error) bool {
-	return err != nil && (contains(err.Error(), "constraint") || contains(err.Error(), "conflict"))
-}
-
-func contains(s, sub string) bool {
-	return len(s) >= len(sub) && (func() bool {
-		for i := 0; i+len(sub) <= len(s); i++ {
-			if s[i:i+len(sub)] == sub {
-				return true
-			}
-		}
-		return false
-	})()
 }
