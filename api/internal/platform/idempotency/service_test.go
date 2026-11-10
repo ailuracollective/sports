@@ -62,6 +62,13 @@ func (f *fakeStore) Claim(_ context.Context, key, owner, fingerprint string, _ t
 	return true, nil
 }
 
+func (f *fakeStore) Renew(_ context.Context, key, owner string, _ time.Duration) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	current, ok := f.records[key]
+	return ok && current.State == cache.IdempotencyProcessing && current.Owner == owner, nil
+}
+
 func (f *fakeStore) Read(_ context.Context, key string) (cache.IdempotencyRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
