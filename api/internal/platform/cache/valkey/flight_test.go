@@ -6,10 +6,12 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 func TestFlightGroupRunsOneLoad(t *testing.T) {
-	var group flightGroup
+	var group singleflight.Group
 	var loads atomic.Int32
 
 	start := make(chan struct{})
@@ -20,7 +22,7 @@ func TestFlightGroupRunsOneLoad(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			value, err := group.Do("key", func() (any, error) {
+			value, err, _ := group.Do("key", func() (any, error) {
 				loads.Add(1)
 				time.Sleep(20 * time.Millisecond)
 				return "loaded", nil
@@ -47,12 +49,12 @@ func TestFlightGroupRunsOneLoad(t *testing.T) {
 }
 
 func TestFlightGroupSeparatesKeys(t *testing.T) {
-	var group flightGroup
-	first, err := group.Do("first", func() (any, error) { return "a", nil })
+	var group singleflight.Group
+	first, err, _ := group.Do("first", func() (any, error) { return "a", nil })
 	if err != nil {
 		t.Fatalf("Do(first) error = %v", err)
 	}
-	second, err := group.Do("second", func() (any, error) { return "b", nil })
+	second, err, _ := group.Do("second", func() (any, error) { return "b", nil })
 	if err != nil {
 		t.Fatalf("Do(second) error = %v", err)
 	}
@@ -62,9 +64,9 @@ func TestFlightGroupSeparatesKeys(t *testing.T) {
 }
 
 func TestFlightGroupPropagatesError(t *testing.T) {
-	var group flightGroup
+	var group singleflight.Group
 	want := errTestLoad
-	_, err := group.Do("key", func() (any, error) { return nil, want })
+	_, err, _ := group.Do("key", func() (any, error) { return nil, want })
 	if err != want {
 		t.Fatalf("Do() error = %v, want %v", err, want)
 	}

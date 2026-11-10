@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/redis/go-redis/v9"
 	"github.com/rs/zerolog"
 
@@ -58,7 +60,7 @@ type state struct {
 	dialTimeout time.Duration
 	failOpen    bool
 	logger      zerolog.Logger
-	flights     flightGroup
+	flights     singleflight.Group
 	closed      atomic.Bool
 	closeOnce   sync.Once
 	closeErr    error

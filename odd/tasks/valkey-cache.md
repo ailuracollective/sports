@@ -85,9 +85,8 @@
     that an unavailable cache not block startup. `go-redis` v9.23 requires Go
     1.26, so v9.22.0 is the last release compatible with the module's Go 1.25
     directive. The pin is documented in `api/AGENTS.md`.
-  - Small in-adapter `flightGroup` instead of `golang.org/x/sync/singleflight`:
-    the selected `x/sync` version already in the graph requires Go 1.26, and
-    the cache needs only a per-key leader/waiters primitive. It is unit-tested
+  - Now uses `golang.org/x/sync/singleflight` (Go 1.26 available): the in-adapter
+    `flightGroup` was retired in favor of the standard primitive. Unit-tested
     and run under `-race`.
   - The cache is a `internal/platform` concern, not a feature slice: the
     contract is injected, the adapter is the only place that imports the

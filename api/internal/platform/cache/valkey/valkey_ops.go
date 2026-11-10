@@ -230,7 +230,7 @@ func (s *Store) Remember(ctx context.Context, key string, ttl time.Duration, loa
 		return err
 	}
 
-	value, err := s.state.flights.Do(full, func() (any, error) {
+	value, err, _ := s.state.flights.Do(full, func() (any, error) {
 		// Another caller may have filled the key between the first read and
 		// this flight starting.
 		raw, err := s.read(ctx, "remember", key, full)
