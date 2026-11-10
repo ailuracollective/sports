@@ -271,6 +271,29 @@ func TestModalityRepositoryNotFound(t *testing.T) {
 	}
 }
 
+func TestModalityRepositoryListByDisciplineParentAndEmpty(t *testing.T) {
+	db := newTestDB(t)
+	disciplines := NewDisciplineRepository(db)
+	repo := NewModalityRepository(db)
+	ctx := context.Background()
+	createdAt := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
+	seedDiscipline(t, disciplines, "discipline-1", "football", createdAt)
+
+	// Unknown discipline keeps the not-found semantics.
+	if _, _, err := repo.ListByDiscipline(ctx, "missing", query.Page{Number: 1, Size: 100}, nil); !errors.Is(err, apperr.ErrNotFound) {
+		t.Fatalf("ListByDiscipline(missing) error = %v, want apperr.ErrNotFound", err)
+	}
+
+	// Known discipline with no modalities returns an empty page.
+	list, total, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil)
+	if err != nil {
+		t.Fatalf("ListByDiscipline(empty) error = %v", err)
+	}
+	if len(list) != 0 || total != 0 {
+		t.Fatalf("ListByDiscipline(empty) = %d items, total %d; want 0", len(list), total)
+	}
+}
+
 func TestModalityRepositoryListIsScopedAndOrdered(t *testing.T) {
 	db := newTestDB(t)
 	disciplines := NewDisciplineRepository(db)

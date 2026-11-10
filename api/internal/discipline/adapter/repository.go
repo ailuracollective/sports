@@ -167,15 +167,8 @@ var modalitySortColumns = map[string]string{
 // unknown parent is apperr.ErrNotFound; the count is the number of modalities
 // before paging.
 func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error) {
-	if _, err := r.db.NewSelect().Model((*disciplineModel)(nil)).
-		Where("dis.id = ?", disciplineID).Count(ctx); err != nil {
-		if database.IsNotFound(err) {
-			return nil, 0, fmt.Errorf("list modalities: %w", apperr.ErrNotFound)
-		}
-		return nil, 0, fmt.Errorf("count modalities: %w", err)
-	}
-	// The parent existence is checked separately so an unknown discipline
-	// becomes apperr.ErrNotFound even when it has no modalities.
+	// Parent existence is checked once: Count never reports a missing row, so a
+	// SELECT is the reliable not-found signal for an unknown discipline.
 	var parent string
 	if err := r.db.NewSelect().Model((*disciplineModel)(nil)).
 		Column("dis.id").
