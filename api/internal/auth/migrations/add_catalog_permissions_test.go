@@ -8,12 +8,12 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 )
 
 func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	ctx := context.Background()
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}

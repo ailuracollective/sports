@@ -12,7 +12,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 	"github.com/ailuracollective/sports/api/internal/ruleset/migrations"
@@ -22,12 +22,12 @@ import (
 func newTestDB(t *testing.T) *bun.DB {
 	t.Helper()
 
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
+	if err := sqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return db
@@ -315,13 +315,13 @@ func TestVersionRepositoryConcurrentCreatesConflict(t *testing.T) {
 	// Two connections on a WAL database, like the production DSN, so several
 	// transactions really run at once. Losers must get apperr.ErrConflict,
 	// never an internal busy error.
-	db, err := database.Open("file:"+filepath.Join(t.TempDir(), "rulesets.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", 2)
+	db, err := sqlite.Open("file:"+filepath.Join(t.TempDir(), "rulesets.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", 2)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	ctx := context.Background()
-	if err := database.Migrate(ctx, db, migrations.Migrations()); err != nil {
+	if err := sqlite.Migrate(ctx, db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 

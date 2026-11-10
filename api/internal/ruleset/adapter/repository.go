@@ -9,6 +9,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 )
@@ -28,7 +29,7 @@ func NewRulesetRepository(db *bun.DB) *RulesetRepository {
 func (r *RulesetRepository) Create(ctx context.Context, ruleset domain.Ruleset) error {
 	model := toRulesetModel(ruleset)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create ruleset: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create ruleset: %w", err)
@@ -74,7 +75,7 @@ func (r *VersionRepository) Create(ctx context.Context, version domain.Version) 
 		version.Revision = next
 		model := toVersionModel(version)
 		if _, err := tx.NewInsert().Model(&model).Exec(ctx); err != nil {
-			if database.IsConstraintViolation(err) {
+			if sqlite.IsConstraintViolation(err) {
 				return fmt.Errorf("create version: %w", apperr.ErrConflict)
 			}
 			return fmt.Errorf("create version: %w", err)
@@ -85,7 +86,7 @@ func (r *VersionRepository) Create(ctx context.Context, version domain.Version) 
 				return err
 			}
 			if _, err := tx.NewInsert().Model(&capabilityModel).Exec(ctx); err != nil {
-				if database.IsConstraintViolation(err) {
+				if sqlite.IsConstraintViolation(err) {
 					return fmt.Errorf("create version parameters: %w", apperr.ErrConflict)
 				}
 				return fmt.Errorf("create version parameters: %w", err)
@@ -99,7 +100,7 @@ func (r *VersionRepository) Create(ctx context.Context, version domain.Version) 
 		return nil
 	})
 	if err != nil {
-		if database.IsBusy(err) {
+		if sqlite.IsBusy(err) {
 			return domain.Version{}, fmt.Errorf("create version: %w", apperr.ErrConflict)
 		}
 		return domain.Version{}, err
@@ -198,7 +199,7 @@ func (r *VersionRepository) UpdateDraft(ctx context.Context, id string, expected
 				return err
 			}
 			if _, err := tx.NewInsert().Model(&capabilityModel).Exec(ctx); err != nil {
-				if database.IsConstraintViolation(err) {
+				if sqlite.IsConstraintViolation(err) {
 					return fmt.Errorf("update draft parameters: %w", apperr.ErrConflict)
 				}
 				return fmt.Errorf("update draft parameters: %w", err)
@@ -270,7 +271,7 @@ func (r *VersionRepository) Transition(ctx context.Context, id, from, to, event,
 		return nil
 	})
 	if err != nil {
-		if database.IsBusy(err) {
+		if sqlite.IsBusy(err) {
 			return domain.Version{}, fmt.Errorf("transition version: %w", apperr.ErrConflict)
 		}
 		return domain.Version{}, err

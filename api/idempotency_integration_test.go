@@ -22,7 +22,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
@@ -163,7 +163,7 @@ func mustStateMachines(t *testing.T) statemachine.Service {
 func newIdempotencyApp(t *testing.T) *idempotencyApp {
 	t.Helper()
 
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
@@ -172,7 +172,7 @@ func newIdempotencyApp(t *testing.T) *idempotencyApp {
 	if err != nil {
 		t.Fatalf("compose migrations: %v", err)
 	}
-	if err := database.Migrate(context.Background(), db, migrations); err != nil {
+	if err := sqlite.Migrate(context.Background(), db, migrations); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 

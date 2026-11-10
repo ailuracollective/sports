@@ -12,9 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
+	"github.com/ailuracollective/sports/api/internal/platform/database"
+
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
 )
 
 // opaqueTokenBytes is the entropy of an opaque token (refresh or reset).

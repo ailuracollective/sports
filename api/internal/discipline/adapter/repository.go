@@ -10,6 +10,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
@@ -27,7 +28,7 @@ func NewDisciplineRepository(db *bun.DB) *DisciplineRepository {
 func (r *DisciplineRepository) Create(ctx context.Context, discipline domain.Discipline) error {
 	model := toDisciplineModel(discipline)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create discipline: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create discipline: %w", err)
@@ -135,7 +136,7 @@ func NewModalityRepository(db *bun.DB) *ModalityRepository {
 func (r *ModalityRepository) Create(ctx context.Context, modality domain.Modality) error {
 	model := toModalityModel(modality)
 	if _, err := r.db.NewInsert().Model(&model).Exec(ctx); err != nil {
-		if database.IsConstraintViolation(err) {
+		if sqlite.IsConstraintViolation(err) {
 			return fmt.Errorf("create modality: %w", apperr.ErrConflict)
 		}
 		return fmt.Errorf("create modality: %w", err)

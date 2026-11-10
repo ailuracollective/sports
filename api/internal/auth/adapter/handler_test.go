@@ -19,7 +19,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/auth/domain"
 	"github.com/ailuracollective/sports/api/internal/auth/migrations"
 	"github.com/ailuracollective/sports/api/internal/auth/usecase"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -83,12 +83,12 @@ func newTestRouter(t *testing.T) *testServer {
 func newTestDB(t *testing.T) *bun.DB {
 	t.Helper()
 
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if err := database.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
+	if err := sqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return db

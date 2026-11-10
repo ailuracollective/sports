@@ -11,13 +11,13 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
 	"github.com/ailuracollective/sports/api/internal/platform/capability/builtin"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	rulemigrations "github.com/ailuracollective/sports/api/internal/ruleset/migrations"
 )
 
 func openBootstrapDB(t *testing.T) (*bun.DB, context.Context) {
 	t.Helper()
-	db, err := database.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
+	db, err := sqlite.Open("file:"+uuid.NewString()+"?mode=memory&cache=shared", 1)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
@@ -29,10 +29,10 @@ func openBootstrapDB(t *testing.T) (*bun.DB, context.Context) {
 			merged.Add(m)
 		}
 	}
-	if err := database.ValidateMigrations(merged); err != nil {
+	if err := sqlite.ValidateMigrations(merged); err != nil {
 		t.Fatalf("validate migrations: %v", err)
 	}
-	if err := database.Migrate(ctx, db, merged); err != nil {
+	if err := sqlite.Migrate(ctx, db, merged); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 	return db, ctx

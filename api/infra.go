@@ -14,7 +14,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/discipline"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	outboxmigrations "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
 	"github.com/ailuracollective/sports/api/internal/ruleset"
 )
@@ -39,13 +39,16 @@ var (
 
 // openDatabase opens the process-wide connection pool and applies the
 // migrations once. Every caller shares the same *bun.DB, which is the pool.
+// It goes through the provider-neutral handle so the composition root never
+// opens a driver directly; Raw() is the single, documented escape hatch.
 func openDatabase(cfg config.Config) (*bun.DB, error) {
 	databaseOnce.Do(func() {
-		db, err := database.Open(cfg.DatabaseURL, cfg.DBMaxOpenConns)
+		handle, err := sqlite.OpenHandle(cfg.DatabaseURL, cfg.DBMaxOpenConns)
 		if err != nil {
 			databaseErr = fmt.Errorf("open database: %w", err)
 			return
 		}
+		db := handle.Raw().(*bun.DB)
 
 		ctx, cancel := context.WithTimeout(context.Background(), migrateTimeout)
 		defer cancel()
@@ -55,7 +58,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 			databaseErr = fmt.Errorf("compose migrations: %w", err)
 			return
 		}
-		if err := database.Migrate(ctx, db, migrations); err != nil {
+		if err := sqlite.Migrate(ctx, db, migrations); err != nil {
 			_ = db.Close()
 			databaseErr = fmt.Errorf("migrate database: %w", err)
 			return
@@ -77,7 +80,7 @@ func allMigrations() (*migrate.Migrations, error) {
 			merged.Add(migration)
 		}
 	}
-	if err := database.ValidateMigrations(merged); err != nil {
+	if err := sqlite.ValidateMigrations(merged); err != nil {
 		return nil, err
 	}
 	return merged, nil

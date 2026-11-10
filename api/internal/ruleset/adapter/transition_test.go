@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
-	"github.com/ailuracollective/sports/api/internal/platform/database"
+	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/ruleset/domain"
 	"github.com/ailuracollective/sports/api/internal/ruleset/migrations"
@@ -185,13 +185,13 @@ func TestVersionRepositoryTransitionsListsHistory(t *testing.T) {
 }
 
 func TestVersionRepositoryConcurrentTransitionsConflict(t *testing.T) {
-	db, err := database.Open("file:"+filepath.Join(t.TempDir(), "transitions.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", 2)
+	db, err := sqlite.Open("file:"+filepath.Join(t.TempDir(), "transitions.db")+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)", 2)
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	ctx := context.Background()
-	if err := database.Migrate(ctx, db, migrations.Migrations()); err != nil {
+	if err := sqlite.Migrate(ctx, db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
 

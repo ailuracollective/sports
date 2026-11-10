@@ -7,8 +7,9 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	"github.com/ailuracollective/sports/api/internal/platform/database"
+
+	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 )
 
 // passwordResetTokenModel is one password reset token. Only the SHA-256 hash of
