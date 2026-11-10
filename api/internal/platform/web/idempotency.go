@@ -2,7 +2,6 @@ package web
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -99,7 +98,7 @@ func Idempotent(service *idempotency.Service, cfg IdempotencyConfig) (gin.Handle
 			Method: c.Request.Method,
 			Route:  c.FullPath(),
 			Body:   body,
-		}, func(context.Context) (idempotency.Response, error) {
+		}, func(_ context.Context) (idempotency.Response, error) {
 			return captureResponse(c, service.MaxResponseBodyBytes()), nil
 		})
 		if err != nil {
