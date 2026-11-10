@@ -52,6 +52,13 @@ func (s *reservationStore) Claim(_ context.Context, key, owner, fingerprint stri
 	return true, nil
 }
 
+func (s *reservationStore) Renew(_ context.Context, key, owner string, _ time.Duration) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	record, ok := s.records[key]
+	return ok && record.State == cache.IdempotencyProcessing && record.Owner == owner, nil
+}
+
 func (s *reservationStore) Read(_ context.Context, key string) (cache.IdempotencyRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
