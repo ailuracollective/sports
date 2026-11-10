@@ -64,7 +64,7 @@ func (r *DisciplineRepository) List(ctx context.Context, page query.Page, sorts 
 	}
 	var models []disciplineModel
 	if err := r.db.NewSelect().Model(&models).
-		Order(database.OrderBy(sorts, disciplineSortColumns, "dis.created_at ASC, dis.code ASC")).
+		Order(database.OrderBy(sorts, disciplineSortColumns, "dis.created_at ASC, dis.code ASC", "dis.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list disciplines: %w", err)
@@ -197,7 +197,7 @@ func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID 
 	if err := r.db.NewSelect().
 		Model(&models).
 		Where("mod.discipline_id = ?", disciplineID).
-		Order(database.OrderBy(sorts, modalitySortColumns, "mod.created_at ASC, mod.code ASC")).
+		Order(database.OrderBy(sorts, modalitySortColumns, "mod.created_at ASC, mod.code ASC", "mod.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list modalities: %w", err)

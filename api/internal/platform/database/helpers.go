@@ -114,8 +114,11 @@ type Sorter interface {
 
 // OrderBy renders an ORDER BY expression. columns maps API field names to SQL
 // expressions (they must be safe to interpolate); unknown fields are ignored
-// and fallback is used when no sort matches.
-func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string) string {
+// and fallback is used when no sort matches. Any trailing tieBreakers are
+// appended to every result, including the fallback, so equal sort values cannot
+// reorder page boundaries; pass the entity's unique key (for example
+// "perm.id ASC") to make pagination deterministic.
+func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, tieBreakers ...string) string {
 	parts := make([]string, 0, len(sorts))
 	for _, sort := range sorts {
 		column, ok := columns[sort.SortField()]
@@ -129,8 +132,19 @@ func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string) st
 		}
 		parts = append(parts, column)
 	}
+	tb := strings.Join(tieBreakers, ", ")
 	if len(parts) == 0 {
-		return fallback
+		if tb == "" || strings.Contains(fallback, tb) {
+			return fallback
+		}
+		if fallback == "" {
+			return tb
+		}
+		return fallback + ", " + tb
 	}
-	return strings.Join(parts, ", ")
+	result := strings.Join(parts, ", ")
+	if tb != "" && !strings.Contains(result, tb) {
+		result += ", " + tb
+	}
+	return result
 }

@@ -143,7 +143,7 @@ func (r *VersionRepository) List(ctx context.Context, rulesetID string, page que
 	var models []versionModel
 	if err := r.db.NewSelect().Model(&models).
 		Where("rv.ruleset_id = ?", rulesetID).
-		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC")).
+		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC", "rv.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list ruleset versions: %w", err)
@@ -295,7 +295,7 @@ func (r *VersionRepository) Transitions(ctx context.Context, versionID string, p
 	var rows []transitionModel
 	if err := r.db.NewSelect().Model(&rows).
 		Where("rvt.ruleset_version_id = ?", versionID).
-		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC")).
+		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC", "rvt.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list transition audit: %w", err)
