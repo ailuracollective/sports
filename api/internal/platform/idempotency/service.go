@@ -290,11 +290,6 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 		return Result{Decision: DecisionExecuted}, nil
 	}
 
-	if err := s.canComplete(); err != nil {
-		s.notRetained(finalize(), request, key, owner, err)
-		return Result{Decision: DecisionExecuted}, nil
-	}
-
 	saved, err := s.reservations.Complete(finalize(), key, owner, record, s.retentionTTL)
 	switch {
 	case err != nil:
@@ -308,20 +303,6 @@ func (s *Service) run(ctx context.Context, request Request, operation Operation,
 
 	s.logDecision(request, DecisionExecuted)
 	return Result{Decision: DecisionExecuted, Retained: saved && err == nil}, nil
-}
-
-// canComplete applies the lifecycle pre-check: completion is allowed from a
-// processing reservation. Any other answer is a configuration bug; it degrades
-// replay like every other failure after a successful operation.
-func (s *Service) canComplete() error {
-	allowed, err := s.lifecycle.CanComplete(cache.IdempotencyProcessing)
-	if err != nil {
-		return fmt.Errorf("idempotency: lifecycle: %w", err)
-	}
-	if !allowed {
-		return fmt.Errorf("idempotency: lifecycle: completion is not allowed from %q", cache.IdempotencyProcessing)
-	}
-	return nil
 }
 
 // notRetained releases a reservation after a successful operation whose
