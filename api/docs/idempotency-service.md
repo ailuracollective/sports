@@ -77,7 +77,7 @@ Retained data is bounded and selected:
 This is a best-effort guarantee, not exactly-once execution. Once the
 operation succeeds, the service never returns an error: every failure after
 that point — a status outside 100-599, an oversized body, an unsafe header, a
-lifecycle pre-check failure, a lost reservation or a failed `Complete` —
+a lost reservation or a failed `Complete` —
 releases the reservation and returns `DecisionExecuted` with `Retained ==
 false`, and the failure is logged. Failing the request instead would invite
 the client to retry a side effect that already happened. A later retry can
