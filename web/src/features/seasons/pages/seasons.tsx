@@ -48,7 +48,7 @@ export function SeasonsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Temporadas"
-        description="Temporadas y su fecha de referencia de edad."
+        description="Cada temporada agrupa campeonatos y competiciones, y fija la fecha de referencia con la que se clasifica a los deportistas por edad."
         actions={<Button onClick={() => setCreating(true)}>Nueva temporada</Button>}
       />
 
