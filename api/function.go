@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/platform/config"
+	loggerSentry "github.com/ailuracollective/sports/api/internal/platform/logger/sentry"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -37,6 +38,22 @@ func router() (*gin.Engine, error) {
 	logger, err := web.NewLogger(cfg)
 	if err != nil {
 		return nil, err
+	}
+
+	// The application logger is selected by LOG_ADAPTER: terminal (Gin's
+	// terminal writer) for local development, Sentry for production.
+	switch cfg.LogAdapter {
+	case "terminal", "":
+	case "sentry":
+		if _, err := loggerSentry.New(loggerSentry.Options{
+			DSN:         cfg.SentryDSN,
+			Environment: cfg.SentryEnvironment,
+			Release:     cfg.SentryRelease,
+		}); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, fmt.Errorf("LOG_ADAPTER %q must be terminal or sentry", cfg.LogAdapter)
 	}
 
 	db, err := openDatabase(cfg)

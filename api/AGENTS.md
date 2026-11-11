@@ -17,8 +17,11 @@ Setup, endpoints and configuration: see `README.md` in this folder.
     + SMTP, logger and in-memory test adapters), `mail/outbox` (hybrid dispatch
     and the durable SQLite outbox), `mail/outbox/processor` (retry-safe worker
     for the outbox), `query` (paging, sorting and filter values),
-    `database` (Bun on SQLite), `statemachine` (provider-neutral FSM contract)
-    and `web` (Gin middleware, CORS, JSON:API and structured logging).
+    `database` (Bun on SQLite), `disk` (provider-neutral GCP persistent disk
+    contract, in-memory test adapter and `disk/gcp` Compute REST adapter),
+    `logger` (provider-neutral application logger: terminal, Sentry and
+    in-memory adapters), `statemachine` (provider-neutral FSM contract) and
+    `web` (Gin middleware, CORS, JSON:API and structured logging).
   - `internal/docs` and `internal/health` — leaf slices (contract reference
     and liveness) with a plain `Register`.
   - `function.go` — composition root; the only file that knows every slice.

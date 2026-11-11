@@ -95,6 +95,21 @@ type Config struct {
 	CacheTimeout     time.Duration `env:"CACHE_TIMEOUT" envDefault:"500ms"`
 	CacheDialTimeout time.Duration `env:"CACHE_DIAL_TIMEOUT" envDefault:"2s"`
 	CacheFailOpen    bool          `env:"CACHE_FAIL_OPEN" envDefault:"true"`
+	// Disk (GCP Compute Engine) adapter. The endpoint points at a local
+	// emulator such as floci-gcp or at real GCP. Empty disables the probe.
+	DiskEndpoint string `env:"DISK_ENDPOINT" envDefault:"http://localhost:4588"`
+	DiskProject  string `env:"DISK_PROJECT" envDefault:"floci-local"`
+	// Sentry (error reporting) endpoint. The health probe pings it when set;
+	// empty disables the probe. Defaults to the local GlitchTip container.
+	SentryEndpoint string `env:"SENTRY_ENDPOINT" envDefault:"http://localhost:8000"`
+	// LogAdapter selects the application logger backend: "terminal" (the
+	// default, Gin's terminal writer for local development) or "sentry"
+	// (production, requires SENTRY_DSN).
+	LogAdapter string `env:"LOG_ADAPTER" envDefault:"terminal"`
+	// SentryDSN is the Sentry project DSN. Required when LOG_ADAPTER=sentry.
+	SentryDSN         string `env:"SENTRY_DSN"`
+	SentryEnvironment string `env:"SENTRY_ENVIRONMENT"`
+	SentryRelease     string `env:"SENTRY_RELEASE"`
 	// Idempotency for the protected administration mutations. The lease bounds
 	// how long an in-progress request blocks a duplicate; the retention TTL
 	// bounds how long a completed response can be replayed. The byte limits

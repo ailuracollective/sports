@@ -3,6 +3,8 @@ package function
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
@@ -20,6 +22,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
 	"github.com/ailuracollective/sports/api/internal/platform/capability/builtin"
 	"github.com/ailuracollective/sports/api/internal/platform/config"
+	"github.com/ailuracollective/sports/api/internal/platform/disk/gcp"
 	"github.com/ailuracollective/sports/api/internal/platform/idempotency"
 	"github.com/ailuracollective/sports/api/internal/platform/mail"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/logger"
@@ -43,12 +46,17 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		return nil, err
 	}
 	docs.Register(r)
+	diskProbe := diskProbe(cfg)
 	health.Register(r, health.Deps{
 		Database: func(ctx context.Context) error { return db.PingContext(ctx) },
 		Cache:    cacheProbe(store),
 		// Password reset email is asynchronous; "configured" only says a real
 		// transport exists, not that the provider is reachable right now.
 		MailConfigured: cfg.MailAdapter == "smtp",
+		// Sentry is probed like the disk adapter: a reachable endpoint reports
+		// up, an unreachable or unconfigured one reports down/disabled.
+		Sentry: sentryProbe(cfg),
+		Disk:   diskProbe,
 	})
 
 	capabilityRegistry := capability.NewRegistry()
@@ -204,4 +212,46 @@ func cacheProbe(store cache.Store) func(context.Context) error {
 		return nil
 	}
 	return store.Ping
+}
+
+// diskProbe adapts the GCP disk adapter into a health probe. A deployment
+// without a configured endpoint reports the service as disabled instead of
+// down.
+func diskProbe(cfg config.Config) func(context.Context) error {
+	if strings.TrimSpace(cfg.DiskEndpoint) == "" {
+		return nil
+	}
+	m, err := gcp.New(gcp.Config{Endpoint: cfg.DiskEndpoint, Project: cfg.DiskProject})
+	if err != nil {
+		return nil
+	}
+	return func(ctx context.Context) error {
+		_, err := m.List(ctx, "us-central1-a")
+		return err
+	}
+}
+
+// sentryProbe pings the Sentry-compatible endpoint (local GlitchTip or a
+// configured host). An empty endpoint disables the probe.
+func sentryProbe(cfg config.Config) func(context.Context) error {
+	endpoint := strings.TrimSpace(cfg.SentryEndpoint)
+	if endpoint == "" {
+		return nil
+	}
+	url := strings.TrimRight(endpoint, "/") + "/"
+	return func(ctx context.Context) error {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return err
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode >= http.StatusBadRequest {
+			return fmt.Errorf("sentry: unexpected status %d", resp.StatusCode)
+		}
+		return nil
+	}
 }

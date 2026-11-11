@@ -148,6 +148,15 @@ the request id; 5xx logs at error and 4xx at warn. Panics are recovered and
 logged with the stack and request id. Query strings and authentication headers
 are not logged because they can carry tokens.
 
+### Application logger
+
+Application code depends on the provider-neutral `logger.Logger` contract in
+`internal/platform/logger` instead of a concrete backend. `LOG_ADAPTER` selects
+the delivery: `terminal` (the default) writes human-readable, colorized lines to
+Gin's terminal writer for local development, and `sentry` reports to Sentry and
+requires `SENTRY_DSN` (plus optional `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`).
+An in-memory adapter in `internal/platform/logger/memory` backs tests.
+
 ## Database
 
 Persistence uses [Bun](https://bun.uptrace.dev) with SQLite through the pure-Go
@@ -361,6 +370,21 @@ From the repo root, use `docker compose -f api/compose.yaml up -d valkey`.
 `docker compose down`. The cache is intentionally ephemeral: losing it only
 costs a warm-up.
 
+### Running floci-gcp locally
+
+`compose.yaml` also runs `floci/floci-gcp:latest`, the local GCP emulator used
+to exercise the disk adapter (Compute Engine disks on port 4588):
+
+```bash
+docker compose up -d floci-gcp
+docker compose ps
+```
+
+From the repo root, use `docker compose -f api/compose.yaml up -d floci-gcp`.
+`FLOCI_GCP_PORT`, `FLOCI_GCP_DEFAULT_PROJECT_ID` and `FLOCI_GCP_STORAGE_MODE`
+override the compose defaults (`4588`, `floci-local`, `memory`). Point the disk
+adapter at `http://localhost:4588` (or `http://127.0.0.1:${FLOCI_GCP_PORT}`).
+
 Production should use a managed Valkey with a strong password, a private
 network path and `CACHE_HOST`/`CACHE_PORT` pointing at it. Set a distinct
 `CACHE_NAMESPACE` per environment if applications share a server. The adapter
@@ -482,6 +506,56 @@ whose attributes are the `reclaimed`, `claimed`, `sent`, `retried`, `failed` and
 See [Mail delivery](docs/mail.md) for dispatch examples, transaction
 boundaries, the retry and lease rules, the worker report, failure recovery,
 retention, security and the deployment recipe.
+
+## Persistent disks (GCP)
+
+The API exposes a provider-neutral persistent disk contract in
+`internal/platform/disk` for GCP Compute Engine disks. Business slices depend
+on `disk.Manager`, so no GCP client leaks into a feature:
+
+```
+internal/platform/disk/         Disk, CreateRequest, Manager, errors and validation
+internal/platform/disk/memory/  in-memory adapter (records disks; tests assert without GCP)
+internal/platform/disk/gcp/     Compute Engine REST adapter (point at floci-gcp or GCP)
+```
+
+`disk.ValidateCreateRequest` and `disk.ValidateResize` reject malformed requests
+before any provider is contacted: missing or invalid name, missing zone, size
+outside `MinDiskSizeGB`..`MaxDiskSizeGB`, unknown disk type, and invalid labels.
+A rejection wraps `disk.ErrInvalidDisk`.
+
+Provider failures are classified: `disk.ErrNotFound`, `disk.ErrAlreadyExists`,
+`disk.ErrUnavailable` for transient failures a retry may fix, and
+`disk.ErrConflict` for optimistic conflicts (for example resizing a disk that is
+still creating). A cancelled or expired context returns an error matching
+`ctx.Err()`.
+
+A nil error means the provider accepted the operation. `Manager` never claims
+the disk is attached or mounted: attachment is a separate concern. A `Manager`
+performs one operation at a time; queuing, retries, snapshots and attachment
+stay out of scope.
+
+The GCP adapter (`internal/platform/disk/gcp`) is the only package that knows
+the Compute wire format; it validates its configuration in `New` and polls
+operation completion. Local development and integration tests point it at a
+local GCP emulator that serves the Compute Engine REST API. Two suitable
+options:
+
+- floci-gcp (https://github.com/floci-io/floci-gcp): free, MIT-licensed,
+  single port `4588`, emulates zonal disks with insert/get/list/
+  aggregatedList/delete/resize/update/setLabels. Recommended for disk work
+  because resize and label updates are supported. Set the adapter endpoint to
+  `http://localhost:4588` (or `COMPUTE_CUSTOM_ENDPOINT`).
+- MiniSky (https://github.com/qamarudeenm/minisky): high-fidelity GCP
+  emulator in Go on `http://localhost:8080/compute/v1/`, useful when VM-level
+  behaviour is also needed.
+
+Set the adapter endpoint to the emulator URL instead of the real
+`compute.googleapis.com`.
+
+Tests use the in-memory adapter in `internal/platform/disk/memory`: it records
+every disk handed to it, so a test asserts on what a caller built without GCP
+or a network. `FailWith` simulates a provider failure.
 
 ## Endpoints
 
