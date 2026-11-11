@@ -30,3 +30,84 @@ services:
       retries: 5
       start_period: 2s
     restart: unless-stopped
+
+  # Local GCP emulator (Compute Engine disks and other GCP services) for
+  # development and integration tests. Point the disk adapter at
+  # http://localhost:4588. See https://github.com/floci-io/floci-gcp.
+  floci-gcp:
+    image: floci/floci-gcp:latest
+    ports:
+      - "127.0.0.1:${FLOCI_GCP_PORT:-4588}:4588"
+    environment:
+      FLOCI_GCP_DEFAULT_PROJECT_ID: ${FLOCI_GCP_DEFAULT_PROJECT_ID:-floci-local}
+      FLOCI_GCP_STORAGE_MODE: ${FLOCI_GCP_STORAGE_MODE:-memory}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/4588 && echo ok'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # Local mail catcher for development. Mailpit accepts SMTP on 1025 and exposes
+  # a web UI on 8025; point the API at it with MAIL_ADAPTER=smtp,
+  # SMTP_HOST=localhost, SMTP_PORT=1025, SMTP_TLS=false. See api/docs/mail.md.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    restart: unless-stopped
+
+  # Local Sentry-compatible error reporting for development. GlitchTip speaks
+  # the Sentry SDK protocol, so the API can point SENTRY_DSN at it to exercise
+  # the sentry logger adapter without a remote project. UI on
+  # http://localhost:${GLITCHTIP_PORT:-8000}.
+  glitchtip-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${GLITCHTIP_DB_NAME:-glitchtip}
+      POSTGRES_USER: ${GLITCHTIP_DB_USER:-glitchtip}
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-glitchtip-dev}
+    volumes:
+      - glitchtip_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${GLITCHTIP_DB_USER:-glitchtip}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  glitchtip-redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  glitchtip:
+    image: glitchtip/glitchtip:latest
+    depends_on:
+      glitchtip-db:
+        condition: service_healthy
+      glitchtip-redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${GLITCHTIP_DB_USER:-glitchtip}:${GLITCHTIP_DB_PASSWORD:-glitchtip-dev}@glitchtip-db:5432/${GLITCHTIP_DB_NAME:-glitchtip}
+      REDIS_URL: redis://glitchtip-redis:6379
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-glitchtip-dev-secret-change-me}
+      PORT: 8000
+      EMAIL_URL: consolemail://
+    ports:
+      - "127.0.0.1:${GLITCHTIP_PORT:-8000}:8000"
+    command: >
+      sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    restart: unless-stopped
+
+volumes:
+  glitchtip_pg: {}

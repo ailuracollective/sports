@@ -39,12 +39,15 @@ type Health struct {
 }
 
 // Deps are the probes behind the endpoint. A nil probe means the dependency is
-// not part of this deployment and is reported as disabled. Mail is not probed:
-// it is asynchronous, so the endpoint reports whether a transport exists.
+// not part of this deployment and is reported as disabled. Mail is reported as
+// configured/disabled based on configuration (it is asynchronous). Disk and
+// Sentry are probed when a backend is wired in.
 type Deps struct {
 	Database       func(context.Context) error
 	Cache          func(context.Context) error
 	MailConfigured bool
+	Disk           func(context.Context) error
+	Sentry         func(context.Context) error
 }
 
 // Register mounts the health routes on r.
@@ -72,6 +75,22 @@ func handle(deps Deps) gin.HandlerFunc {
 			mail = StatusConfigured
 		}
 
+		disk := StatusDisabled
+		if deps.Disk != nil {
+			disk = StatusDown
+			if probe(c.Request.Context(), deps.Disk) {
+				disk = StatusUp
+			}
+		}
+
+		sentry := StatusDisabled
+		if deps.Sentry != nil {
+			sentry = StatusDown
+			if probe(c.Request.Context(), deps.Sentry) {
+				sentry = StatusUp
+			}
+		}
+
 		status := "ok"
 		code := http.StatusOK
 		switch {
@@ -91,6 +110,8 @@ func handle(deps Deps) gin.HandlerFunc {
 				{Name: "database", Status: database},
 				{Name: "cache", Status: cache},
 				{Name: "mail", Status: mail},
+				{Name: "disk", Status: disk},
+				{Name: "sentry", Status: sentry},
 			},
 		})
 	}
