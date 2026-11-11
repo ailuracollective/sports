@@ -74,11 +74,11 @@ Setup, scripts and structure: see `README.md` in this folder.
 - The session lives in `localStorage` (`src/lib/api/session.ts`). Protected
   pages sit under `_app` behind `RequireSession`; there is no permissions
   endpoint, so handle `403` in the page instead of hiding routes.
-- The shell is a white frame with two destinations (`src/components/app/app-shell.tsx`):
-  top-bar pills (Resumen, Configuración) from `md` up, and a bottom tab
-  bar on phones (`shell/site-header.tsx`, `shell/bottom-nav.tsx`). Configuración
-  is the hub that links every other page; there is no rail or second navigation
-  tier. It no longer uses the `dashboard-01` sidebar; do not re-run `shadcn add
+- The shell is a white frame with three destinations (`src/components/app/app-shell.tsx`):
+  top-bar pills (Resumen, Instituciones, Configuración) from `md` up, and a
+  bottom tab bar on phones (`shell/site-header.tsx`, `shell/bottom-nav.tsx`).
+  Instituciones owns its detail and team pages; Configuración is the hub for the
+  remaining pages; there is no rail or second navigation tier. It no longer uses the `dashboard-01` sidebar; do not re-run `shadcn add
   dashboard-01`, which recreates the demo charts, mock table and documents nav.
 - API URL comes from `VITE_API_URL` (build-time, default
   `http://localhost:8080`); do not hardcode URLs in components.

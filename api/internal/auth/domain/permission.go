@@ -45,19 +45,31 @@ const (
 	PermissionPermissionsUpdate      = "permissions.update"
 	PermissionPermissionsDelete      = "permissions.delete"
 
-	PermissionDisciplinesRead       = authz.PermissionDisciplinesRead
-	PermissionDisciplinesCreate     = authz.PermissionDisciplinesCreate
-	PermissionDisciplinesUpdate     = authz.PermissionDisciplinesUpdate
-	PermissionDisciplinesDeactivate = authz.PermissionDisciplinesDeactivate
-	PermissionModalitiesRead        = authz.PermissionModalitiesRead
-	PermissionModalitiesCreate      = authz.PermissionModalitiesCreate
-	PermissionModalitiesUpdate      = authz.PermissionModalitiesUpdate
-	PermissionModalitiesDeactivate  = authz.PermissionModalitiesDeactivate
-	PermissionCapabilitiesRead      = authz.PermissionCapabilitiesRead
-	PermissionRulesetsRead          = authz.PermissionRulesetsRead
-	PermissionRulesetsCreate        = authz.PermissionRulesetsCreate
-	PermissionRulesetsUpdate        = authz.PermissionRulesetsUpdate
-	PermissionRulesetsPublish       = authz.PermissionRulesetsPublish
+	PermissionDisciplinesRead        = authz.PermissionDisciplinesRead
+	PermissionDisciplinesCreate      = authz.PermissionDisciplinesCreate
+	PermissionDisciplinesUpdate      = authz.PermissionDisciplinesUpdate
+	PermissionDisciplinesDeactivate  = authz.PermissionDisciplinesDeactivate
+	PermissionModalitiesRead         = authz.PermissionModalitiesRead
+	PermissionModalitiesCreate       = authz.PermissionModalitiesCreate
+	PermissionModalitiesUpdate       = authz.PermissionModalitiesUpdate
+	PermissionModalitiesDeactivate   = authz.PermissionModalitiesDeactivate
+	PermissionCapabilitiesRead       = authz.PermissionCapabilitiesRead
+	PermissionRulesetsRead           = authz.PermissionRulesetsRead
+	PermissionRulesetsCreate         = authz.PermissionRulesetsCreate
+	PermissionRulesetsUpdate         = authz.PermissionRulesetsUpdate
+	PermissionRulesetsPublish        = authz.PermissionRulesetsPublish
+	PermissionNeighborhoodsRead      = authz.PermissionNeighborhoodsRead
+	PermissionNeighborhoodsCreate    = authz.PermissionNeighborhoodsCreate
+	PermissionNeighborhoodsUpdate    = authz.PermissionNeighborhoodsUpdate
+	PermissionInstitutionsRead       = authz.PermissionInstitutionsRead
+	PermissionInstitutionsCreate     = authz.PermissionInstitutionsCreate
+	PermissionInstitutionsUpdate     = authz.PermissionInstitutionsUpdate
+	PermissionInstitutionsDeactivate = authz.PermissionInstitutionsDeactivate
+	PermissionInstitutionsReactivate = authz.PermissionInstitutionsReactivate
+	PermissionTeamsRead              = authz.PermissionTeamsRead
+	PermissionTeamsCreate            = authz.PermissionTeamsCreate
+	PermissionTeamsUpdate            = authz.PermissionTeamsUpdate
+	PermissionTeamsDeactivate        = authz.PermissionTeamsDeactivate
 )
 
 // accessNamePattern accepts lowercase names that start with a letter and use
@@ -121,6 +133,18 @@ func Catalog() []PermissionSeed {
 		{Name: PermissionRulesetsCreate, Description: "Crear reglamentos"},
 		{Name: PermissionRulesetsUpdate, Description: "Actualizar reglamentos"},
 		{Name: PermissionRulesetsPublish, Description: "Publicar reglamentos"},
+		{Name: PermissionNeighborhoodsRead, Description: "Ver barrios"},
+		{Name: PermissionNeighborhoodsCreate, Description: "Crear barrios"},
+		{Name: PermissionNeighborhoodsUpdate, Description: "Actualizar barrios"},
+		{Name: PermissionInstitutionsRead, Description: "Ver instituciones"},
+		{Name: PermissionInstitutionsCreate, Description: "Crear instituciones"},
+		{Name: PermissionInstitutionsUpdate, Description: "Actualizar instituciones"},
+		{Name: PermissionInstitutionsDeactivate, Description: "Desactivar instituciones"},
+		{Name: PermissionInstitutionsReactivate, Description: "Reactivar instituciones"},
+		{Name: PermissionTeamsRead, Description: "Ver equipos"},
+		{Name: PermissionTeamsCreate, Description: "Crear equipos"},
+		{Name: PermissionTeamsUpdate, Description: "Actualizar equipos"},
+		{Name: PermissionTeamsDeactivate, Description: "Desactivar equipos"},
 	}
 }
 

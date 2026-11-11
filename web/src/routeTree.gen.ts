@@ -21,7 +21,11 @@ import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-pass
 import { Route as AppCapabilitiesIndexRouteImport } from './routes/_app/capabilities.index'
 import { Route as AppDisciplinesIndexRouteImport } from './routes/_app/disciplines.index'
 import { Route as AppDisciplinesDisciplineIdRouteImport } from './routes/_app/disciplines.$disciplineId'
+import { Route as AppInstitutionsIndexRouteImport } from './routes/_app/institutions.index'
+import { Route as AppInstitutionsInstitutionIdRouteImport } from './routes/_app/institutions.$institutionId'
 import { Route as AppModalitiesModalityIdRouteImport } from './routes/_app/modalities.$modalityId'
+import { Route as AppNeighborhoodsIndexRouteImport } from './routes/_app/neighborhoods.index'
+import { Route as AppNeighborhoodsNeighborhoodIdRouteImport } from './routes/_app/neighborhoods.$neighborhoodId'
 import { Route as AppPermissionsIndexRouteImport } from './routes/_app/permissions.index'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles.index'
 import { Route as AppRolesRoleIdRouteImport } from './routes/_app/roles.$roleId'
@@ -30,6 +34,7 @@ import { Route as AppRulesetsRulesetIdRouteImport } from './routes/_app/rulesets
 import { Route as AppRulesetsNewRouteImport } from './routes/_app/rulesets.new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings.api'
+import { Route as AppTeamsTeamIdRouteImport } from './routes/_app/teams.$teamId'
 import { Route as AppUsersIndexRouteImport } from './routes/_app/users.index'
 import { Route as AppUsersUserIdRouteImport } from './routes/_app/users.$userId'
 import { Route as AppRulesetsRulesetIdVersionsVersionIdRouteImport } from './routes/_app/rulesets.$rulesetId.versions.$versionId'
@@ -93,11 +98,33 @@ const AppDisciplinesDisciplineIdRoute =
     path: '/disciplines/$disciplineId',
     getParentRoute: () => AppRoute,
   } as any)
+const AppInstitutionsIndexRoute = AppInstitutionsIndexRouteImport.update({
+  id: '/institutions/',
+  path: '/institutions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInstitutionsInstitutionIdRoute =
+  AppInstitutionsInstitutionIdRouteImport.update({
+    id: '/institutions/$institutionId',
+    path: '/institutions/$institutionId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppModalitiesModalityIdRoute = AppModalitiesModalityIdRouteImport.update({
   id: '/modalities/$modalityId',
   path: '/modalities/$modalityId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppNeighborhoodsIndexRoute = AppNeighborhoodsIndexRouteImport.update({
+  id: '/neighborhoods/',
+  path: '/neighborhoods/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNeighborhoodsNeighborhoodIdRoute =
+  AppNeighborhoodsNeighborhoodIdRouteImport.update({
+    id: '/neighborhoods/$neighborhoodId',
+    path: '/neighborhoods/$neighborhoodId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppPermissionsIndexRoute = AppPermissionsIndexRouteImport.update({
   id: '/permissions/',
   path: '/permissions/',
@@ -138,6 +165,11 @@ const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
   path: '/api',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppTeamsTeamIdRoute = AppTeamsTeamIdRouteImport.update({
+  id: '/teams/$teamId',
+  path: '/teams/$teamId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppUsersIndexRoute = AppUsersIndexRouteImport.update({
   id: '/users/',
   path: '/users/',
@@ -164,14 +196,19 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/neighborhoods/$neighborhoodId': typeof AppNeighborhoodsNeighborhoodIdRoute
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
   '/settings/api': typeof AppSettingsApiRoute
+  '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
   '/capabilities/': typeof AppCapabilitiesIndexRoute
   '/disciplines/': typeof AppDisciplinesIndexRoute
+  '/institutions/': typeof AppInstitutionsIndexRoute
+  '/neighborhoods/': typeof AppNeighborhoodsIndexRoute
   '/permissions/': typeof AppPermissionsIndexRoute
   '/roles/': typeof AppRolesIndexRoute
   '/rulesets/': typeof AppRulesetsIndexRoute
@@ -187,14 +224,19 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/neighborhoods/$neighborhoodId': typeof AppNeighborhoodsNeighborhoodIdRoute
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
   '/settings/api': typeof AppSettingsApiRoute
+  '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
   '/capabilities': typeof AppCapabilitiesIndexRoute
   '/disciplines': typeof AppDisciplinesIndexRoute
+  '/institutions': typeof AppInstitutionsIndexRoute
+  '/neighborhoods': typeof AppNeighborhoodsIndexRoute
   '/permissions': typeof AppPermissionsIndexRoute
   '/roles': typeof AppRolesIndexRoute
   '/rulesets': typeof AppRulesetsIndexRoute
@@ -214,14 +256,19 @@ export interface FileRoutesById {
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_app/': typeof AppIndexRoute
   '/_app/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
+  '/_app/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/_app/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
+  '/_app/neighborhoods/$neighborhoodId': typeof AppNeighborhoodsNeighborhoodIdRoute
   '/_app/roles/$roleId': typeof AppRolesRoleIdRoute
   '/_app/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/_app/rulesets/new': typeof AppRulesetsNewRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
+  '/_app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/_app/users/$userId': typeof AppUsersUserIdRoute
   '/_app/capabilities/': typeof AppCapabilitiesIndexRoute
   '/_app/disciplines/': typeof AppDisciplinesIndexRoute
+  '/_app/institutions/': typeof AppInstitutionsIndexRoute
+  '/_app/neighborhoods/': typeof AppNeighborhoodsIndexRoute
   '/_app/permissions/': typeof AppPermissionsIndexRoute
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/rulesets/': typeof AppRulesetsIndexRoute
@@ -240,14 +287,19 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/disciplines/$disciplineId'
+    | '/institutions/$institutionId'
     | '/modalities/$modalityId'
+    | '/neighborhoods/$neighborhoodId'
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
     | '/settings/api'
+    | '/teams/$teamId'
     | '/users/$userId'
     | '/capabilities/'
     | '/disciplines/'
+    | '/institutions/'
+    | '/neighborhoods/'
     | '/permissions/'
     | '/roles/'
     | '/rulesets/'
@@ -263,14 +315,19 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/disciplines/$disciplineId'
+    | '/institutions/$institutionId'
     | '/modalities/$modalityId'
+    | '/neighborhoods/$neighborhoodId'
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
     | '/settings/api'
+    | '/teams/$teamId'
     | '/users/$userId'
     | '/capabilities'
     | '/disciplines'
+    | '/institutions'
+    | '/neighborhoods'
     | '/permissions'
     | '/roles'
     | '/rulesets'
@@ -289,14 +346,19 @@ export interface FileRouteTypes {
     | '/_auth/reset-password'
     | '/_app/'
     | '/_app/disciplines/$disciplineId'
+    | '/_app/institutions/$institutionId'
     | '/_app/modalities/$modalityId'
+    | '/_app/neighborhoods/$neighborhoodId'
     | '/_app/roles/$roleId'
     | '/_app/rulesets/$rulesetId'
     | '/_app/rulesets/new'
     | '/_app/settings/api'
+    | '/_app/teams/$teamId'
     | '/_app/users/$userId'
     | '/_app/capabilities/'
     | '/_app/disciplines/'
+    | '/_app/institutions/'
+    | '/_app/neighborhoods/'
     | '/_app/permissions/'
     | '/_app/roles/'
     | '/_app/rulesets/'
@@ -396,11 +458,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDisciplinesDisciplineIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/institutions/': {
+      id: '/_app/institutions/'
+      path: '/institutions'
+      fullPath: '/institutions/'
+      preLoaderRoute: typeof AppInstitutionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/institutions/$institutionId': {
+      id: '/_app/institutions/$institutionId'
+      path: '/institutions/$institutionId'
+      fullPath: '/institutions/$institutionId'
+      preLoaderRoute: typeof AppInstitutionsInstitutionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/modalities/$modalityId': {
       id: '/_app/modalities/$modalityId'
       path: '/modalities/$modalityId'
       fullPath: '/modalities/$modalityId'
       preLoaderRoute: typeof AppModalitiesModalityIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/neighborhoods/': {
+      id: '/_app/neighborhoods/'
+      path: '/neighborhoods'
+      fullPath: '/neighborhoods/'
+      preLoaderRoute: typeof AppNeighborhoodsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/neighborhoods/$neighborhoodId': {
+      id: '/_app/neighborhoods/$neighborhoodId'
+      path: '/neighborhoods/$neighborhoodId'
+      fullPath: '/neighborhoods/$neighborhoodId'
+      preLoaderRoute: typeof AppNeighborhoodsNeighborhoodIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/permissions/': {
@@ -459,6 +549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsApiRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/teams/$teamId': {
+      id: '/_app/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/teams/$teamId'
+      preLoaderRoute: typeof AppTeamsTeamIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/users/': {
       id: '/_app/users/'
       path: '/users'
@@ -514,13 +611,18 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppDisciplinesDisciplineIdRoute: typeof AppDisciplinesDisciplineIdRoute
+  AppInstitutionsInstitutionIdRoute: typeof AppInstitutionsInstitutionIdRoute
   AppModalitiesModalityIdRoute: typeof AppModalitiesModalityIdRoute
+  AppNeighborhoodsNeighborhoodIdRoute: typeof AppNeighborhoodsNeighborhoodIdRoute
   AppRolesRoleIdRoute: typeof AppRolesRoleIdRoute
   AppRulesetsRulesetIdRoute: typeof AppRulesetsRulesetIdRouteWithChildren
   AppRulesetsNewRoute: typeof AppRulesetsNewRoute
+  AppTeamsTeamIdRoute: typeof AppTeamsTeamIdRoute
   AppUsersUserIdRoute: typeof AppUsersUserIdRoute
   AppCapabilitiesIndexRoute: typeof AppCapabilitiesIndexRoute
   AppDisciplinesIndexRoute: typeof AppDisciplinesIndexRoute
+  AppInstitutionsIndexRoute: typeof AppInstitutionsIndexRoute
+  AppNeighborhoodsIndexRoute: typeof AppNeighborhoodsIndexRoute
   AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppRulesetsIndexRoute: typeof AppRulesetsIndexRoute
@@ -532,13 +634,18 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppDisciplinesDisciplineIdRoute: AppDisciplinesDisciplineIdRoute,
+  AppInstitutionsInstitutionIdRoute: AppInstitutionsInstitutionIdRoute,
   AppModalitiesModalityIdRoute: AppModalitiesModalityIdRoute,
+  AppNeighborhoodsNeighborhoodIdRoute: AppNeighborhoodsNeighborhoodIdRoute,
   AppRolesRoleIdRoute: AppRolesRoleIdRoute,
   AppRulesetsRulesetIdRoute: AppRulesetsRulesetIdRouteWithChildren,
   AppRulesetsNewRoute: AppRulesetsNewRoute,
+  AppTeamsTeamIdRoute: AppTeamsTeamIdRoute,
   AppUsersUserIdRoute: AppUsersUserIdRoute,
   AppCapabilitiesIndexRoute: AppCapabilitiesIndexRoute,
   AppDisciplinesIndexRoute: AppDisciplinesIndexRoute,
+  AppInstitutionsIndexRoute: AppInstitutionsIndexRoute,
+  AppNeighborhoodsIndexRoute: AppNeighborhoodsIndexRoute,
   AppPermissionsIndexRoute: AppPermissionsIndexRoute,
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppRulesetsIndexRoute: AppRulesetsIndexRoute,
