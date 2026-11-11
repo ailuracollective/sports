@@ -198,3 +198,21 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
     </div>
   );
 }
+
+/** Skeleton rows for a divided checklist or catalog panel. */
+export function ListSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className={surfaceClass} aria-busy="true">
+      <span className="sr-only">Cargando</span>
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-start gap-3 border-b px-4 py-3 last:border-0">
+          <Skeleton className="mt-0.5 size-4 shrink-0 rounded-md" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className="h-3 w-40 max-w-full" />
+            <Skeleton className="h-3 w-64 max-w-full" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

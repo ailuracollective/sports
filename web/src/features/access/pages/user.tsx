@@ -3,6 +3,7 @@ import { useParams } from "@tanstack/react-router";
 
 import { BackLink, ErrorNotice, PageHeader, PageSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { Spinner } from "@/components/shadcn/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import { PermissionChecklist } from "../components/permission-checklist";
@@ -116,6 +117,7 @@ export function UserDetailPage() {
             items={allRoles.data?.data ?? []}
             selected={roleIds}
             disabled={syncRoles.isPending || allRoles.isPending || assignedRoles.isPending}
+            loading={allRoles.isPending || assignedRoles.isPending}
             onChange={(next) => syncRoles.mutate([...next])}
           />
         </TabsContent>
@@ -127,24 +129,34 @@ export function UserDetailPage() {
             disabled={
               syncPermissions.isPending || allPermissions.isPending || assignedPermissions.isPending
             }
+            loading={allPermissions.isPending || assignedPermissions.isPending}
             onChange={(next) => syncPermissions.mutate([...next])}
           />
         </TabsContent>
 
         <TabsContent value="effective">
-          <div className="flex flex-wrap gap-1.5">
-            {assignedPermissions.data?.data.length ? (
-              assignedPermissions.data.data.map((item) => (
-                <Badge key={item.id} variant="secondary" className="font-mono text-xs">
-                  {item.attributes.name}
-                </Badge>
-              ))
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                Esta cuenta no tiene permisos, ni directamente ni mediante un rol.
-              </p>
-            )}
-          </div>
+          {assignedPermissions.isPending ? (
+            <div className="flex flex-wrap gap-1.5" aria-busy="true">
+              <span className="sr-only">Cargando</span>
+              <Skeleton className="h-5 w-24 rounded-full" />
+              <Skeleton className="h-5 w-32 rounded-full" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {assignedPermissions.data?.data.length ? (
+                assignedPermissions.data.data.map((item) => (
+                  <Badge key={item.id} variant="secondary" className="font-mono text-xs">
+                    {item.attributes.name}
+                  </Badge>
+                ))
+              ) : (
+                <p className="text-muted-foreground text-sm">
+                  Esta cuenta no tiene permisos, ni directamente ni mediante un rol.
+                </p>
+              )}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>

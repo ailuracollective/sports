@@ -3,6 +3,7 @@ import { RefreshIcon } from "@hugeicons/core-free-icons";
 
 import { ErrorNotice, PageHeader, surfaceClass } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { apiBaseUrl } from "@/lib/api/client";
 import { useHealth } from "../queries";
 
@@ -60,24 +61,47 @@ export function ApiPage() {
         <dl className="grid gap-4 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Estado</dt>
           <dd className="flex items-center gap-2 font-medium" aria-live="polite">
-            <span aria-hidden="true" className={`size-2 rounded-full ${overallTone(status)}`} />
-            {overall}
+            {health.isPending ? (
+              <Skeleton className="h-4 w-28 max-w-full" />
+            ) : (
+              <>
+                <span aria-hidden="true" className={`size-2 rounded-full ${overallTone(status)}`} />
+                {overall}
+              </>
+            )}
           </dd>
 
-          {attributes?.services.map((service) => (
-            <div key={service.name} className="contents">
+          {health.isPending ? (
+            <>
               <dt className="text-muted-foreground">
-                {serviceLabels[service.name] ?? service.name}
+                <Skeleton className="h-4 w-24" />
               </dt>
-              <dd className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`size-2 rounded-full ${serviceTone(service.status)}`}
-                />
-                {serviceStatus[service.status] ?? service.status}
+              <dd>
+                <Skeleton className="h-4 w-28" />
               </dd>
-            </div>
-          ))}
+              <dt className="text-muted-foreground">
+                <Skeleton className="h-4 w-16" />
+              </dt>
+              <dd>
+                <Skeleton className="h-4 w-24" />
+              </dd>
+            </>
+          ) : (
+            attributes?.services.map((service) => (
+              <div key={service.name} className="contents">
+                <dt className="text-muted-foreground">
+                  {serviceLabels[service.name] ?? service.name}
+                </dt>
+                <dd className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 rounded-full ${serviceTone(service.status)}`}
+                  />
+                  {serviceStatus[service.status] ?? service.status}
+                </dd>
+              </div>
+            ))
+          )}
 
           <dt className="text-muted-foreground">Dirección</dt>
           <dd className="font-mono text-xs break-all">{apiBaseUrl}</dd>

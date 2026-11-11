@@ -99,6 +99,7 @@ export function RoleDetailPage() {
           items={allPermissions.data?.data ?? []}
           selected={selected}
           disabled={sync.isPending || allPermissions.isPending || assigned.isPending}
+          loading={allPermissions.isPending || assigned.isPending}
           onChange={(next) => sync.mutate([...next])}
         />
       </section>

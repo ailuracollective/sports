@@ -1,6 +1,6 @@
 import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
-import { surfaceClass } from "@/components/app/page";
+import { ListSkeleton, surfaceClass } from "@/components/app/page";
 import { formatParameterType } from "@/lib/format";
 import type { CapabilityAttributes, CapabilityParameter } from "@/features/capabilities/api";
 import type { Resource } from "@/lib/api/jsonapi";
@@ -31,11 +31,13 @@ export function CapabilityEditor({
   value,
   onChange,
   disabled = false,
+  loading = false,
 }: {
   catalog: Array<Resource<CapabilityAttributes>>;
   value: CapabilityValue[];
   onChange: (next: CapabilityValue[]) => void;
   disabled?: boolean;
+  loading?: boolean;
 }) {
   function find(capability: Resource<CapabilityAttributes>) {
     return value.find((entry) => entry.code === capability.id);
@@ -57,6 +59,10 @@ export function CapabilityEditor({
           : entry,
       ),
     );
+  }
+
+  if (loading) {
+    return <ListSkeleton rows={4} />;
   }
 
   if (catalog.length === 0) {

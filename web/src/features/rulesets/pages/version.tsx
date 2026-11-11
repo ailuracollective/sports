@@ -125,6 +125,7 @@ export function RulesetVersionPage() {
           value={values}
           onChange={setValues}
           disabled={!editable}
+          loading={catalog.isPending}
         />
 
         {editable ? (

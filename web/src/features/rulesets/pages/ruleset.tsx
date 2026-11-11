@@ -168,6 +168,7 @@ export function RulesetDetailPage() {
             catalog={catalog.data?.data ?? []}
             value={values}
             onChange={setValues}
+            loading={catalog.isPending}
           />
           {createVersion.error ? <ErrorNotice error={createVersion.error} /> : null}
           <DialogFooter>

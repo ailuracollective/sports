@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/shadcn/card";
 import { Input } from "@/components/shadcn/input";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { Spinner } from "@/components/shadcn/spinner";
 import { formatDate } from "@/lib/format";
 import { auth } from "../api";
@@ -61,12 +62,30 @@ export function AccountPage() {
         <CardContent>
           <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">
             <dt className="text-muted-foreground">Nombre</dt>
-            <dd>{me.data?.data.attributes.name ?? "…"}</dd>
+            <dd>
+              {me.isPending ? (
+                <Skeleton className="h-4 w-40 max-w-full" />
+              ) : (
+                (me.data?.data.attributes.name ?? "…")
+              )}
+            </dd>
             <dt className="text-muted-foreground">Correo</dt>
-            <dd className="break-all">{me.data?.data.attributes.email ?? "…"}</dd>
+            <dd className="break-all">
+              {me.isPending ? (
+                <Skeleton className="h-4 w-56 max-w-full" />
+              ) : (
+                (me.data?.data.attributes.email ?? "…")
+              )}
+            </dd>
             <dt className="text-muted-foreground">Creada</dt>
             <dd className="tabular-nums">
-              {me.data ? formatDate(me.data.data.attributes.created_at) : "…"}
+              {me.isPending ? (
+                <Skeleton className="h-4 w-24" />
+              ) : me.data ? (
+                formatDate(me.data.data.attributes.created_at)
+              ) : (
+                "…"
+              )}
             </dd>
           </dl>
         </CardContent>

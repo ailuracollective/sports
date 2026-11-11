@@ -398,6 +398,10 @@ starts here.
 
 ### System States
 
+- **Loading:** the page skeleton for a detail route, table rows for a list, and
+  divided rows for a checklist or catalog. Skeletons reuse `surfaceClass` and
+  keep the rhythm of the content they replace. A partial refetch keeps the
+  previous rows and shows the toolbar spinner instead of the skeleton.
 - **404 and route errors:** full-screen on the ground: the wordmark above a
   `max-w-sm` paper panel (20px radius, 24px padding), heading, one line of
   Spanish explanation, and the actions.

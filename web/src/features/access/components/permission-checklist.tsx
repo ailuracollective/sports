@@ -4,6 +4,7 @@ import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
 import { surfaceClass } from "@/components/app/page";
 import { Hint } from "@/components/app/hint";
+import { ListSkeleton } from "@/components/app/page";
 import type { Resource } from "@/lib/api/jsonapi";
 import type { PermissionAttributes } from "../api";
 
@@ -12,11 +13,13 @@ export function PermissionChecklist({
   selected,
   onChange,
   disabled = false,
+  loading = false,
 }: {
   items: Array<Resource<PermissionAttributes>>;
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
   disabled?: boolean;
+  loading?: boolean;
 }) {
   const [query, setQuery] = useState("");
 
@@ -25,6 +28,10 @@ export function PermissionChecklist({
     if (checked) next.add(id);
     else next.delete(id);
     onChange(next);
+  }
+
+  if (loading) {
+    return <ListSkeleton rows={5} />;
   }
 
   if (items.length === 0) {

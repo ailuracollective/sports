@@ -7,6 +7,7 @@ import { PageHeader, isForbidden, surfaceClass } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Card, CardContent } from "@/components/shadcn/card";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/shadcn/item";
+import { Skeleton } from "@/components/shadcn/skeleton";
 import { permissions, roles, users } from "@/features/access/api";
 import { permissionKeys, roleKeys, userKeys } from "@/features/access/queries";
 import { useMe } from "@/features/auth/queries";
@@ -65,7 +66,11 @@ export function OverviewPage() {
       <Card size="sm">
         <CardContent>
           <p className="text-muted-foreground text-xs">Sesión iniciada como</p>
-          <p className="font-medium break-all">{me.data?.data.attributes.email ?? "…"}</p>
+          {me.isPending ? (
+            <Skeleton className="mt-1 h-4 w-48 max-w-full" />
+          ) : (
+            <p className="font-medium break-all">{me.data?.data.attributes.email ?? "…"}</p>
+          )}
         </CardContent>
       </Card>
 
@@ -85,13 +90,13 @@ export function OverviewPage() {
                   <ItemTitle>{item.label}</ItemTitle>
                 </ItemContent>
                 <ItemActions>
-                  <span className="text-muted-foreground text-sm tabular-nums">
-                    {item.query.isPending
-                      ? "…"
-                      : item.query.data
-                        ? (totalOf(item.query.data) ?? "—")
-                        : "—"}
-                  </span>
+                  {item.query.isPending ? (
+                    <Skeleton className="h-4 w-6" />
+                  ) : (
+                    <span className="text-muted-foreground text-sm tabular-nums">
+                      {item.query.data ? (totalOf(item.query.data) ?? "—") : "—"}
+                    </span>
+                  )}
                   {restricted ? (
                     <Badge variant="outline">restringido</Badge>
                   ) : item.query.isError ? (
