@@ -18,10 +18,10 @@ const refreshDocument = {
       access_token: "new-access",
       token_type: "Bearer" as const,
       expires_in: 60,
-      expires_at: "2026-01-01T00:00:00Z",
+      expires_at: "2030-01-01T00:00:00Z",
       refresh_token: "new-refresh",
       refresh_expires_in: 120,
-      refresh_expires_at: "2026-01-02T00:00:00Z",
+      refresh_expires_at: "2030-01-02T00:00:00Z",
     },
   },
 };

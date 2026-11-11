@@ -13,7 +13,7 @@ import (
 // mutation no longer depend on walking offset pages (which could skip or repeat
 // rows under concurrent inserts or deletes). HTTP list endpoints keep their own
 // bounded page sizes.
-const collectionPageSize = 1_000_000
+const collectionPageSize = 10_000
 
 // UserRepository stores accounts. Implementations return apperr.ErrNotFound
 // when a lookup matches no account and apperr.ErrConflict when a write reuses

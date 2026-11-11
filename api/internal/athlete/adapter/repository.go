@@ -49,6 +49,18 @@ func (r *AthleteRepository) ByID(ctx context.Context, id string) (domain.Athlete
 	return toAthleteDomain(model), nil
 }
 
+// ByDocumentNumber returns the athlete with the given document number.
+func (r *AthleteRepository) ByDocumentNumber(ctx context.Context, documentNumber string) (domain.Athlete, error) {
+	var model athleteModel
+	if err := r.db.NewSelect().Model(&model).Where("ath.document_number = ?", documentNumber).Scan(ctx); err != nil {
+		if database.IsNotFound(err) {
+			return domain.Athlete{}, fmt.Errorf("find athlete by document number: %w", apperr.ErrNotFound)
+		}
+		return domain.Athlete{}, fmt.Errorf("find athlete by document number: %w", err)
+	}
+	return toAthleteDomain(model), nil
+}
+
 var athleteSortColumns = map[string]string{
 	"name":            "LOWER(ath.name)",
 	"document_number": "ath.document_number",

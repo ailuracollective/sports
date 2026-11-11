@@ -66,3 +66,11 @@ export function subscribeSession(listener: () => void): () => void {
 export function useSession(): Session | null {
   return useSyncExternalStore(subscribeSession, getSession, () => null);
 }
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY) return;
+    cached = undefined;
+    for (const listener of listeners) listener();
+  });
+}

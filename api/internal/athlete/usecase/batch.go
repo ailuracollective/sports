@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/ailuracollective/sports/api/internal/athlete/domain"
@@ -19,16 +20,17 @@ type BulkAthlete struct {
 // BulkCreateAthletes registers several new athletes, affiliates each one to
 // the institution that owns the team, and adds them to the team roster.
 type BulkCreateAthletes struct {
-	create *CreateAthlete
-	assign *AssignAffiliation
-	teams  TeamCatalog
-	roster TeamRosterRepository
-	now    func() time.Time
+	athletes AthleteRepository
+	create   *CreateAthlete
+	assign   *AssignAffiliation
+	teams    TeamCatalog
+	roster   TeamRosterRepository
+	now      func() time.Time
 }
 
 // NewBulkCreateAthletes wires the batch registration.
-func NewBulkCreateAthletes(create *CreateAthlete, assign *AssignAffiliation, teams TeamCatalog, roster TeamRosterRepository) *BulkCreateAthletes {
-	return &BulkCreateAthletes{create: create, assign: assign, teams: teams, roster: roster, now: time.Now}
+func NewBulkCreateAthletes(athletes AthleteRepository, create *CreateAthlete, assign *AssignAffiliation, teams TeamCatalog, roster TeamRosterRepository) *BulkCreateAthletes {
+	return &BulkCreateAthletes{athletes: athletes, create: create, assign: assign, teams: teams, roster: roster, now: time.Now}
 }
 
 // Execute validates the batch, then creates and affiliates each athlete and
@@ -66,9 +68,19 @@ func (b *BulkCreateAthletes) Execute(ctx context.Context, teamID, startDate stri
 	for _, input := range inputs {
 		athlete, err := b.create.Execute(ctx, "", input.Name, input.DocumentNumber, input.BirthDate, input.Foreigner)
 		if err != nil {
-			return created, err
+			// A document number repeated across a retried batch is not fatal:
+			// reuse the already stored athlete instead of failing the whole
+			// request.
+			if !errors.Is(err, apperr.ErrConflict) {
+				return created, err
+			}
+			existing, lookupErr := b.athletes.ByDocumentNumber(ctx, domain.NormalizeText(input.DocumentNumber))
+			if lookupErr != nil {
+				return created, err
+			}
+			athlete = existing
 		}
-		if _, err := b.assign.Execute(ctx, athlete.ID, "", institutionID, startDate); err != nil {
+		if _, err := b.assign.Execute(ctx, athlete.ID, "", institutionID, startDate); err != nil && !errors.Is(err, apperr.ErrConflict) {
 			return created, err
 		}
 		created = append(created, athlete)

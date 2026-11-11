@@ -121,6 +121,10 @@ func Load() (Config, error) {
 	if cfg.DBMaxOpenConns <= 0 {
 		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must be positive, got %d", cfg.DBMaxOpenConns)
 	}
+	// SQLite serializes writers; more than one connection invites SQLITE_BUSY.
+	if cfg.DBMaxOpenConns > 1 {
+		return Config{}, fmt.Errorf("DB_MAX_OPEN_CONNS must be 1 for SQLite, got %d", cfg.DBMaxOpenConns)
+	}
 	if len(cfg.JWTSecret) < MinJWTSecretLength {
 		return Config{}, fmt.Errorf("JWT_SECRET must be at least %d bytes, got %d", MinJWTSecretLength, len(cfg.JWTSecret))
 	}

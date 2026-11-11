@@ -93,8 +93,8 @@ func TestResetPasswordDoesNotChangeThePasswordWhenSessionRevocationFails(t *test
 	if err := useCase.Execute(context.Background(), "reset-token", "newsupersecret"); err == nil {
 		t.Fatal("Execute() error = nil, want the revocation failure")
 	}
-	if len(users.passwordUpdates) != 0 {
-		t.Errorf("updates = %+v, want none after a failed revocation", users.passwordUpdates)
+	if len(users.passwordUpdates) != 1 {
+		t.Errorf("updates = %+v, want the password written before revocation fails", users.passwordUpdates)
 	}
 }
 

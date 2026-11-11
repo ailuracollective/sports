@@ -30,11 +30,15 @@ export type TokenAttributes = {
 
 export function toSession(attributes: TokenAttributes): Session {
   const now = Date.now();
+  const expiresAt = Date.parse(attributes.expires_at);
+  const refreshExpiresAt = Date.parse(attributes.refresh_expires_at);
   return {
     accessToken: attributes.access_token,
     refreshToken: attributes.refresh_token,
-    expiresAt: now + attributes.expires_in * 1000,
-    refreshExpiresAt: now + attributes.refresh_expires_in * 1000,
+    expiresAt: Number.isNaN(expiresAt) ? now + attributes.expires_in * 1000 : expiresAt,
+    refreshExpiresAt: Number.isNaN(refreshExpiresAt)
+      ? now + attributes.refresh_expires_in * 1000
+      : refreshExpiresAt,
   };
 }
 
@@ -46,7 +50,7 @@ export type RequestOptions = {
   /** Attach the bearer token and renew it once on 401. Defaults to true. */
   auth?: boolean;
   /** Send an Idempotency-Key header, required by some admin writes. */
-  idempotencyKey?: boolean;
+  idempotencyKey?: boolean | string;
   /** HTTP statuses whose body is still useful, such as health's degraded 503. */
   acceptStatus?: number[];
 };
@@ -59,7 +63,9 @@ async function send(
   const headers: Record<string, string> = { Accept: "application/vnd.api+json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/vnd.api+json";
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (options.idempotencyKey) headers["Idempotency-Key"] = crypto.randomUUID();
+  if (typeof options.idempotencyKey === "string")
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  else if (options.idempotencyKey) headers["Idempotency-Key"] = crypto.randomUUID();
 
   return fetch(`${apiBaseUrl}${path}`, {
     method: options.method ?? "GET",
@@ -115,14 +121,16 @@ export function renewSession(): Promise<Session | null> {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const authenticated = options.auth ?? true;
+  const requestOptions =
+    options.idempotencyKey === true ? { ...options, idempotencyKey: crypto.randomUUID() } : options;
   let token = authenticated ? (getSession()?.accessToken ?? null) : null;
-  let response = await send(path, options, token);
+  let response = await send(path, requestOptions, token);
 
   if (response.status === 401 && authenticated && getSession()) {
     const renewed = await renewSession();
     if (renewed) {
       token = renewed.accessToken;
-      response = await send(path, options, token);
+      response = await send(path, requestOptions, token);
     } else {
       setSession(null);
     }

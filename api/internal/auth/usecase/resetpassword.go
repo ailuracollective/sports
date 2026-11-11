@@ -49,13 +49,14 @@ func (u *ResetPassword) Execute(ctx context.Context, token, password string) err
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	// Revoke renewable sessions before writing the new password. If the write
-	// fails the account only loses its sessions, and the token stays consumed,
-	// so no stolen refresh token survives the reset.
-	if err := u.sessions.RevokeAllForUser(ctx, userID); err != nil {
+	// Write the new password before revoking sessions. A failure while writing
+	// leaves the old password and the sessions intact; a failure while
+	// revoking only leaves stale sessions, which the password change itself
+	// already invalidates through the token version.
+	if err := u.users.UpdatePassword(ctx, userID, hash, u.now().UTC()); err != nil {
 		return err
 	}
-	if err := u.users.UpdatePassword(ctx, userID, hash, u.now().UTC()); err != nil {
+	if err := u.sessions.RevokeAllForUser(ctx, userID); err != nil {
 		return err
 	}
 	return nil

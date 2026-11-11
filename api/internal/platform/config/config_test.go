@@ -104,15 +104,11 @@ func TestLoadTrustedProxies(t *testing.T) {
 	}
 }
 
-func TestLoadDBMaxOpenConns(t *testing.T) {
+func TestLoadDBMaxOpenConnsRejectsAboveOne(t *testing.T) {
 	t.Setenv("DB_MAX_OPEN_CONNS", "8")
 
-	cfg, err := Load()
-	if err != nil {
-		t.Fatalf("Load() error = %v", err)
-	}
-	if got := cfg.DBMaxOpenConns; got != 8 {
-		t.Errorf("DBMaxOpenConns = %d, want 8", got)
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() error = nil, want an error for more than one SQLite connection")
 	}
 }
 

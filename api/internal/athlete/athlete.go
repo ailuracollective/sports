@@ -43,7 +43,7 @@ func Register(r *gin.Engine, deps Deps) {
 		ListAthletes:      usecase.NewListAthletes(athletes),
 		GetAthlete:        usecase.NewGetAthlete(athletes),
 		UpdateAthlete:     usecase.NewUpdateAthlete(athletes),
-		BulkAthletes:      usecase.NewBulkCreateAthletes(createAthlete, assignAffiliation, teams, roster),
+		BulkAthletes:      usecase.NewBulkCreateAthletes(athletes, createAthlete, assignAffiliation, teams, roster),
 		AssignAffiliation: assignAffiliation,
 		ListAffiliations:  usecase.NewListAffiliations(athletes, affiliations),
 		EndAffiliation:    usecase.NewEndAffiliation(affiliations),

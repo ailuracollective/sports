@@ -13,6 +13,8 @@ import (
 type AthleteRepository interface {
 	Create(ctx context.Context, athlete domain.Athlete) error
 	ByID(ctx context.Context, id string) (domain.Athlete, error)
+	// ByDocumentNumber returns the athlete with the given document number.
+	ByDocumentNumber(ctx context.Context, documentNumber string) (domain.Athlete, error)
 	// List returns one page of athletes in sort order. The count is the number
 	// of athletes before paging.
 	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Athlete, int, error)
