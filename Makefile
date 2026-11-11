@@ -25,7 +25,7 @@ test:
 
 lint:
 	@status=0; \
-	(cd web && pnpm exec vp lint) || status=1; \
+	(cd web && pnpm lint) || status=1; \
 	$(MAKE) -C api lint || status=1; \
 	exit $$status
 
@@ -34,6 +34,6 @@ sonar:
 
 format:
 	@status=0; \
-	(cd web && pnpm exec vp fmt) || status=1; \
+	(cd web && pnpm format) || status=1; \
 	$(MAKE) -C api format || status=1; \
 	exit $$status

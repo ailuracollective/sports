@@ -13,9 +13,12 @@ export class SentryLogger implements Logger {
     });
   }
 
-  private capture(level: "debug" | "info" | "warn" | "error" | "fatal", msg: string, fields?: LogFields): void {
-    const sentryLevel =
-      level === "warn" ? "warning" : level === "fatal" ? "fatal" : level;
+  private capture(
+    level: "debug" | "info" | "warn" | "error" | "fatal",
+    msg: string,
+    fields?: LogFields,
+  ): void {
+    const sentryLevel = level === "warn" ? "warning" : level === "fatal" ? "fatal" : level;
     Sentry.withScope((scope) => {
       scope.setLevel(sentryLevel as never);
       if (fields && Object.keys(fields).length > 0) {

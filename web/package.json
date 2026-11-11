@@ -10,7 +10,9 @@
     "generate-routes": "vp build",
     "build": "vp build",
     "preview": "vp preview",
-    "test": "vpr test"
+    "test": "vpr test",
+    "format": "vp fmt",
+    "lint": "vp lint ."
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
