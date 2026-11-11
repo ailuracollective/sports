@@ -1,15 +1,29 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 import { DataTable } from "@/components/app/data-table";
 import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
-
+import { Button } from "@/components/shadcn/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/shadcn/dialog";
+import { Input } from "@/components/shadcn/input";
+import { Spinner } from "@/components/shadcn/spinner";
 import { lastPage, totalOf } from "@/lib/api/list";
 import { seasons, type SeasonAttributes } from "../api";
 import { seasonKeys } from "../queries";
 
 export function SeasonsPage() {
+  const queryClient = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
   const state = useListState({ sort: "name" });
   const list = useQuery({
     queryKey: seasonKeys.list(state.query),
@@ -17,9 +31,49 @@ export function SeasonsPage() {
     placeholderData: keepPreviousData,
   });
 
+  const create = useMutation({
+    mutationFn: () => seasons.create({ name, age_reference_date: date }),
+    onSuccess: () => {
+      setCreating(false);
+      setName("");
+      setDate("");
+      void queryClient.invalidateQueries({ queryKey: seasonKeys.all });
+    },
+  });
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Temporadas" description="Temporadas y su fecha de referencia de edad." />
+      <PageHeader
+        title="Temporadas"
+        description="Temporadas y su fecha de referencia de edad."
+        actions={<Button onClick={() => setCreating(true)}>Nueva temporada</Button>}
+      />
+
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nueva temporada</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              placeholder="Fecha de referencia (YYYY-MM-DD)"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+            {create.error ? <ErrorNotice error={create.error} /> : null}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCreating(false)}>
+              Cancelar
+            </Button>
+            <Button disabled={create.isPending} onClick={() => create.mutate()}>
+              {create.isPending ? <Spinner /> : null}
+              Crear
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ListToolbar
         state={state}
