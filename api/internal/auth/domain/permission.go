@@ -45,31 +45,35 @@ const (
 	PermissionPermissionsUpdate      = "permissions.update"
 	PermissionPermissionsDelete      = "permissions.delete"
 
-	PermissionDisciplinesRead        = authz.PermissionDisciplinesRead
-	PermissionDisciplinesCreate      = authz.PermissionDisciplinesCreate
-	PermissionDisciplinesUpdate      = authz.PermissionDisciplinesUpdate
-	PermissionDisciplinesDeactivate  = authz.PermissionDisciplinesDeactivate
-	PermissionModalitiesRead         = authz.PermissionModalitiesRead
-	PermissionModalitiesCreate       = authz.PermissionModalitiesCreate
-	PermissionModalitiesUpdate       = authz.PermissionModalitiesUpdate
-	PermissionModalitiesDeactivate   = authz.PermissionModalitiesDeactivate
-	PermissionCapabilitiesRead       = authz.PermissionCapabilitiesRead
-	PermissionRulesetsRead           = authz.PermissionRulesetsRead
-	PermissionRulesetsCreate         = authz.PermissionRulesetsCreate
-	PermissionRulesetsUpdate         = authz.PermissionRulesetsUpdate
-	PermissionRulesetsPublish        = authz.PermissionRulesetsPublish
-	PermissionNeighborhoodsRead      = authz.PermissionNeighborhoodsRead
-	PermissionNeighborhoodsCreate    = authz.PermissionNeighborhoodsCreate
-	PermissionNeighborhoodsUpdate    = authz.PermissionNeighborhoodsUpdate
-	PermissionInstitutionsRead       = authz.PermissionInstitutionsRead
-	PermissionInstitutionsCreate     = authz.PermissionInstitutionsCreate
-	PermissionInstitutionsUpdate     = authz.PermissionInstitutionsUpdate
-	PermissionInstitutionsDeactivate = authz.PermissionInstitutionsDeactivate
-	PermissionInstitutionsReactivate = authz.PermissionInstitutionsReactivate
-	PermissionTeamsRead              = authz.PermissionTeamsRead
-	PermissionTeamsCreate            = authz.PermissionTeamsCreate
-	PermissionTeamsUpdate            = authz.PermissionTeamsUpdate
-	PermissionTeamsDeactivate        = authz.PermissionTeamsDeactivate
+	PermissionDisciplinesRead            = authz.PermissionDisciplinesRead
+	PermissionDisciplinesCreate          = authz.PermissionDisciplinesCreate
+	PermissionDisciplinesUpdate          = authz.PermissionDisciplinesUpdate
+	PermissionDisciplinesDeactivate      = authz.PermissionDisciplinesDeactivate
+	PermissionModalitiesRead             = authz.PermissionModalitiesRead
+	PermissionModalitiesCreate           = authz.PermissionModalitiesCreate
+	PermissionModalitiesUpdate           = authz.PermissionModalitiesUpdate
+	PermissionModalitiesDeactivate       = authz.PermissionModalitiesDeactivate
+	PermissionCapabilitiesRead           = authz.PermissionCapabilitiesRead
+	PermissionRulesetsRead               = authz.PermissionRulesetsRead
+	PermissionRulesetsCreate             = authz.PermissionRulesetsCreate
+	PermissionRulesetsUpdate             = authz.PermissionRulesetsUpdate
+	PermissionRulesetsPublish            = authz.PermissionRulesetsPublish
+	PermissionNeighborhoodsRead          = authz.PermissionNeighborhoodsRead
+	PermissionNeighborhoodsCreate        = authz.PermissionNeighborhoodsCreate
+	PermissionNeighborhoodsUpdate        = authz.PermissionNeighborhoodsUpdate
+	PermissionInstitutionsRead           = authz.PermissionInstitutionsRead
+	PermissionInstitutionsCreate         = authz.PermissionInstitutionsCreate
+	PermissionInstitutionsUpdate         = authz.PermissionInstitutionsUpdate
+	PermissionInstitutionsDeactivate     = authz.PermissionInstitutionsDeactivate
+	PermissionInstitutionsReactivate     = authz.PermissionInstitutionsReactivate
+	PermissionTeamsRead                  = authz.PermissionTeamsRead
+	PermissionTeamsCreate                = authz.PermissionTeamsCreate
+	PermissionTeamsUpdate                = authz.PermissionTeamsUpdate
+	PermissionTeamsDeactivate            = authz.PermissionTeamsDeactivate
+	PermissionAthletesRead               = authz.PermissionAthletesRead
+	PermissionAthletesCreate             = authz.PermissionAthletesCreate
+	PermissionAthletesUpdate             = authz.PermissionAthletesUpdate
+	PermissionAthletesAffiliationsManage = authz.PermissionAthletesAffiliationsManage
 )
 
 // accessNamePattern accepts lowercase names that start with a letter and use
@@ -145,6 +149,10 @@ func Catalog() []PermissionSeed {
 		{Name: PermissionTeamsCreate, Description: "Crear equipos"},
 		{Name: PermissionTeamsUpdate, Description: "Actualizar equipos"},
 		{Name: PermissionTeamsDeactivate, Description: "Desactivar equipos"},
+		{Name: PermissionAthletesRead, Description: "Ver deportistas"},
+		{Name: PermissionAthletesCreate, Description: "Registrar deportistas"},
+		{Name: PermissionAthletesUpdate, Description: "Actualizar deportistas"},
+		{Name: PermissionAthletesAffiliationsManage, Description: "Cambiar la institución de un deportista"},
 	}
 }
 

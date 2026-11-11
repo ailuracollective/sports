@@ -83,12 +83,14 @@ type BackLinkProps = { children: React.ReactNode } & (
         | "/disciplines"
         | "/neighborhoods"
         | "/institutions"
+        | "/athletes"
         | "/settings";
       params?: never;
     }
   | { to: "/disciplines/$disciplineId"; params: { disciplineId: string } }
   | { to: "/neighborhoods/$neighborhoodId"; params: { neighborhoodId: string } }
   | { to: "/institutions/$institutionId"; params: { institutionId: string } }
+  | { to: "/athletes/$athleteId"; params: { athleteId: string } }
   | { to: "/rulesets/$rulesetId"; params: { rulesetId: string } }
 );
 

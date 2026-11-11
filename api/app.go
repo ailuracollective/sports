@@ -9,6 +9,7 @@ import (
 	zlog "github.com/rs/zerolog/log"
 	"github.com/uptrace/bun"
 
+	"github.com/ailuracollective/sports/api/internal/athlete"
 	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/discipline"
 	disciplineAdapter "github.com/ailuracollective/sports/api/internal/discipline/adapter"
@@ -89,6 +90,11 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		return nil, fmt.Errorf("register ruleset routes: %w", err)
 	}
 	organization.Register(r, organization.Deps{
+		DB:            db,
+		Authenticator: tokens,
+		Checker:       checker,
+	})
+	athlete.Register(r, athlete.Deps{
 		DB:            db,
 		Authenticator: tokens,
 		Checker:       checker,

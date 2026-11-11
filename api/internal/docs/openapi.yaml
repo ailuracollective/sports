@@ -38,6 +38,8 @@ tags:
     description: Institution administration — create, rename, retire and reactivate the organizations that own teams.
   - name: Admin Teams
     description: Team administration — create, rename and retire teams owned by an institution.
+  - name: Admin Athletes
+    description: Athlete administration — register identities and review institutional affiliation history.
   - name: Admin Rulesets
     description: Ruleset authoring — capability definitions, regulation identities, revision lifecycle and audit.
 paths:
@@ -2047,6 +2049,47 @@ paths:
           $ref: "#/components/responses/Validation"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/teams/{id}/athletes:
+    get:
+      tags:
+        - Admin Teams
+      operationId: listTeamAthletes
+      summary: List the current roster of one team
+      description: |
+        Requires a Bearer access token whose account holds the `teams.read`
+        permission. Returns the athletes currently registered to the team. An
+        unknown team is a 404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name`, `document_number`, `birth_date` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+        - name: filter[document_number]
+          in: query
+          required: false
+          description: Case-insensitive contains match on the identity document number.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: The current team roster.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthletesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/admin/teams/{id}/deactivate:
     post:
       tags:
@@ -2075,6 +2118,310 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes:
+    get:
+      tags:
+        - Admin Athletes
+      operationId: listAthletes
+      summary: List every athlete
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.read`
+        permission. Athlete identities are stable across seasons.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name`, `document_number`, `birth_date` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+        - name: filter[document_number]
+          in: query
+          required: false
+          description: Case-insensitive contains match on the identity document number.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: Every athlete, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthletesDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin Athletes
+      operationId: createAthlete
+      summary: Register an athlete
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.create`
+        permission. The optional `data.id` is a client-generated UUID; when
+        omitted the API generates one. `birth_date` is a calendar date in
+        `YYYY-MM-DD` form: age is classified against a season reference date,
+        never against today.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateAthleteDocument"
+      responses:
+        "201":
+          description: Athlete registered.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthleteDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/batch:
+    post:
+      tags:
+        - Admin Athletes
+      operationId: batchCreateAthletes
+      summary: Register and affiliate several athletes in one batch
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.create`
+        permission. Each entry is created as a new identity, affiliated to the
+        team's active institution from `start_date`, and added to the team
+        roster. A document number repeated in the batch is a `422`; a duplicate
+        already stored is a `409`. The batch is not atomic: a failure after some
+        entries were created leaves them stored, so retry only the entries that
+        failed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/BatchAthleteDocument"
+      responses:
+        "201":
+          description: The created athletes.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthletesDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/{id}:
+    get:
+      tags:
+        - Admin Athletes
+      operationId: getAthlete
+      summary: Read one athlete
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.read`
+        permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The athlete.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthleteDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin Athletes
+      operationId: updateAthlete
+      summary: Correct an athlete's name or birth date
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.update`
+        permission. Omitted attributes keep their current value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateAthleteDocument"
+      responses:
+        "200":
+          description: The updated athlete.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AthleteDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/{id}/affiliations:
+    get:
+      tags:
+        - Admin Athletes
+      operationId: listAthleteAffiliations
+      summary: List an athlete's institutional affiliation history
+      description: |
+        Requires a Bearer access token whose account holds the `athletes.read`
+        permission. Closed periods remain available as history; an unknown
+        athlete is a 404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `start_date` or `created_at`.
+      responses:
+        "200":
+          description: Every affiliation period of the athlete, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AffiliationsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin Athletes
+      operationId: assignAthleteAffiliation
+      summary: Open a new institutional affiliation period
+      description: |
+        Requires a Bearer access token whose account holds the
+        `athletes.affiliations.manage` permission. The institution must exist
+        and be active. The previous open period is closed the day before the
+        new `start_date`. A period that would overlap history, or that starts
+        on or before the current period, is a `409`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/AssignAffiliationDocument"
+      responses:
+        "201":
+          description: Affiliation period opened.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AffiliationDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/{id}/affiliations/{affiliationId}/end:
+    post:
+      tags:
+        - Admin Athletes
+      operationId: endAthleteAffiliation
+      summary: Close an open institutional affiliation period
+      description: |
+        Requires a Bearer access token whose account holds the
+        `athletes.affiliations.manage` permission. The period must belong to
+        the athlete and still be open; `end_date` must not precede its start.
+        Closing a period keeps it as history and never deletes it.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+        - name: affiliationId
+          in: path
+          required: true
+          description: Affiliation period id.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/EndAffiliationDocument"
+      responses:
+        "200":
+          description: The closed affiliation period.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/AffiliationDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
         "500":
           $ref: "#/components/responses/InternalError"
   /api/admin/capabilities:
@@ -3922,6 +4269,348 @@ components:
                 description:
                   type: string
                   maxLength: 255
+    AthleteDocument:
+      type: object
+      description: JSON:API document wrapping one athlete.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Athlete"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Athlete:
+      type: object
+      description: |
+        Athlete resource. The id is stable across seasons. The document number
+        is unique; `foreigner` marks a foreign identity document. The birth date
+        is a calendar date; age is classified against a season reference date.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: athletes
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - name
+            - document_number
+            - foreigner
+            - birth_date
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              maxLength: 120
+            document_number:
+              type: string
+              maxLength: 30
+              example: "0102030405"
+            foreigner:
+              type: boolean
+            birth_date:
+              type: string
+              format: date
+              example: "2010-08-15"
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    AthletesDocument:
+      type: object
+      description: JSON:API document wrapping the athlete collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Athlete"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateAthleteDocument:
+      type: object
+      description: JSON:API document that registers an athlete.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: athletes
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+                - document_number
+                - birth_date
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                  example: Ada Lovelace
+                document_number:
+                  type: string
+                  maxLength: 30
+                  description: Identity document number; unique across athletes.
+                  example: "0102030405"
+                foreigner:
+                  type: boolean
+                  description: Whether the document is a foreign identity document.
+                birth_date:
+                  type: string
+                  format: date
+                  example: "2010-08-15"
+    UpdateAthleteDocument:
+      type: object
+      description: JSON:API document that updates an athlete.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: athletes
+            id:
+              type: string
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                document_number:
+                  type: string
+                  maxLength: 30
+                foreigner:
+                  type: boolean
+                birth_date:
+                  type: string
+                  format: date
+    BatchAthleteDocument:
+      type: object
+      description: JSON:API document that registers and affiliates several athletes.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: athlete-batches
+            attributes:
+              type: object
+              required:
+                - team_id
+                - start_date
+                - athletes
+              properties:
+                team_id:
+                  type: string
+                  description: Active team that owns the roster and the institution.
+                start_date:
+                  type: string
+                  format: date
+                athletes:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required:
+                      - name
+                      - document_number
+                      - birth_date
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 120
+                      document_number:
+                        type: string
+                        maxLength: 30
+                      foreigner:
+                        type: boolean
+                      birth_date:
+                        type: string
+                        format: date
+    AffiliationDocument:
+      type: object
+      description: JSON:API document wrapping one affiliation period.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Affiliation"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Affiliation:
+      type: object
+      description: |
+        One institutional period of an athlete. Periods never overlap and at
+        most one is open at any instant; a null `end_date` marks the open one.
+        Closed periods are retained as history.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: affiliations
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - start_date
+            - created_at
+            - updated_at
+          properties:
+            start_date:
+              type: string
+              format: date
+            end_date:
+              type: string
+              format: date
+              nullable: true
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          required:
+            - athlete
+            - institution
+          properties:
+            athlete:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: athletes
+                    id:
+                      type: string
+            institution:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: institutions
+                    id:
+                      type: string
+    AffiliationsDocument:
+      type: object
+      description: JSON:API document wrapping an athlete's affiliation history.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Affiliation"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    AssignAffiliationDocument:
+      type: object
+      description: JSON:API document that opens an institutional affiliation period.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: affiliations
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - institution_id
+                - start_date
+              properties:
+                institution_id:
+                  type: string
+                  description: Active institution the athlete joins.
+                start_date:
+                  type: string
+                  format: date
+    EndAffiliationDocument:
+      type: object
+      description: JSON:API document that closes an open affiliation period.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: affiliations
+            attributes:
+              type: object
+              required:
+                - end_date
+              properties:
+                end_date:
+                  type: string
+                  format: date
     CapabilitiesDocument:
       type: object
       description: JSON:API document wrapping the capability definitions.

@@ -25,6 +25,7 @@ func Migrations() *migrate.Migrations {
 	registerOrganizationReactivatePermissions(m)
 	registerRemoveUnusedOrganizationReactivatePermissions(m)
 	registerRemoveNeighborhoodLifecycle(m)
+	registerAthletePermissions(m)
 	return m
 }
 
