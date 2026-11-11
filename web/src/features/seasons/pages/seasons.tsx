@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/shadcn/dialog";
+import { DatePicker } from "@/components/app/date-picker";
 import { Input } from "@/components/shadcn/input";
 import { Spinner } from "@/components/shadcn/spinner";
 import { lastPage, totalOf } from "@/lib/api/list";
@@ -56,11 +57,7 @@ export function SeasonsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <Input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} />
-            <Input
-              placeholder="Fecha de referencia (YYYY-MM-DD)"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <DatePicker value={date} onChange={setDate} placeholder="Fecha de referencia" />
             {create.error ? <ErrorNotice error={create.error} /> : null}
           </div>
           <DialogFooter>
