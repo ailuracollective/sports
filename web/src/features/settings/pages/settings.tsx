@@ -105,7 +105,7 @@ export function SettingsPage() {
     <div className="space-y-8">
       <PageHeader
         title="Configuración"
-        description="El sistema completo: quién entra, qué deportes existen y qué reglamentos los gobiernan."
+        description="Empieza por Organización (barrios e instituciones) y Temporadas; luego el Catálogo (disciplinas, modalidades, reglamentos). Cada entrada explica qué hace."
       />
 
       {groups.map((group) => (
