@@ -92,6 +92,7 @@ services:
 
   glitchtip:
     image: glitchtip/glitchtip:latest
+    user: "0"
     depends_on:
       glitchtip-db:
         condition: service_healthy
@@ -103,10 +104,14 @@ services:
       SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-glitchtip-dev-secret-change-me}
       PORT: 8000
       EMAIL_URL: consolemail://
+      CSRF_TRUSTED_ORIGINS: http://localhost:8000
+      SESSION_COOKIE_SECURE: "False"
+      CSRF_COOKIE_SECURE: "False"
+      CSP_REPORT_ONLY: "True"
     ports:
       - "127.0.0.1:${GLITCHTIP_PORT:-8000}:8000"
     command: >
-      sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+      sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py runworker & python manage.py runserver 0.0.0.0:8000 --insecure"
     restart: unless-stopped
 
 volumes:

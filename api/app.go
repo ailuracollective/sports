@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	zlog "github.com/rs/zerolog/log"
@@ -58,6 +60,20 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		Sentry: sentryProbe(cfg),
 		Disk:   diskProbe,
 	})
+
+	// Report panics to Sentry when configured.
+	if cfg.LogAdapter == "sentry" {
+		r.Use(func(c *gin.Context) {
+			defer func() {
+				if rv := recover(); rv != nil {
+					sentry.CurrentHub().Recover(rv)
+					sentry.Flush(2 * time.Second)
+					c.AbortWithStatus(http.StatusInternalServerError)
+				}
+			}()
+			c.Next()
+		})
+	}
 
 	capabilityRegistry := capability.NewRegistry()
 	if err := capabilityRegistry.Register(builtin.Definitions()...); err != nil {

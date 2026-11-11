@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
+import "@/lib/logger";
 import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 export function Providers({ children }: { children: React.ReactNode }) {
