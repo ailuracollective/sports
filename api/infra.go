@@ -10,6 +10,7 @@ import (
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
 
+	"github.com/ailuracollective/sports/api/internal/athlete"
 	"github.com/ailuracollective/sports/api/internal/auth"
 	"github.com/ailuracollective/sports/api/internal/discipline"
 	"github.com/ailuracollective/sports/api/internal/organization"
@@ -76,7 +77,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 // applied.
 func allMigrations() (*migrate.Migrations, error) {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), ruleset.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), athlete.Migrations(), ruleset.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}

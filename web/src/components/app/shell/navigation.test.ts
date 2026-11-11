@@ -13,6 +13,11 @@ describe("navigation", () => {
     expect(currentDestination("/teams/team-1")?.label).toBe("Instituciones");
   });
 
+  it("keeps Deportistas as its own destination", () => {
+    expect(currentDestination("/athletes")?.label).toBe("Deportistas");
+    expect(currentDestination("/athletes/athlete-1")?.label).toBe("Deportistas");
+  });
+
   it("marks Configuración on every page of the hub", () => {
     expect(currentDestination("/settings")?.label).toBe("Configuración");
     expect(currentDestination("/settings/api")?.label).toBe("Configuración");

@@ -72,10 +72,10 @@ more with:
 pnpm --filter @sports/web exec shadcn add <component>
 ```
 
-The shell is a white frame on the warm-grey ground, with three destinations:
-top-bar pills (Resumen, Instituciones, Configuración) from `md` up and a bottom
-tab bar on phones, with Configuración as the hub for the remaining pages, built
-in `src/components/app/`. The
+The shell is a white frame on the warm-grey ground, with four destinations:
+top-bar pills (Resumen, Instituciones, Deportistas, Configuración) from `md` up
+and a bottom tab bar on phones, with Configuración as the hub for the remaining
+pages — including Barrios — built in `src/components/app/`. The
 vendored `Sidebar` primitives are still shipped but unused, so do not re-run
 `shadcn add dashboard-01`.
 

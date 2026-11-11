@@ -37,7 +37,8 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 		'neighborhoods.read', 'neighborhoods.create', 'neighborhoods.update',
 		'institutions.read', 'institutions.create', 'institutions.update', 'institutions.deactivate',
 		'institutions.reactivate',
-		'teams.read', 'teams.create', 'teams.update', 'teams.deactivate'`
+		'teams.read', 'teams.create', 'teams.update', 'teams.deactivate',
+		'athletes.read', 'athletes.create', 'athletes.update', 'athletes.affiliations.manage'`
 	for _, name := range catalogNames {
 		if _, err := db.ExecContext(ctx, `DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE name = ?)`, name); err != nil {
 			t.Fatalf("delete role_permissions %s: %v", name, err)
@@ -62,6 +63,9 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	if err := removeNeighborhoodLifecycle(ctx, db); err != nil {
 		t.Fatalf("removeNeighborhoodLifecycle() error = %v", err)
 	}
+	if err := addAthletePermissions(ctx, db); err != nil {
+		t.Fatalf("addAthletePermissions() error = %v", err)
+	}
 	// A second run must not duplicate or fail.
 	if err := addCatalogPermissions(ctx, db); err != nil {
 		t.Fatalf("second addCatalogPermissions() error = %v", err)
@@ -77,6 +81,9 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	}
 	if err := removeNeighborhoodLifecycle(ctx, db); err != nil {
 		t.Fatalf("second removeNeighborhoodLifecycle() error = %v", err)
+	}
+	if err := addAthletePermissions(ctx, db); err != nil {
+		t.Fatalf("second addAthletePermissions() error = %v", err)
 	}
 
 	var permissions int
@@ -131,6 +138,9 @@ WHERE r.name = 'user'`); got != 0 {
 	if err := dropOrganizationReactivatePermissions(ctx, db); err != nil {
 		t.Fatalf("dropOrganizationReactivatePermissions() error = %v", err)
 	}
+	if err := dropAthletePermissions(ctx, db); err != nil {
+		t.Fatalf("dropAthletePermissions() error = %v", err)
+	}
 	if got := selectCount(`SELECT count(*) FROM permissions WHERE name IN (` + catalogIN + `)`); got != 0 {
 		t.Errorf("catalog permissions after drop = %d, want 0", got)
 	}
@@ -151,7 +161,7 @@ WHERE r.name = 'user'`); got != 0 {
 func catalogPermissionNames() []string {
 	var names []string
 	for _, seed := range domain.Catalog() {
-		for _, prefix := range []string{"disciplines.", "modalities.", "capabilities.", "rulesets.", "neighborhoods.", "institutions.", "teams."} {
+		for _, prefix := range []string{"disciplines.", "modalities.", "capabilities.", "rulesets.", "neighborhoods.", "institutions.", "teams.", "athletes."} {
 			if strings.HasPrefix(seed.Name, prefix) {
 				names = append(names, seed.Name)
 				break

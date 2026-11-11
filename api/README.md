@@ -187,7 +187,16 @@ adds `neighborhoods`, `institutions` and `teams` with the named
 lookup indexes. An institution requires one neighborhood; a team belongs to one
 institution and inherits the institution's neighborhood. Neighborhoods always
 exist and have no active state; institutions can be deactivated and reactivated,
-and teams can be deactivated. Nothing is hard-deleted.
+and teams can be deactivated. Nothing is hard-deleted. `internal/athlete/migrations`
+adds `athletes` and `athlete_affiliations` with the named
+`athlete_affiliations_open_key` partial unique index: an athlete has at most one
+open primary institutional period, and closed periods are retained as history.
+Identity document numbers are unique, `foreigner` marks a foreign document, and
+birth dates are stored as calendar dates, so age classification always takes a
+season reference date instead of assuming today. The batch registration route
+creates several identities, affiliates each one and adds them to the `team_athletes`
+roster of the team. The roster is add-only today; effective periods are a later
+feature.
 
 `discipline.Bootstrap` seeds three built-in draft templates: the `default`
 templates for `football-11` and `basketball-3x3`, and `fifa-2026` for
@@ -513,7 +522,13 @@ retention, security and the deployment recipe.
 | POST   | `/api/admin/institutions/{id}/reactivate` | 200 institution; `institutions.reactivate` |
 | GET/POST | `/api/admin/institutions/{id}/teams` | 200/201 teams; `teams.read` / `teams.create` |
 | GET/PATCH | `/api/admin/teams/{id}` | 200 team; `teams.read` / `teams.update` |
+| GET    | `/api/admin/teams/{id}/athletes` | 200 current team roster; `teams.read` |
 | POST   | `/api/admin/teams/{id}/deactivate` | 200 team; `teams.deactivate` |
+| GET/POST | `/api/admin/athletes` | 200/201 athletes; `athletes.read` / `athletes.create` |
+| POST   | `/api/admin/athletes/batch` | 201 athletes created and affiliated; `athletes.create` |
+| GET/PATCH | `/api/admin/athletes/{id}` | 200 athlete; `athletes.read` / `athletes.update` |
+| GET/POST | `/api/admin/athletes/{id}/affiliations` | 200/201 affiliation periods; `athletes.read` / `athletes.affiliations.manage` |
+| POST   | `/api/admin/athletes/{id}/affiliations/{affiliationId}/end` | 200 affiliation period; `athletes.affiliations.manage` |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
@@ -677,7 +692,8 @@ Every admin route declares the permission it needs with
 | `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | `GET/POST /api/admin/rulesets`, `GET /api/admin/rulesets/{id}`, `GET/POST /api/admin/rulesets/{id}/versions`, `GET/PATCH /api/admin/ruleset-versions/{id}`, transitions, validate, publish, return-to-draft, supersede |
 | `neighborhoods.read` / `neighborhoods.create` / `neighborhoods.update` | `GET/POST /api/admin/neighborhoods`, `GET/PATCH /api/admin/neighborhoods/{id}` |
 | `institutions.read` / `institutions.create` / `institutions.update` / `institutions.deactivate` / `institutions.reactivate` | `GET/POST /api/admin/institutions`, `GET/PATCH /api/admin/institutions/{id}`, `POST /api/admin/institutions/{id}/deactivate`, `POST /api/admin/institutions/{id}/reactivate` |
-| `teams.read` / `teams.create` / `teams.update` / `teams.deactivate` | `GET/POST /api/admin/institutions/{id}/teams`, `GET/PATCH /api/admin/teams/{id}`, `POST /api/admin/teams/{id}/deactivate` |
+| `teams.read` / `teams.create` / `teams.update` / `teams.deactivate` | `GET/POST /api/admin/institutions/{id}/teams`, `GET/PATCH /api/admin/teams/{id}`, `GET /api/admin/teams/{id}/athletes`, `POST /api/admin/teams/{id}/deactivate` |
+| `athletes.read` / `athletes.create` / `athletes.update` / `athletes.affiliations.manage` | `GET/POST /api/admin/athletes`, `GET/PATCH /api/admin/athletes/{id}`, `GET/POST /api/admin/athletes/{id}/affiliations`, `POST /api/admin/athletes/{id}/affiliations/{affiliationId}/end` |
 
 All of the above are seeded by the catalog migration and granted to `admin`;
 `rulesets.publish` stays a separate grant from `rulesets.update`.

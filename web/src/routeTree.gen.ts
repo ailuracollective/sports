@@ -18,6 +18,8 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-pa
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
+import { Route as AppAthletesIndexRouteImport } from './routes/_app/athletes.index'
+import { Route as AppAthletesAthleteIdRouteImport } from './routes/_app/athletes.$athleteId'
 import { Route as AppCapabilitiesIndexRouteImport } from './routes/_app/capabilities.index'
 import { Route as AppDisciplinesIndexRouteImport } from './routes/_app/disciplines.index'
 import { Route as AppDisciplinesDisciplineIdRouteImport } from './routes/_app/disciplines.$disciplineId'
@@ -81,6 +83,16 @@ const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => AuthRoute,
+} as any)
+const AppAthletesIndexRoute = AppAthletesIndexRouteImport.update({
+  id: '/athletes/',
+  path: '/athletes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAthletesAthleteIdRoute = AppAthletesAthleteIdRouteImport.update({
+  id: '/athletes/$athleteId',
+  path: '/athletes/$athleteId',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCapabilitiesIndexRoute = AppCapabilitiesIndexRouteImport.update({
   id: '/capabilities/',
@@ -195,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
+  '/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -205,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/settings/api': typeof AppSettingsApiRoute
   '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
+  '/athletes/': typeof AppAthletesIndexRoute
   '/capabilities/': typeof AppCapabilitiesIndexRoute
   '/disciplines/': typeof AppDisciplinesIndexRoute
   '/institutions/': typeof AppInstitutionsIndexRoute
@@ -223,6 +237,7 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
+  '/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -233,6 +248,7 @@ export interface FileRoutesByTo {
   '/settings/api': typeof AppSettingsApiRoute
   '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
+  '/athletes': typeof AppAthletesIndexRoute
   '/capabilities': typeof AppCapabilitiesIndexRoute
   '/disciplines': typeof AppDisciplinesIndexRoute
   '/institutions': typeof AppInstitutionsIndexRoute
@@ -255,6 +271,7 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
   '/_app/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/_app/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/_app/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -265,6 +282,7 @@ export interface FileRoutesById {
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/_app/users/$userId': typeof AppUsersUserIdRoute
+  '/_app/athletes/': typeof AppAthletesIndexRoute
   '/_app/capabilities/': typeof AppCapabilitiesIndexRoute
   '/_app/disciplines/': typeof AppDisciplinesIndexRoute
   '/_app/institutions/': typeof AppInstitutionsIndexRoute
@@ -286,6 +304,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/athletes/$athleteId'
     | '/disciplines/$disciplineId'
     | '/institutions/$institutionId'
     | '/modalities/$modalityId'
@@ -296,6 +315,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/teams/$teamId'
     | '/users/$userId'
+    | '/athletes/'
     | '/capabilities/'
     | '/disciplines/'
     | '/institutions/'
@@ -314,6 +334,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/reset-password'
+    | '/athletes/$athleteId'
     | '/disciplines/$disciplineId'
     | '/institutions/$institutionId'
     | '/modalities/$modalityId'
@@ -324,6 +345,7 @@ export interface FileRouteTypes {
     | '/settings/api'
     | '/teams/$teamId'
     | '/users/$userId'
+    | '/athletes'
     | '/capabilities'
     | '/disciplines'
     | '/institutions'
@@ -345,6 +367,7 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_app/'
+    | '/_app/athletes/$athleteId'
     | '/_app/disciplines/$disciplineId'
     | '/_app/institutions/$institutionId'
     | '/_app/modalities/$modalityId'
@@ -355,6 +378,7 @@ export interface FileRouteTypes {
     | '/_app/settings/api'
     | '/_app/teams/$teamId'
     | '/_app/users/$userId'
+    | '/_app/athletes/'
     | '/_app/capabilities/'
     | '/_app/disciplines/'
     | '/_app/institutions/'
@@ -436,6 +460,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof AuthRoute
+    }
+    '/_app/athletes/': {
+      id: '/_app/athletes/'
+      path: '/athletes'
+      fullPath: '/athletes/'
+      preLoaderRoute: typeof AppAthletesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/athletes/$athleteId': {
+      id: '/_app/athletes/$athleteId'
+      path: '/athletes/$athleteId'
+      fullPath: '/athletes/$athleteId'
+      preLoaderRoute: typeof AppAthletesAthleteIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/capabilities/': {
       id: '/_app/capabilities/'
@@ -610,6 +648,7 @@ interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
+  AppAthletesAthleteIdRoute: typeof AppAthletesAthleteIdRoute
   AppDisciplinesDisciplineIdRoute: typeof AppDisciplinesDisciplineIdRoute
   AppInstitutionsInstitutionIdRoute: typeof AppInstitutionsInstitutionIdRoute
   AppModalitiesModalityIdRoute: typeof AppModalitiesModalityIdRoute
@@ -619,6 +658,7 @@ interface AppRouteChildren {
   AppRulesetsNewRoute: typeof AppRulesetsNewRoute
   AppTeamsTeamIdRoute: typeof AppTeamsTeamIdRoute
   AppUsersUserIdRoute: typeof AppUsersUserIdRoute
+  AppAthletesIndexRoute: typeof AppAthletesIndexRoute
   AppCapabilitiesIndexRoute: typeof AppCapabilitiesIndexRoute
   AppDisciplinesIndexRoute: typeof AppDisciplinesIndexRoute
   AppInstitutionsIndexRoute: typeof AppInstitutionsIndexRoute
@@ -633,6 +673,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
+  AppAthletesAthleteIdRoute: AppAthletesAthleteIdRoute,
   AppDisciplinesDisciplineIdRoute: AppDisciplinesDisciplineIdRoute,
   AppInstitutionsInstitutionIdRoute: AppInstitutionsInstitutionIdRoute,
   AppModalitiesModalityIdRoute: AppModalitiesModalityIdRoute,
@@ -642,6 +683,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRulesetsNewRoute: AppRulesetsNewRoute,
   AppTeamsTeamIdRoute: AppTeamsTeamIdRoute,
   AppUsersUserIdRoute: AppUsersUserIdRoute,
+  AppAthletesIndexRoute: AppAthletesIndexRoute,
   AppCapabilitiesIndexRoute: AppCapabilitiesIndexRoute,
   AppDisciplinesIndexRoute: AppDisciplinesIndexRoute,
   AppInstitutionsIndexRoute: AppInstitutionsIndexRoute,

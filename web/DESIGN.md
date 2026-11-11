@@ -225,13 +225,14 @@ is a redesign.
 From `md` up the window holds a frame: `16px` of ground at the edges, `20px`
 from `lg`. The frame is frosted, 28px radius, a 1px light hairline, and clips its
 own header. Inside, a 64px top bar runs edge to edge: the orange mark and "Sports"
-on the left, three section pills (Resumen, Instituciones, Configuración)
-centred, and the theme toggle plus the account menu on the right.
+on the left, four section pills (Resumen, Instituciones, Deportistas,
+Configuración) centred, and the theme toggle plus the account menu on the right.
 
-There is no second navigation tier. Resumen and Instituciones are the
-workspace: Resumen is the working overview — the most recent rulesets with the
-state of their latest revision, the size of the catalog and organization, and
-live API status — while Instituciones lists the clubs and their teams.
+There is no second navigation tier. Resumen, Instituciones and Deportistas are
+the workspace: Resumen is the working overview — the most recent rulesets with
+the state of their latest revision, the size of the catalog and organization, and
+live API status — while Instituciones lists the clubs and their teams and
+Deportistas lists the athlete identities and their affiliation history.
 Configuración is the hub for the rest — Gestión de usuarios (Cuentas, Roles and
 Permisos as tabs of one screen), Organización (Barrios), Catálogo (Disciplinas,
 Capacidades, Reglamentos) and Sistema (API status) — and every page of the hub
@@ -328,17 +329,19 @@ holds a record, it is a 20px panel.
 - **Style:** capsule, 32px tall, 14px text, 14px horizontal padding. Active is
   Ink with near-white text and `aria-current="page"`; inactive is Muted Ink,
   filling with the fill token on hover.
-- **Tabs:** Resumen, Instituciones and Configuración. Instituciones stays active
-  on its detail pages and on team pages. Configuración opens the hub; the pill
-  stays active on every hub page (Cuentas, Roles, Permisos, Barrios,
-  Disciplinas, Capacidades, Reglamentos, API).
+- **Tabs:** Resumen, Instituciones, Deportistas and Configuración. Instituciones
+  stays active on its detail pages and on team pages; Deportistas stays active
+  on athlete pages. Configuración opens the hub; the pill stays active on every
+  hub page (Cuentas, Roles, Permisos, Barrios, Disciplinas, Capacidades,
+  Reglamentos, API).
 - **Placement:** centred in the top bar on `md` and up, so the logo and the
   account actions balance around the middle.
-- **Mobile:** the pills are not rendered; the same three destinations become
+- **Mobile:** the pills are not rendered; the same four destinations become
   **bottom tabs**: the last row of the shell, above the safe area, on the card
-  ground with a 1px top hairline. Each tab is a 48px target with a 20px icon and
-  its label; on phones Instituciones and Configuración shorten to Clubes and
-  Ajustes so the three tabs fit. The active one is an Ink capsule, the inactive
+  ground with a 1px top hairline. Each tab is a 48px target; on phones
+  Instituciones, Deportistas and Configuración shorten to Clubes, Atletas and
+  Ajustes so the four tabs fit, and the 20px icons are hidden below `sm` where
+  the labels alone carry the tab. The active one is an Ink capsule, the inactive
   one Muted Ink.
   `aria-current="page"` marks the active tab exactly as in the top bar.
 
