@@ -35,4 +35,13 @@ const (
 	PermissionAthletesCreate             = "athletes.create"
 	PermissionAthletesUpdate             = "athletes.update"
 	PermissionAthletesAffiliationsManage = "athletes.affiliations.manage"
+	PermissionSeasonsRead                = "seasons.read"
+	PermissionSeasonsCreate              = "seasons.create"
+	PermissionSeasonsUpdate              = "seasons.update"
+	PermissionChampionshipsRead          = "championships.read"
+	PermissionChampionshipsCreate        = "championships.create"
+	PermissionChampionshipsUpdate        = "championships.update"
+	PermissionCompetitionsRead           = "competitions.read"
+	PermissionCompetitionsCreate         = "competitions.create"
+	PermissionCompetitionsUpdate         = "competitions.update"
 )

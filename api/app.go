@@ -15,6 +15,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/athlete"
 	"github.com/ailuracollective/sports/api/internal/auth"
+	"github.com/ailuracollective/sports/api/internal/competition"
 	"github.com/ailuracollective/sports/api/internal/discipline"
 	disciplineAdapter "github.com/ailuracollective/sports/api/internal/discipline/adapter"
 	"github.com/ailuracollective/sports/api/internal/docs"
@@ -119,6 +120,11 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		Checker:       checker,
 	})
 	athlete.Register(r, athlete.Deps{
+		DB:            db,
+		Authenticator: tokens,
+		Checker:       checker,
+	})
+	competition.Register(r, competition.Deps{
 		DB:            db,
 		Authenticator: tokens,
 		Checker:       checker,

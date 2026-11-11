@@ -12,6 +12,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/athlete"
 	"github.com/ailuracollective/sports/api/internal/auth"
+	"github.com/ailuracollective/sports/api/internal/competition"
 	"github.com/ailuracollective/sports/api/internal/discipline"
 	"github.com/ailuracollective/sports/api/internal/organization"
 	"github.com/ailuracollective/sports/api/internal/platform/cache/valkey"
@@ -77,7 +78,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 // applied.
 func allMigrations() (*migrate.Migrations, error) {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), athlete.Migrations(), ruleset.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), athlete.Migrations(), ruleset.Migrations(), competition.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}

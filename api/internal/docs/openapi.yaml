@@ -2857,6 +2857,72 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/seasons:
+    get:
+      summary: List seasons
+      responses:
+        "200":
+          description: ok
+    post:
+      summary: Create season
+      responses:
+        "201":
+          description: ok
+  /api/admin/seasons/{id}:
+    get:
+      summary: Get season
+      responses:
+        "200":
+          description: ok
+    patch:
+      summary: Update season
+      responses:
+        "200":
+          description: ok
+  /api/admin/seasons/{id}/championships:
+    get:
+      summary: List championships
+      responses:
+        "200":
+          description: ok
+    post:
+      summary: Create championship
+      responses:
+        "201":
+          description: ok
+  /api/admin/championships/{id}:
+    get:
+      summary: Get championship
+      responses:
+        "200":
+          description: ok
+    patch:
+      summary: Update championship
+      responses:
+        "200":
+          description: ok
+  /api/admin/championships/{id}/competitions:
+    get:
+      summary: List competitions
+      responses:
+        "200":
+          description: ok
+    post:
+      summary: Create competition
+      responses:
+        "201":
+          description: ok
+  /api/admin/competitions/{id}:
+    get:
+      summary: Get competition
+      responses:
+        "200":
+          description: ok
+    patch:
+      summary: Update competition
+      responses:
+        "200":
+          description: ok
 components:
   securitySchemes:
     bearerAuth:
