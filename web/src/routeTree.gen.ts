@@ -34,6 +34,8 @@ import { Route as AppRolesRoleIdRouteImport } from './routes/_app/roles.$roleId'
 import { Route as AppRulesetsIndexRouteImport } from './routes/_app/rulesets.index'
 import { Route as AppRulesetsRulesetIdRouteImport } from './routes/_app/rulesets.$rulesetId'
 import { Route as AppRulesetsNewRouteImport } from './routes/_app/rulesets.new'
+import { Route as AppSeasonsIndexRouteImport } from './routes/_app/seasons.index'
+import { Route as AppSeasonsSeasonIdRouteImport } from './routes/_app/seasons.$seasonId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings.api'
 import { Route as AppTeamsTeamIdRouteImport } from './routes/_app/teams.$teamId'
@@ -167,6 +169,16 @@ const AppRulesetsNewRoute = AppRulesetsNewRouteImport.update({
   path: '/rulesets/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSeasonsIndexRoute = AppSeasonsIndexRouteImport.update({
+  id: '/seasons/',
+  path: '/seasons/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSeasonsSeasonIdRoute = AppSeasonsSeasonIdRouteImport.update({
+  id: '/seasons/$seasonId',
+  path: '/seasons/$seasonId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -215,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
+  '/seasons/$seasonId': typeof AppSeasonsSeasonIdRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
@@ -226,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/permissions/': typeof AppPermissionsIndexRoute
   '/roles/': typeof AppRolesIndexRoute
   '/rulesets/': typeof AppRulesetsIndexRoute
+  '/seasons/': typeof AppSeasonsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/users/': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
@@ -245,6 +259,7 @@ export interface FileRoutesByTo {
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
+  '/seasons/$seasonId': typeof AppSeasonsSeasonIdRoute
   '/settings/api': typeof AppSettingsApiRoute
   '/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/users/$userId': typeof AppUsersUserIdRoute
@@ -256,6 +271,7 @@ export interface FileRoutesByTo {
   '/permissions': typeof AppPermissionsIndexRoute
   '/roles': typeof AppRolesIndexRoute
   '/rulesets': typeof AppRulesetsIndexRoute
+  '/seasons': typeof AppSeasonsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/users': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
@@ -279,6 +295,7 @@ export interface FileRoutesById {
   '/_app/roles/$roleId': typeof AppRolesRoleIdRoute
   '/_app/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/_app/rulesets/new': typeof AppRulesetsNewRoute
+  '/_app/seasons/$seasonId': typeof AppSeasonsSeasonIdRoute
   '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/teams/$teamId': typeof AppTeamsTeamIdRoute
   '/_app/users/$userId': typeof AppUsersUserIdRoute
@@ -290,6 +307,7 @@ export interface FileRoutesById {
   '/_app/permissions/': typeof AppPermissionsIndexRoute
   '/_app/roles/': typeof AppRolesIndexRoute
   '/_app/rulesets/': typeof AppRulesetsIndexRoute
+  '/_app/seasons/': typeof AppSeasonsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/users/': typeof AppUsersIndexRoute
   '/_app/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
@@ -312,6 +330,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
+    | '/seasons/$seasonId'
     | '/settings/api'
     | '/teams/$teamId'
     | '/users/$userId'
@@ -323,6 +342,7 @@ export interface FileRouteTypes {
     | '/permissions/'
     | '/roles/'
     | '/rulesets/'
+    | '/seasons/'
     | '/settings/'
     | '/users/'
     | '/rulesets/$rulesetId/versions/$versionId'
@@ -342,6 +362,7 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
+    | '/seasons/$seasonId'
     | '/settings/api'
     | '/teams/$teamId'
     | '/users/$userId'
@@ -353,6 +374,7 @@ export interface FileRouteTypes {
     | '/permissions'
     | '/roles'
     | '/rulesets'
+    | '/seasons'
     | '/settings'
     | '/users'
     | '/rulesets/$rulesetId/versions/$versionId'
@@ -375,6 +397,7 @@ export interface FileRouteTypes {
     | '/_app/roles/$roleId'
     | '/_app/rulesets/$rulesetId'
     | '/_app/rulesets/new'
+    | '/_app/seasons/$seasonId'
     | '/_app/settings/api'
     | '/_app/teams/$teamId'
     | '/_app/users/$userId'
@@ -386,6 +409,7 @@ export interface FileRouteTypes {
     | '/_app/permissions/'
     | '/_app/roles/'
     | '/_app/rulesets/'
+    | '/_app/seasons/'
     | '/_app/settings/'
     | '/_app/users/'
     | '/_app/rulesets/$rulesetId/versions/$versionId'
@@ -573,6 +597,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRulesetsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/seasons/': {
+      id: '/_app/seasons/'
+      path: '/seasons'
+      fullPath: '/seasons/'
+      preLoaderRoute: typeof AppSeasonsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/seasons/$seasonId': {
+      id: '/_app/seasons/$seasonId'
+      path: '/seasons/$seasonId'
+      fullPath: '/seasons/$seasonId'
+      preLoaderRoute: typeof AppSeasonsSeasonIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/': {
       id: '/_app/settings/'
       path: '/'
@@ -656,6 +694,7 @@ interface AppRouteChildren {
   AppRolesRoleIdRoute: typeof AppRolesRoleIdRoute
   AppRulesetsRulesetIdRoute: typeof AppRulesetsRulesetIdRouteWithChildren
   AppRulesetsNewRoute: typeof AppRulesetsNewRoute
+  AppSeasonsSeasonIdRoute: typeof AppSeasonsSeasonIdRoute
   AppTeamsTeamIdRoute: typeof AppTeamsTeamIdRoute
   AppUsersUserIdRoute: typeof AppUsersUserIdRoute
   AppAthletesIndexRoute: typeof AppAthletesIndexRoute
@@ -666,6 +705,7 @@ interface AppRouteChildren {
   AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppRulesetsIndexRoute: typeof AppRulesetsIndexRoute
+  AppSeasonsIndexRoute: typeof AppSeasonsIndexRoute
   AppUsersIndexRoute: typeof AppUsersIndexRoute
 }
 
@@ -681,6 +721,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRolesRoleIdRoute: AppRolesRoleIdRoute,
   AppRulesetsRulesetIdRoute: AppRulesetsRulesetIdRouteWithChildren,
   AppRulesetsNewRoute: AppRulesetsNewRoute,
+  AppSeasonsSeasonIdRoute: AppSeasonsSeasonIdRoute,
   AppTeamsTeamIdRoute: AppTeamsTeamIdRoute,
   AppUsersUserIdRoute: AppUsersUserIdRoute,
   AppAthletesIndexRoute: AppAthletesIndexRoute,
@@ -691,6 +732,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPermissionsIndexRoute: AppPermissionsIndexRoute,
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppRulesetsIndexRoute: AppRulesetsIndexRoute,
+  AppSeasonsIndexRoute: AppSeasonsIndexRoute,
   AppUsersIndexRoute: AppUsersIndexRoute,
 }
 
