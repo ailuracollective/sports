@@ -179,3 +179,85 @@
     transform: none !important;
   }
 }
+
+/* Glass: the backdrop carries the depth, the surface only frosts it. */
+.glass-frame {
+  background-color: color-mix(in oklab, var(--card) 40%, transparent);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.5);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.5),
+    0 40px 80px -48px rgb(23 24 26 / 0.45);
+}
+
+/* A panel sits on the frame, which is already a frosted layer: a second blur
+   cannot see through it, and its own drop shadow would show through its
+   translucent fill. It only adds tint, a border and the top highlight. */
+.glass-panel {
+  background-color: color-mix(in oklab, var(--card) 58%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.6);
+}
+
+.dark .glass-frame {
+  background-color: color-mix(in oklab, var(--card) 42%, transparent);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
+    0 24px 48px -32px rgb(0 0 0 / 0.6);
+}
+
+.dark .glass-panel {
+  background-color: color-mix(in oklab, var(--card) 55%, transparent);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.07);
+}
+
+/* Phone shell: edge to edge and a lighter frost, because an inset frame costs
+   width on a phone and there is no border left to catch the light. The app bar
+   and tab bar carry the hairline instead. */
+@media (max-width: 47.99rem) {
+  .glass-frame,
+  .dark .glass-frame {
+    background-color: color-mix(in oklab, var(--card) 58%, transparent);
+    border-width: 0;
+    border-radius: 0;
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    box-shadow: none;
+  }
+}
+
+/* Portals and vendored surfaces join the same material. */
+[data-slot="card"],
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  background-color: color-mix(in oklab, var(--card) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+.dark [data-slot="card"],
+.dark [data-slot="dialog-content"],
+.dark [data-slot="popover-content"],
+.dark [data-slot="dropdown-menu-content"],
+.dark [data-slot="select-content"] {
+  background-color: color-mix(in oklab, var(--card) 62%, transparent);
+}
+
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] {
+  background-color: rgb(255 255 255 / 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.dark [data-slot="input"],
+.dark [data-slot="textarea"],
+.dark [data-slot="select-trigger"] {
+  background-color: rgb(255 255 255 / 0.08);
+}

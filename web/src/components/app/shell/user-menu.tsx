@@ -46,7 +46,7 @@ export function UserMenu({ user }: { user: { name: string; email: string } }) {
         render={
           <Button
             variant="ghost"
-            className="h-10 gap-2 rounded-full pr-2 pl-1"
+            className="h-11 gap-2 rounded-full pr-2 pl-1 md:h-10"
             aria-label={`Cuenta de ${user.name}`}
           />
         }

@@ -1,8 +1,10 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 
 import { Spinner } from "@/components/shadcn/spinner";
 import { useSession } from "@/lib/api/queries";
+import { Backdrop } from "./backdrop";
+import { BottomNav } from "./shell/bottom-nav";
 import { SiteHeader } from "./shell/site-header";
 
 export function RequireSession({ children }: { children: React.ReactNode }) {
@@ -28,6 +30,15 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const mainRef = useRef<HTMLElement>(null);
+
+  // On phones main is the scroll container, so the document never moves and the
+  // chrome stays put; a new page still has to start at the top of main.
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <>
       <a
@@ -36,12 +47,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         Saltar al contenido
       </a>
-      <div className="bg-background min-h-svh p-3 sm:p-4 lg:p-5">
-        <div className="bg-card ring-border/70 mx-auto flex min-h-[calc(100svh-1.5rem)] w-full flex-col overflow-hidden rounded-[28px] ring-1 sm:min-h-[calc(100svh-2rem)] lg:min-h-[calc(100svh-2.5rem)]">
+      <Backdrop />
+      <div className="h-svh md:h-auto md:p-4 lg:p-5">
+        <div className="glass-frame mx-auto flex h-full w-full flex-col overflow-hidden md:h-auto md:min-h-[calc(100svh-2rem)] md:rounded-[28px] lg:min-h-[calc(100svh-2.5rem)]">
           <SiteHeader />
-          <main id="contenido" tabIndex={-1} className="min-w-0 flex-1">
-            <div className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-8 lg:py-8">{children}</div>
+          <main
+            ref={mainRef}
+            id="contenido"
+            tabIndex={-1}
+            className="min-h-0 min-w-0 flex-1 max-md:overflow-y-auto max-md:overscroll-contain"
+          >
+            <div className="mx-auto w-full max-w-7xl px-4 pt-5 pb-6 md:px-4 md:py-6 lg:px-8 lg:py-8">
+              {children}
+            </div>
           </main>
+          <BottomNav />
         </div>
       </div>
     </>

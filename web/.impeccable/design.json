@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-11T07:05:00Z",
+  "generatedAt": "2026-11-11T07:59:04Z",
   "title": "Design System: Sports",
   "extensions": {
     "colorMeta": {
@@ -237,17 +237,9 @@
       "name": "Nav Pill",
       "kind": "nav",
       "refersTo": "nav-pill-active",
-      "description": "Top navigation: active section in black, the rest muted and scrollable.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-pill\">Resumen</a><a class=\"ds-pill ds-pill-active\" aria-current=\"page\">Cuentas</a><a class=\"ds-pill\">Roles</a></nav>",
+      "description": "Top navigation: two section pills, the active one in black.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-pill ds-pill-active\" aria-current=\"page\">Resumen</a><a class=\"ds-pill\">Configuración</a></nav>",
       "css": ".ds-nav { display: flex; align-items: center; gap: 4px; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; color: var(--muted-foreground); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-pill:hover { background: var(--muted); color: var(--foreground); } .ds-pill-active { background: var(--primary); color: var(--primary-foreground); font-weight: 500; } .ds-pill:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }"
-    },
-    {
-      "name": "Rail Action",
-      "kind": "nav",
-      "refersTo": "rail-action",
-      "description": "The icon rail's primary circle; the only filled one.",
-      "html": "<a class=\"ds-rail-item ds-rail-primary\" aria-label=\"Nuevo reglamento\" title=\"Nuevo reglamento\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></a>",
-      "css": ".ds-rail-item { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--muted-foreground); cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-rail-item svg { width: 16px; height: 16px; } .ds-rail-item:hover { background: var(--muted); color: var(--foreground); } .ds-rail-primary { background: var(--primary); color: var(--primary-foreground); } .ds-rail-primary:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); color: var(--primary-foreground); } .ds-rail-item:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }"
     },
     {
       "name": "Text Input",
@@ -288,8 +280,8 @@
       "Warm grey ground #f0efed; the app is a white frame inset 8-12px, 28px radius.",
       "White panels with a 1px hairline and 20px radius; no resting shadows.",
       "Black capsules for actions and the active nav pill.",
-      "Orange only as the mark, the primary rail action and status dots.",
-      "A 56px icon rail plus a top row of section pills; no labelled sidebar.",
+      "Orange only as the mark and status dots.",
+      "Two centred section pills, Resumen and Configuración; no rail, sidebar or second navigation tier.",
       "Inter for everything; monospace for codes, IDs and counts.",
       "Spanish copy, explained errors, and 403 shown rather than hidden.",
       "Hugeicons at 16px with a 2px stroke, never Lucide."
@@ -301,9 +293,9 @@
         "section": "colors"
       },
       {
-        "name": "The Hairline Rule",
-        "body": "A surface separates itself with a 1px #e6e5e2 ring and the ground behind it. Shadows belong to overlays only.",
-        "section": "colors"
+        "name": "The Frosted Rule",
+        "body": "A surface is glass: translucent white, 20-28px of blur, a white/55 border and one inset highlight. It never becomes an opaque card and never stacks blur inside another frosted surface.",
+        "section": "elevation"
       },
       {
         "name": "The Inter-Only Rule",
@@ -326,8 +318,8 @@
         "section": "layout"
       },
       {
-        "name": "The No-Resting-Shadow Rule",
-        "body": "If a surface sits in the page, it has a hairline, not a shadow. Panels never lift on hover.",
+        "name": "The Blur-Only-Over-Light Rule",
+        "body": "Blur exists to frost the field. A surface over a flat area gets no extra glass treatment, and blur never stacks inside another frosted surface.",
         "section": "elevation"
       },
       {
@@ -342,7 +334,7 @@
       }
     ],
     "dos": [
-      "Do keep the frame inset on the ground and the panels hairline-only.",
+      "Do keep the frame inset and let the field show through every frosted surface; keep panels at 50% white or more so text stays legible.",
       "Do use Ink capsules for actions and the active pill; orange never carries small text.",
       "Do keep 20px panels and capsules for controls.",
       "Do start every screen with the page header composition.",
@@ -355,7 +347,7 @@
       "Don't add a second accent hue; orange is the only chromatic mark.",
       "Don't put orange text on white, or white text inside a small orange label.",
       "Don't reintroduce a labelled sidebar, a breadcrumb bar or a second navigation tier.",
-      "Don't add shadows to resting cards or lift panels on hover.",
+      "Don’t make a panel opaque or stack one frosted surface inside another; the blur must always be frosting the field.",
       "Don't switch to Lucide icons or a second font family.",
       "Don’t add a colour without defining it in both themes; the top-bar toggle switches .dark, and both have to hold.",
       "Don't fabricate catalog data, metrics, charts or testimonials; the repository has none."

@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+
+import { Backdrop } from "@/components/app/backdrop";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AlertCircleIcon, ArrowLeft01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 
@@ -24,7 +26,7 @@ export function isForbidden(error: unknown): boolean {
 }
 
 /** The raised panel shared by tables, lists and skeletons: shadcn's Card surface. */
-export const surfaceClass = "bg-card overflow-hidden rounded-[20px] ring-1 ring-border";
+export const surfaceClass = "glass-panel overflow-hidden rounded-[20px]";
 
 export function PageHeader({
   title,
@@ -120,6 +122,7 @@ function SystemScreen({
 }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <Backdrop />
       <Link to="/" className="text-base font-semibold tracking-tight">
         Sports
       </Link>

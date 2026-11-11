@@ -15,8 +15,8 @@ export function ThemeToggle() {
         render={
           <Button
             variant="ghost"
-            size="icon"
             aria-label={label}
+            className="size-11 md:size-8"
             onClick={() => setTheme(dark ? "light" : "dark")}
           >
             <HugeiconsIcon icon={dark ? Sun03Icon : Moon02Icon} strokeWidth={2} />

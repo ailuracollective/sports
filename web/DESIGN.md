@@ -102,26 +102,30 @@ components:
 
 **Creative North Star: "The Federation Console"**
 
-The registry is run from a console, not a document: one white frame floating on
-a warm-grey field, sections named in a row of pills, and every action a black
+The registry is run from a console, not a document: one frosted frame floating on
+a field of light, sections named in a row of pills, and every action a black
 capsule the hand already knows. The product's job is unchanged — a canonical
 catalog and a governed ruleset lifecycle — but the surface now behaves like
 working software someone returns to all day, not an admin template with a
 sidebar.
 
 The orange mark and orange dots carry identity and live status; they never
-carry prose. Separation comes from a hairline and the ground showing through,
-not from shadows. Density stays compact (32px controls, 40px table headers)
-because catalogs are read in rows, and the page title — 30px, tight — is the
-only element allowed to be loud.
+carry prose. Depth comes from the field behind the frame and the frost of each
+panel, not from stacked shadows. Density stays compact (32px controls, 40px table
+headers) because catalogs are read in rows, and the page title — 30px, tight — is
+the only element allowed to be loud.
 
 **Key Characteristics:**
 
-- Warm grey ground `#f0efed`; the app is a white frame inset 8–12px, 28px radius.
-- White panels with a 1px hairline and 20px radius; no resting shadows.
+- Warm ground `#f0efed` under a colour field; from `md` up the app is a frosted
+  28px frame inset 16–20px, and on phones it is edge to edge.
+- Frosted panels: 55–60% white, a `white/55` border and an inset top highlight;
+  the frame is the only layer that blurs.
 - Black capsules for actions and the active nav pill.
-- Orange only as the mark and status dots.
-- Two section pills in the top bar; no labelled sidebar and no second tier.
+- Orange only as the mark and status dots; the field's other hues are light,
+  never UI colours.
+- Two destinations: pills in the top bar from `md` up, a bottom tab bar on
+  phones; no labelled sidebar and no second tier.
 - Inter for everything; monospace for codes, IDs and counts.
 - Spanish copy, explained errors, and `403` shown rather than hidden.
 - Hugeicons at 16px with a 2px stroke, never Lucide.
@@ -170,8 +174,9 @@ purpose: the catalog is the content, and the orange is the one thing that says
 white. At 3.41:1 it fails body contrast, and its rarity is what makes it read as
 identity rather than decoration.
 
-**The Hairline Rule.** A surface separates itself with a 1px `#e6e5e2` ring and
-the ground behind it. Shadows belong to overlays only.
+**The Frosted Rule.** A surface is glass: translucent white, 20–28px of blur, a
+`white/55` border and one inset highlight. It never becomes an opaque card and
+never stacks blur inside another frosted surface.
 
 **The Three-Signal Rule.** Red failed, amber degraded, green reachable. Each
 signal carries exactly one meaning across the product; none of them decorates.
@@ -217,11 +222,11 @@ is a redesign.
 
 ## Layout
 
-The window holds a frame: `8px` of ground at the edges, `12px` from `sm`. The
-frame is white, 28px radius, 1px hairline, and clips its own header. Inside, a
-64px top bar runs edge to edge: the orange mark and "Sports" on the left, two
-section pills (Resumen, Configuración) centred, and the theme toggle plus the
-account menu on the right.
+From `md` up the window holds a frame: `16px` of ground at the edges, `20px`
+from `lg`. The frame is frosted, 28px radius, a 1px light hairline, and clips its
+own header. Inside, a 64px top bar runs edge to edge: the orange mark and "Sports"
+on the left, two section pills (Resumen, Configuración) centred, and the theme
+toggle plus the account menu on the right.
 
 There is no second navigation tier. Configuración is the hub: it lists the
 system's pages — Gestión de usuarios (Cuentas, Roles and Permisos as tabs of one
@@ -239,31 +244,56 @@ title and description take the full width and the actions wrap to their own
 right-aligned row. Forms stack fields 16px apart with 6px between label, control
 and hint; panels pad 20px.
 
-Below `md` (768px) the bar wraps: wordmark and actions share the first row and
-the section pills take their own row, so no pill is cut behind the actions.
-Tables scroll inside their panel rather than compressing columns.
+Below `md` (768px) the shell is a phone app, not a narrowed window. The frame
+is the window: edge to edge, a lighter frost at 58% so type keeps its contrast
+over a full screen of colour, no radius and no border because there is no edge
+left to catch the light. The top bar is one
+56px row — mark, wordmark, theme toggle and account — that grows by
+`env(safe-area-inset-top)`. The section pills leave the bar and become a bottom
+tab bar (see Nav Pills), so no destination hides behind a scroll and both sit
+under the thumb. The bar, the scroll area and the tabs are the three rows of the
+frame: the tabs are a row, never an overlay, so the content's scroll ends at
+their hairline and no scrollbar runs behind them. The document never scrolls
+either — `main` is the scroll container, so a long page cannot push the bar or
+the tabs or grow a window scrollbar.
 
-**The One Frame Rule.** Content never touches the window edge; the ground always
-shows around the frame.
+Tables scroll inside their panel rather than compressing columns. Touch targets
+grow to 44px in the bar and 48px in the tabs; a 32px control that is not in the
+chrome keeps its density inside the page.
+
+**The One Frame Rule.** From `md` up, content never touches the window edge; the
+ground always shows around the frame. On phones the frame is the window.
 
 **The 65ch Rule.** Explanatory copy stays under 65 characters per line.
 
 ## Elevation & Depth
 
-Flat. The frame, cards and tables are white with a 1px hairline; depth comes from
-the grey ground showing through, never from a shadow at rest. Pull-downs, dialogs
-and the user menu are the only surfaces that float: `shadow-xl` plus a 1px ring,
-100ms fade-and-zoom from 95%.
+The field carries the depth. Four soft colour fields — orange, blue, amber and
+violet — sit on the ground under a light veil; the frame frosts them, so that
+colour reads as light behind the glass instead of paint on it. Panels do not
+blur: they sit on the already-frosted frame and only add tint, a 1px border and
+an inset highlight along the top edge, because a blur inside a frosted surface
+can only sample that surface. Overlays (dialogs, menus, popovers) are portalled
+over the page itself, so they frost for real and float higher, with a 100ms
+fade-and-zoom from 95%.
 
 ### Shadow Vocabulary
 
-- **Overlay** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`):
-  dialogs, dropdowns, popovers — always with a 1px ring.
+- **Frost** (`inset 0 1px 0 rgb(255 255 255 / 0.6)`): every panel, the top edge
+  catching the light. Panels carry no drop shadow — it would show through their
+  own translucent fill.
+- **Frame** (`0 40px 80px -48px rgb(23 24 26 / 0.45)`): the window floating on the
+  field, ambient, never directional; it returns at `md`, the phone frame has no
+  edge to lift.
+- **Overlay** (`0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`):
+  dialogs, dropdowns and popovers, always with the glass border.
 
 ### Named Rules
 
-**The No-Resting-Shadow Rule.** If a surface sits in the page, it has a hairline,
-not a shadow. Panels never lift on hover.
+**The One Blur Rule.** One frosted layer per stack. The frame frosts the field;
+panels sit on that frost and never blur again, because a blur inside a frosted
+surface can only sample the surface, not the field. Overlays are portalled, so
+their blur is real.
 
 ## Shapes
 
@@ -300,7 +330,11 @@ holds a record, it is a 20px panel.
   Capacidades, Reglamentos, API).
 - **Placement:** centred in the top bar on `md` and up, so the logo and the
   account actions balance around the middle.
-- **Mobile:** the row wraps under the wordmark; the active pill is never hidden.
+- **Mobile:** the pills are not rendered; the same two destinations become
+  **bottom tabs**: the last row of the shell, above the safe area, on the card
+  ground with a 1px top hairline. Each tab is a 48px target with a 20px icon and
+  its label; the active one is an Ink capsule, the inactive one Muted Ink.
+  `aria-current="page"` marks the active tab exactly as in the top bar.
 
 ### Chips / Badges
 
@@ -310,8 +344,10 @@ holds a record, it is a 20px panel.
 ### Cards / Containers
 
 - **Corner Style:** 20px.
-- **Background:** Paper on the white frame, with a 1px hairline and 20px padding.
-- **Shadow Strategy:** none at rest; overlays only.
+- **Background:** frosted paper (55–58% white) over the frame's frost, a
+  `white/55` border and 20px padding.
+- **Shadow Strategy:** the inset top highlight only; no drop shadow at rest,
+  because it would show through the translucent fill.
 - **Shared surface:** tables, permission lists and skeletons reuse the same
   `surfaceClass` string.
 
@@ -370,7 +406,8 @@ the fill. The model for future assignment lists.
 
 ### Do:
 
-- **Do** keep the frame inset on the ground and the panels hairline-only.
+- **Do** keep the frame inset and let the field show through every frosted
+  surface; keep panels at 50% white or more so text stays legible.
 - **Do** use Ink capsules for actions and the active pill; orange never carries
   small text.
 - **Do** keep 20px panels and capsules for controls.
@@ -389,7 +426,8 @@ the fill. The model for future assignment lists.
   second navigation tier; the hub is the directory.
 - **Don't** put accounts, roles, permissions, disciplines, capabilities or
   rulesets in the section pills; they are configuration, not the workspace.
-- **Don't** add shadows to resting cards or lift panels on hover.
+- **Don't** make a panel opaque or stack one frosted surface inside another; the
+  blur must always be frosting the field.
 - **Don't** switch to Lucide icons or a second font family.
 - **Don't** add a colour without defining it in both themes; the top-bar toggle
   switches `.dark`, and both have to hold.
