@@ -22,6 +22,8 @@ type Season struct {
 	ID               string
 	Name             string
 	AgeReferenceDate string
+	StartDate        string
+	EndDate          string
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 }
@@ -53,6 +55,25 @@ type Competition struct {
 // NormalizeText trims surrounding space.
 func NormalizeText(value string) string {
 	return strings.TrimSpace(value)
+}
+
+// ValidateSeasonDates checks optional start/end dates of a season.
+func ValidateSeasonDates(startDate, endDate string) error {
+	var fields []apperr.FieldError
+	if startDate != "" {
+		if _, err := time.Parse(DateLayout, startDate); err != nil {
+			fields = append(fields, apperr.FieldError{Field: "start_date", Detail: "must be a date in YYYY-MM-DD format"})
+		}
+	}
+	if endDate != "" {
+		if _, err := time.Parse(DateLayout, endDate); err != nil {
+			fields = append(fields, apperr.FieldError{Field: "end_date", Detail: "must be a date in YYYY-MM-DD format"})
+		}
+	}
+	if startDate != "" && endDate != "" && endDate < startDate {
+		fields = append(fields, apperr.FieldError{Field: "end_date", Detail: "must not be before the start date"})
+	}
+	return apperr.Validation(fields...)
 }
 
 // ValidateSeason returns every invalid field of a season.

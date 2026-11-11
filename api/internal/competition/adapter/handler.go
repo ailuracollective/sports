@@ -93,7 +93,7 @@ func (h *Handler) CreateSeason(c *gin.Context) {
 	if !web.BindJSONAPI(c, &doc) {
 		return
 	}
-	season, err := h.createSeason.Execute(c.Request.Context(), doc.ID, doc.Name, doc.AgeReferenceDate)
+	season, err := h.createSeason.Execute(c.Request.Context(), doc.ID, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
@@ -131,7 +131,7 @@ func (h *Handler) UpdateSeason(c *gin.Context) {
 	if !web.ValidateJSONAPI(c, &doc) {
 		return
 	}
-	season, err := h.updateSeason.Execute(c.Request.Context(), id, doc.Name, doc.AgeReferenceDate)
+	season, err := h.updateSeason.Execute(c.Request.Context(), id, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return

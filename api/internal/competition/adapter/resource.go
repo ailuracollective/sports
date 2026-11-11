@@ -6,6 +6,8 @@ type seasonResource struct {
 	ID               string `jsonapi:"primary,seasons"`
 	Name             string `jsonapi:"attribute" json:"name"`
 	AgeReferenceDate string `jsonapi:"attribute" json:"age_reference_date"`
+	StartDate        string `jsonapi:"attribute" json:"start_date"`
+	EndDate          string `jsonapi:"attribute" json:"end_date"`
 	CreatedAt        string `jsonapi:"attribute" json:"created_at"`
 	UpdatedAt        string `jsonapi:"attribute" json:"updated_at"`
 }

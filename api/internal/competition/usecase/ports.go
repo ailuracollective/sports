@@ -15,7 +15,7 @@ type SeasonRepository interface {
 	Create(ctx context.Context, season domain.Season) error
 	ByID(ctx context.Context, id string) (domain.Season, error)
 	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Season, int, error)
-	Update(ctx context.Context, id, name, ageReferenceDate string, at time.Time) (domain.Season, error)
+	Update(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string, at time.Time) (domain.Season, error)
 }
 
 // ChampionshipRepository is the port for championship persistence.

@@ -25,7 +25,12 @@ export type CompetitionAttributes = {
   updated_at: string;
 };
 
-type SeasonInput = { name: string; age_reference_date: string };
+type SeasonInput = {
+  name: string;
+  age_reference_date: string;
+  start_date?: string;
+  end_date?: string;
+};
 
 export const seasons = {
   list: (query?: ListQuery) =>

@@ -13,6 +13,8 @@ type seasonModel struct {
 	ID               string    `bun:",pk,type:text"`
 	Name             string    `bun:",notnull,type:text"`
 	AgeReferenceDate string    `bun:",notnull,type:text"`
+	StartDate        string    `bun:",notnull,type:text"`
+	EndDate          string    `bun:",notnull,type:text"`
 	CreatedAt        time.Time `bun:",notnull"`
 	UpdatedAt        time.Time `bun:",notnull"`
 }

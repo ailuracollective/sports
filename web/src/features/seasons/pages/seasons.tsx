@@ -25,6 +25,8 @@ export function SeasonsPage() {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const state = useListState({ sort: "name" });
   const list = useQuery({
     queryKey: seasonKeys.list(state.query),
@@ -33,11 +35,14 @@ export function SeasonsPage() {
   });
 
   const create = useMutation({
-    mutationFn: () => seasons.create({ name, age_reference_date: date }),
+    mutationFn: () =>
+      seasons.create({ name, age_reference_date: date, start_date: startDate, end_date: endDate }),
     onSuccess: () => {
       setCreating(false);
       setName("");
       setDate("");
+      setStartDate("");
+      setEndDate("");
       void queryClient.invalidateQueries({ queryKey: seasonKeys.all });
     },
   });
@@ -58,6 +63,8 @@ export function SeasonsPage() {
           <div className="space-y-3">
             <Input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} />
             <DatePicker value={date} onChange={setDate} placeholder="Fecha de referencia" />
+            <DatePicker value={startDate} onChange={setStartDate} placeholder="Fecha de inicio" />
+            <DatePicker value={endDate} onChange={setEndDate} placeholder="Fecha de fin" />
             {create.error ? <ErrorNotice error={create.error} /> : null}
           </div>
           <DialogFooter>

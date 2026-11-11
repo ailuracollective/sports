@@ -69,10 +69,12 @@ func (r *SeasonRepository) List(ctx context.Context, page query.Page, sorts []qu
 }
 
 // Update is part of the competition adapter.
-func (r *SeasonRepository) Update(ctx context.Context, id, name, ageReferenceDate string, at time.Time) (domain.Season, error) {
+func (r *SeasonRepository) Update(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string, at time.Time) (domain.Season, error) {
 	if _, err := r.db.NewUpdate().Model((*seasonModel)(nil)).
 		Set("name = ?", name).
 		Set("age_reference_date = ?", ageReferenceDate).
+		Set("start_date = ?", startDate).
+		Set("end_date = ?", endDate).
 		Set("updated_at = ?", at.UTC()).
 		Where("sea.id = ?", id).Exec(ctx); err != nil {
 		return domain.Season{}, fmt.Errorf("update season: %w", err)

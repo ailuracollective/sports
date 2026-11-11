@@ -13,6 +13,7 @@ import (
 func Migrations() *migrate.Migrations {
 	m := migrate.NewMigrations()
 	m.MustRegister(createCompetitions, dropCompetitions)
+	registerSeasonDates(m)
 	return m
 }
 

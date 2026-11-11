@@ -10,12 +10,16 @@ type CreateSeasonRequest struct {
 	ID               string `jsonapi:"primary,seasons" json:"id" binding:"clientid"`
 	Name             string `jsonapi:"attribute" json:"name" binding:"required,max=120"`
 	AgeReferenceDate string `jsonapi:"attribute" json:"age_reference_date" binding:"required"`
+	StartDate        string `jsonapi:"attribute" json:"start_date" binding:"omitempty"`
+	EndDate          string `jsonapi:"attribute" json:"end_date" binding:"omitempty"`
 }
 
 // NormalizeRequest is part of the competition adapter.
 func (r *CreateSeasonRequest) NormalizeRequest() {
 	r.Name = domain.NormalizeText(r.Name)
 	r.AgeReferenceDate = domain.NormalizeText(r.AgeReferenceDate)
+	r.StartDate = domain.NormalizeText(r.StartDate)
+	r.EndDate = domain.NormalizeText(r.EndDate)
 }
 
 // UpdateSeasonRequest is part of the competition adapter.
@@ -23,12 +27,16 @@ type UpdateSeasonRequest struct {
 	ID               string `jsonapi:"primary,seasons" json:"id" binding:"documentid"`
 	Name             string `jsonapi:"attribute" json:"name" binding:"omitempty,max=120"`
 	AgeReferenceDate string `jsonapi:"attribute" json:"age_reference_date" binding:"omitempty"`
+	StartDate        string `jsonapi:"attribute" json:"start_date" binding:"omitempty"`
+	EndDate          string `jsonapi:"attribute" json:"end_date" binding:"omitempty"`
 }
 
 // NormalizeRequest is part of the competition adapter.
 func (r *UpdateSeasonRequest) NormalizeRequest() {
 	r.Name = domain.NormalizeText(r.Name)
 	r.AgeReferenceDate = domain.NormalizeText(r.AgeReferenceDate)
+	r.StartDate = domain.NormalizeText(r.StartDate)
+	r.EndDate = domain.NormalizeText(r.EndDate)
 }
 
 // CreateChampionshipRequest is part of the competition adapter.

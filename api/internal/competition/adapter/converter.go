@@ -12,6 +12,8 @@ func toSeasonModel(s domain.Season) seasonModel {
 		ID:               s.ID,
 		Name:             s.Name,
 		AgeReferenceDate: s.AgeReferenceDate,
+		StartDate:        s.StartDate,
+		EndDate:          s.EndDate,
 		CreatedAt:        s.CreatedAt.UTC(),
 		UpdatedAt:        s.UpdatedAt.UTC(),
 	}
@@ -22,6 +24,8 @@ func toSeasonDomain(m seasonModel) domain.Season {
 		ID:               m.ID,
 		Name:             m.Name,
 		AgeReferenceDate: m.AgeReferenceDate,
+		StartDate:        m.StartDate,
+		EndDate:          m.EndDate,
 		CreatedAt:        m.CreatedAt.UTC(),
 		UpdatedAt:        m.UpdatedAt.UTC(),
 	}
@@ -78,6 +82,8 @@ func toSeasonResource(s domain.Season) *seasonResource {
 		ID:               s.ID,
 		Name:             s.Name,
 		AgeReferenceDate: s.AgeReferenceDate,
+		StartDate:        s.StartDate,
+		EndDate:          s.EndDate,
 		CreatedAt:        s.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:        s.UpdatedAt.UTC().Format(time.RFC3339),
 	}
