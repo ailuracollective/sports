@@ -105,7 +105,7 @@ func TestRulesetRepositoryListPagesAndSorts(t *testing.T) {
 		}
 	}
 
-	got, total, err := repo.List(ctx, query.Page{Number: 1, Size: 10}, []query.Sort{{Field: "code"}})
+	got, total, err := repo.List(ctx, query.Page{Number: 1, Size: 10}, []query.Sort{{Field: "code"}}, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
@@ -116,7 +116,7 @@ func TestRulesetRepositoryListPagesAndSorts(t *testing.T) {
 		t.Errorf("List() codes = %q, %q; want alpha then zeta", got[0].Code, got[1].Code)
 	}
 
-	page, total, err := repo.List(ctx, query.Page{Number: 2, Size: 1}, nil)
+	page, total, err := repo.List(ctx, query.Page{Number: 2, Size: 1}, nil, nil)
 	if err != nil {
 		t.Fatalf("List(page 2) error = %v", err)
 	}
@@ -419,5 +419,51 @@ func TestVersionRepositoryStoresEmptyParameters(t *testing.T) {
 	}
 	if got.Capabilities[0].Parameters == nil {
 		t.Error("ByID() parameters = nil, want an empty map")
+	}
+}
+
+// TestRulesetListFilters covers the case-insensitive contains filter and the
+// match count behind the page.
+func TestRulesetListFilters(t *testing.T) {
+	repo := NewRulesetRepository(newTestDB(t))
+	ctx := context.Background()
+	at := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
+
+	for _, ruleset := range []domain.Ruleset{
+		testRuleset("ruleset-1", "modality-1", "fifa-2026", at),
+		testRuleset("ruleset-2", "modality-1", "nba-2026", at),
+	} {
+		if err := repo.Create(ctx, ruleset); err != nil {
+			t.Fatalf("Create(%s) error = %v", ruleset.Code, err)
+		}
+	}
+
+	list, total, err := repo.List(ctx, query.Page{Number: 1, Size: 10}, nil,
+		[]query.Filter{{Field: "name", Value: "FIFA"}})
+	if err != nil {
+		t.Fatalf("List(filtered) error = %v", err)
+	}
+	if total != 1 || len(list) != 1 || list[0].Code != "fifa-2026" {
+		t.Fatalf("List(filtered) = %+v of %d, want fifa-2026 only", list, total)
+	}
+
+	list, total, err = repo.List(ctx, query.Page{Number: 1, Size: 1}, nil,
+		[]query.Filter{{Field: "code", Value: "2026"}})
+	if err != nil {
+		t.Fatalf("List(code filter) error = %v", err)
+	}
+	if total != 2 || len(list) != 1 {
+		t.Fatalf("List(code filter) = %d rows of %d, want 1 of 2", len(list), total)
+	}
+
+	// Sorting by a LOWER(...) expression must reach SQL as an expression, not
+	// as a quoted identifier.
+	list, _, err = repo.List(ctx, query.Page{Number: 1, Size: 10},
+		[]query.Sort{{Field: "name", Desc: true}}, nil)
+	if err != nil {
+		t.Fatalf("List(sort name) error = %v", err)
+	}
+	if len(list) < 2 || list[0].Code != "nba-2026" {
+		t.Fatalf("List(sort name desc) first = %+v, want nba-2026", list[0])
 	}
 }

@@ -56,16 +56,34 @@ var disciplineSortColumns = map[string]string{
 	"created_at": "dis.created_at",
 }
 
+// disciplineFilterColumns maps the public filter fields of a discipline list to
+// their SQL expressions.
+var disciplineFilterColumns = map[string]string{
+	"code": "LOWER(dis.code)",
+	"name": "LOWER(dis.name)",
+}
+
+// applyFilters narrows a select with one case-insensitive contains condition
+// per known filter. ParseList rejects unknown fields, so they are ignored here.
+func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string]string) *bun.SelectQuery {
+	for _, filter := range filters {
+		if column, ok := columns[filter.Field]; ok {
+			q = q.Where(column+` LIKE ?`+database.LikeEscape, database.LikeContains(filter.Value))
+		}
+	}
+	return q
+}
+
 // List returns one page of disciplines in the requested order. The count is
 // the number of disciplines before paging.
-func (r *DisciplineRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Discipline, int, error) {
-	total, err := r.db.NewSelect().Model((*disciplineModel)(nil)).Count(ctx)
+func (r *DisciplineRepository) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Discipline, int, error) {
+	total, err := applyFilters(r.db.NewSelect().Model((*disciplineModel)(nil)), filters, disciplineFilterColumns).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count disciplines: %w", err)
 	}
 	var models []disciplineModel
-	if err := r.db.NewSelect().Model(&models).
-		Order(database.OrderBy(sorts, disciplineSortColumns, "dis.created_at ASC, dis.code ASC", "dis.id ASC")...).
+	if err := applyFilters(r.db.NewSelect().Model(&models), filters, disciplineFilterColumns).
+		OrderExpr(database.OrderBy(sorts, disciplineSortColumns, "dis.created_at ASC, dis.code ASC", "dis.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list disciplines: %w", err)
@@ -164,10 +182,17 @@ var modalitySortColumns = map[string]string{
 	"created_at": "mod.created_at",
 }
 
+// modalityFilterColumns maps the public filter fields of a modality list to
+// their SQL expressions.
+var modalityFilterColumns = map[string]string{
+	"code": "LOWER(mod.code)",
+	"name": "LOWER(mod.name)",
+}
+
 // ListByDiscipline returns one page of the modalities of one discipline. An
 // unknown parent is apperr.ErrNotFound; the count is the number of modalities
 // before paging.
-func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error) {
+func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Modality, int, error) {
 	// Parent existence is checked once: Count never reports a missing row, so a
 	// SELECT is the reliable not-found signal for an unknown discipline.
 	var parent string
@@ -181,17 +206,22 @@ func (r *ModalityRepository) ListByDiscipline(ctx context.Context, disciplineID 
 		return nil, 0, fmt.Errorf("find discipline: %w", err)
 	}
 
-	total, err := r.db.NewSelect().Model((*modalityModel)(nil)).
-		Where("mod.discipline_id = ?", disciplineID).
-		Count(ctx)
+	total, err := applyFilters(
+		r.db.NewSelect().Model((*modalityModel)(nil)).
+			Where("mod.discipline_id = ?", disciplineID),
+		filters, modalityFilterColumns,
+	).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count modalities: %w", err)
 	}
 	var models []modalityModel
-	if err := r.db.NewSelect().
-		Model(&models).
-		Where("mod.discipline_id = ?", disciplineID).
-		Order(database.OrderBy(sorts, modalitySortColumns, "mod.created_at ASC, mod.code ASC", "mod.id ASC")...).
+	if err := applyFilters(
+		r.db.NewSelect().
+			Model(&models).
+			Where("mod.discipline_id = ?", disciplineID),
+		filters, modalityFilterColumns,
+	).
+		OrderExpr(database.OrderBy(sorts, modalitySortColumns, "mod.created_at ASC, mod.code ASC", "mod.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list modalities: %w", err)

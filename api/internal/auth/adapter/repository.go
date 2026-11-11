@@ -22,6 +22,24 @@ var userSortColumns = map[string]string{
 	"created_at": "usr.created_at",
 }
 
+// userFilterColumns maps the public filter fields of an account list to their
+// SQL expressions.
+var userFilterColumns = map[string]string{
+	"name":  "LOWER(usr.name)",
+	"email": "LOWER(usr.email)",
+}
+
+// applyFilters narrows a select with one case-insensitive contains condition
+// per known filter. ParseList rejects unknown fields, so they are ignored here.
+func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string]string) *bun.SelectQuery {
+	for _, filter := range filters {
+		if column, ok := columns[filter.Field]; ok {
+			q = q.Where(column+` LIKE ?`+database.LikeEscape, database.LikeContains(filter.Value))
+		}
+	}
+	return q
+}
+
 // UserRepository stores accounts in the Bun database.
 type UserRepository struct {
 	db bun.IDB
@@ -69,15 +87,14 @@ func (r *UserRepository) ByID(ctx context.Context, id string) (domain.User, erro
 
 // List returns one page of accounts in the requested order. The count is the
 // number of accounts before paging.
-func (r *UserRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.User, int, error) {
-	total, err := r.db.NewSelect().Model((*userModel)(nil)).Count(ctx)
+func (r *UserRepository) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.User, int, error) {
+	total, err := applyFilters(r.db.NewSelect().Model((*userModel)(nil)), filters, userFilterColumns).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count users: %w", err)
 	}
 	var models []userModel
-	if err := r.db.NewSelect().
-		Model(&models).
-		Order(database.OrderBy(sorts, userSortColumns, "usr.created_at ASC, usr.email ASC", "usr.id ASC")...).
+	if err := applyFilters(r.db.NewSelect().Model(&models), filters, userFilterColumns).
+		OrderExpr(database.OrderBy(sorts, userSortColumns, "usr.created_at ASC, usr.email ASC", "usr.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list users: %w", err)

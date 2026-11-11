@@ -149,20 +149,22 @@ func (h *Handler) Me(c *gin.Context) {
 // the handler itself does not repeat the role check.
 func (h *Handler) ListUsers(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "email": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "email": true, "created_at": true},
+		Filters: map[string]bool{"name": true, "email": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	users, total, err := h.listUsers.Execute(c.Request.Context(), list.Page, list.Sort)
+	users, total, err := h.listUsers.Execute(c.Request.Context(), list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toUserResources(users),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // Logout handles POST /api/auth/logout. The token was already validated by

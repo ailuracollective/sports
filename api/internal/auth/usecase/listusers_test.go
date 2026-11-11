@@ -14,7 +14,7 @@ func TestListUsers(t *testing.T) {
 		{ID: "1", Email: "ada@example.com"},
 		{ID: "2", Email: "grace@example.com"},
 	}
-	list, _, err := NewListUsers(&fakeUserRepository{users: want}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
+	list, _, err := NewListUsers(&fakeUserRepository{users: want}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil, nil)
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -30,7 +30,7 @@ func TestListUsers(t *testing.T) {
 
 func TestListUsersReturnsRepositoryError(t *testing.T) {
 	wantErr := errors.New("database is down")
-	_, _, err := NewListUsers(&fakeUserRepository{listErr: wantErr}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
+	_, _, err := NewListUsers(&fakeUserRepository{listErr: wantErr}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil, nil)
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("Execute() error = %v, want %v", err, wantErr)
 	}

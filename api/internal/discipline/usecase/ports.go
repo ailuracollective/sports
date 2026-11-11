@@ -16,7 +16,7 @@ type DisciplineRepository interface {
 	ByID(ctx context.Context, id string) (domain.Discipline, error)
 	// List returns one page of disciplines in sort order. The count is the
 	// number of disciplines before paging.
-	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Discipline, int, error)
+	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Discipline, int, error)
 	// Update changes the display name and description and returns the stored
 	// row. The code never changes.
 	Update(ctx context.Context, id, name, description string, at time.Time) (domain.Discipline, error)
@@ -33,7 +33,7 @@ type ModalityRepository interface {
 	ByID(ctx context.Context, id string) (domain.Modality, error)
 	// ListByDiscipline returns one page of the modalities of one discipline in
 	// sort order. The count is the number of modalities before paging.
-	ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error)
+	ListByDiscipline(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Modality, int, error)
 	// Update changes the display name and description and returns the stored
 	// row. The code and the parent never change.
 	Update(ctx context.Context, id, name, description string, at time.Time) (domain.Modality, error)

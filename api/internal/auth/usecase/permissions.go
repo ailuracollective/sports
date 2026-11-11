@@ -23,8 +23,8 @@ func NewPermissions(permissions PermissionRepository) *Permissions {
 }
 
 // List returns one page of permissions in the requested order.
-func (p *Permissions) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
-	return p.permissions.List(ctx, page, sorts)
+func (p *Permissions) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error) {
+	return p.permissions.List(ctx, page, sorts, filters)
 }
 
 // Get returns the permission with the given id.

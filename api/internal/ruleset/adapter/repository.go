@@ -57,16 +57,34 @@ var rulesetSortColumns = map[string]string{
 	"created_at": "rs.created_at",
 }
 
+// rulesetFilterColumns maps the public filter fields of a ruleset list to their
+// SQL expressions.
+var rulesetFilterColumns = map[string]string{
+	"code": "LOWER(rs.code)",
+	"name": "LOWER(rs.name)",
+}
+
+// applyFilters narrows a select with one case-insensitive contains condition
+// per known filter. ParseList rejects unknown fields, so they are ignored here.
+func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string]string) *bun.SelectQuery {
+	for _, filter := range filters {
+		if column, ok := columns[filter.Field]; ok {
+			q = q.Where(column+` LIKE ?`+database.LikeEscape, database.LikeContains(filter.Value))
+		}
+	}
+	return q
+}
+
 // List returns one page of ruleset identities in the requested order. The
 // count is the number of identities before paging.
-func (r *RulesetRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Ruleset, int, error) {
-	total, err := r.db.NewSelect().Model((*rulesetModel)(nil)).Count(ctx)
+func (r *RulesetRepository) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Ruleset, int, error) {
+	total, err := applyFilters(r.db.NewSelect().Model((*rulesetModel)(nil)), filters, rulesetFilterColumns).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count rulesets: %w", err)
 	}
 	var models []rulesetModel
-	if err := r.db.NewSelect().Model(&models).
-		Order(database.OrderBy(sorts, rulesetSortColumns, "rs.created_at ASC, rs.code ASC", "rs.id ASC")...).
+	if err := applyFilters(r.db.NewSelect().Model(&models), filters, rulesetFilterColumns).
+		OrderExpr(database.OrderBy(sorts, rulesetSortColumns, "rs.created_at ASC, rs.code ASC", "rs.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list rulesets: %w", err)
@@ -174,7 +192,7 @@ func (r *VersionRepository) List(ctx context.Context, rulesetID string, page que
 	var models []versionModel
 	if err := r.db.NewSelect().Model(&models).
 		Where("rv.ruleset_id = ?", rulesetID).
-		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC", "rv.id ASC")...).
+		OrderExpr(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC", "rv.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list ruleset versions: %w", err)
@@ -326,7 +344,7 @@ func (r *VersionRepository) Transitions(ctx context.Context, versionID string, p
 	var rows []transitionModel
 	if err := r.db.NewSelect().Model(&rows).
 		Where("rvt.ruleset_version_id = ?", versionID).
-		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC", "rvt.id ASC")...).
+		OrderExpr(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC", "rvt.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list transition audit: %w", err)

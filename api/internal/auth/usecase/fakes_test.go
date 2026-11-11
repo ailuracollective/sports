@@ -45,7 +45,7 @@ func (f *fakeUserRepository) ByID(_ context.Context, _ string) (domain.User, err
 	return f.byID, f.idErr
 }
 
-func (f *fakeUserRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.User, int, error) {
+func (f *fakeUserRepository) List(_ context.Context, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.User, int, error) {
 	return f.users, len(f.users), f.listErr
 }
 
@@ -236,7 +236,7 @@ func (f *fakePermissionRepository) ByName(_ context.Context, _ string) (domain.P
 	return domain.Permission{}, nil
 }
 
-func (f *fakePermissionRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+func (f *fakePermissionRepository) List(_ context.Context, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Permission, int, error) {
 	return f.permissions, len(f.permissions), f.listErr
 }
 
@@ -285,11 +285,11 @@ func (f *fakeRoleRepository) ByName(_ context.Context, _ string) (domain.Role, e
 	return f.byName, f.nameErr
 }
 
-func (f *fakeRoleRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Role, int, error) {
+func (f *fakeRoleRepository) List(_ context.Context, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Role, int, error) {
 	return f.roles, len(f.roles), f.listErr
 }
 
-func (f *fakeRoleRepository) Permissions(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+func (f *fakeRoleRepository) Permissions(_ context.Context, _ string, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Permission, int, error) {
 	return f.rolePermissions, len(f.rolePermissions), f.permissionsErr
 }
 
@@ -319,7 +319,7 @@ type fakeUserAccessRepository struct {
 	checked          []string
 }
 
-func (f *fakeUserAccessRepository) Roles(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Role, int, error) {
+func (f *fakeUserAccessRepository) Roles(_ context.Context, _ string, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Role, int, error) {
 	return f.roles, len(f.roles), f.rolesErr
 }
 
@@ -333,7 +333,7 @@ func (f *fakeUserAccessRepository) AddRole(_ context.Context, userID, roleID str
 	return f.addRoleErr
 }
 
-func (f *fakeUserAccessRepository) EffectivePermissions(_ context.Context, _ string, _ query.Page, _ []query.Sort) ([]domain.Permission, int, error) {
+func (f *fakeUserAccessRepository) EffectivePermissions(_ context.Context, _ string, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Permission, int, error) {
 	return f.effective, len(f.effective), f.effectiveErr
 }
 

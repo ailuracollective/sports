@@ -16,7 +16,7 @@ Setup, endpoints and configuration: see `README.md` in this folder.
     (env/.env), `idempotency` (request decisions and replay), `mail` (contract
     + SMTP, logger and in-memory test adapters), `mail/outbox` (hybrid dispatch
     and the durable SQLite outbox), `mail/outbox/processor` (retry-safe worker
-    for the outbox), `query` (paging and sorting values),
+    for the outbox), `query` (paging, sorting and filter values),
     `database` (Bun on SQLite), `statemachine` (provider-neutral FSM contract)
     and `web` (Gin middleware, CORS, JSON:API and structured logging).
   - `internal/docs` and `internal/health` — leaf slices (contract reference
@@ -43,6 +43,14 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   `LOG_COLOR` (`auto` honors `NO_COLOR`, `always`, `never`); `make dev` forces
   colors. Never log query strings or `Authorization` headers, which can carry
   tokens.
+- Collection endpoints parse their query with `web.ParseList`: declare the
+  allowed sort fields in `ListConfig.Sort` and the searchable text fields in
+  `ListConfig.Filters`, and pass `list.Page`, `list.Sort` and `list.Filters` to
+  the use case unchanged. Do not parse query parameters by hand, and do not
+  accept a parameter the operation does not document. Filters are
+  case-insensitive contains matches; repositories own the field-to-column map,
+  like they do for sorting. Every page is written with `web.PageLinks` and
+  `web.PageMeta(total)`, so `links` and `meta.total` describe the same request.
 - Responses are JSON:API documents built with
   [DataDog/jsonapi](https://github.com/DataDog/jsonapi). Tag resources with
   `jsonapi:"primary,<type>"`, `jsonapi:"attribute"`, `jsonapi:"relationship"`
@@ -86,6 +94,11 @@ Setup, endpoints and configuration: see `README.md` in this folder.
   (`modernc.org/sqlite`, pure Go). Get a connection with
   `database.Open(cfg.DatabaseURL, cfg.DBMaxOpenConns)`; models are Bun structs
   with `bun` tags. Keep `modernc.org/sqlite` at v1.59.0 (v1.60+ needs Go 1.26).
+- Collection ordering goes through `database.OrderBy`, which returns the raw
+  `ORDER BY` expression for bun's **`OrderExpr`**. Never pass it to `Order`:
+  `Order` splits at the first space and quotes the first token as an
+  identifier, so `LOWER(name) ASC` becomes `"LOWER(name)" ASC` and the database
+  fails with `no such column`. A sort column must reach SQL as an expression.
 - Open the DB once per process and share the `*bun.DB` (it is the pool). Never
   open/close per request. Pool size comes from `DB_MAX_OPEN_CONNS` (default 1,
   SQLite single writer).

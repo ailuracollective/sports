@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
@@ -15,6 +17,10 @@ import (
 )
 
 const defaultPageSize = 10
+
+// maxFilterValueLength bounds one filter value, so a client cannot turn the
+// contains match into an expensive pattern.
+const maxFilterValueLength = 200
 
 // allowedPageSizes are the page sizes clients may request. A fixed set keeps
 // cache keys, links and payload sizes predictable.
@@ -35,14 +41,17 @@ func (e *QueryError) Error() string {
 type ListConfig struct {
 	Params   []string
 	Sort     map[string]bool
+	Filters  map[string]bool
 	Includes []string
 	Fields   map[string]map[string]bool
 }
 
-// List is the pagination, sorting and inclusion parsed from a request.
+// List is the pagination, sorting, filtering and inclusion parsed from a
+// request.
 type List struct {
 	Page    query.Page
 	Sort    []query.Sort
+	Filters []query.Filter
 	Include map[string]bool
 }
 
@@ -58,7 +67,7 @@ func ParseList(values url.Values, cfg ListConfig) (List, error) {
 		Include: map[string]bool{},
 	}
 
-	if err := checkParams(values, cfg.Params); err != nil {
+	if err := checkParams(values, append(slices.Clone(cfg.Params), filterParams(cfg.Filters)...)); err != nil {
 		return list, err
 	}
 
@@ -86,6 +95,28 @@ func ParseList(values url.Values, cfg ListConfig) (List, error) {
 			return list, err
 		}
 		list.Sort = sorts
+	}
+
+	if len(cfg.Filters) > 0 {
+		fields := make([]string, 0, len(cfg.Filters))
+		for field := range cfg.Filters {
+			fields = append(fields, field)
+		}
+		slices.Sort(fields)
+		for _, field := range fields {
+			param := "filter[" + field + "]"
+			value := strings.TrimSpace(values.Get(param))
+			if value == "" {
+				continue
+			}
+			if utf8.RuneCountInString(value) > maxFilterValueLength {
+				return list, &QueryError{
+					Parameter: param,
+					Detail:    fmt.Sprintf("must be at most %d characters", maxFilterValueLength),
+				}
+			}
+			list.Filters = append(list.Filters, query.Filter{Field: field, Value: value})
+		}
 	}
 
 	if raw := values.Get("include"); raw != "" {
@@ -153,6 +184,15 @@ func checkParams(values url.Values, params []string) error {
 	return nil
 }
 
+// filterParams returns the query parameter names of the configured filters.
+func filterParams(filters map[string]bool) []string {
+	params := make([]string, 0, len(filters))
+	for field := range filters {
+		params = append(params, "filter["+field+"]")
+	}
+	return params
+}
+
 func parseSort(raw string, fields map[string]bool) ([]query.Sort, error) {
 	var sorts []query.Sort
 	for _, part := range strings.Split(raw, ",") {
@@ -192,8 +232,14 @@ func WriteQueryError(c *gin.Context, err error) {
 	Error(c, http.StatusBadRequest, "Invalid query.", "invalid_query")
 }
 
+// PageMeta returns the collection meta: the exact row count before paging, so a
+// client can show "x of y" without walking every page.
+func PageMeta(total int) map[string]any {
+	return map[string]any{"total": total}
+}
+
 // PageLinks builds the pagination links of a collection page, preserving the
-// filters, sorting, includes and fieldsets of the request.
+// sorting, filters, includes and fieldsets of the request.
 func PageLinks(c *gin.Context, total int, page query.Page) *jsonapi.Link {
 	last := 1
 	if total > 0 {

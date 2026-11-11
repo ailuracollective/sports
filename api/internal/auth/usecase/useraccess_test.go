@@ -66,7 +66,7 @@ func TestUserPermissionsReturnsEffectiveSet(t *testing.T) {
 	access := &fakeUserAccessRepository{effective: []domain.Permission{{ID: "perm-1", Name: "users.list"}}}
 
 	got, _, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, access).
-		Permissions(context.Background(), "user-1", query.Page{Number: 1, Size: 10}, nil)
+		Permissions(context.Background(), "user-1", query.Page{Number: 1, Size: 10}, nil, nil)
 	if err != nil {
 		t.Fatalf("Permissions() error = %v", err)
 	}
@@ -79,7 +79,7 @@ func TestUserAccessUnknownAccount(t *testing.T) {
 	users := &fakeUserRepository{idErr: errors.New("not found")}
 
 	_, _, err := NewUserAccess(users, &fakeRoleRepository{}, &fakePermissionRepository{}, &fakeUserAccessRepository{}).
-		Roles(context.Background(), "ghost", query.Page{Number: 1, Size: 10}, nil)
+		Roles(context.Background(), "ghost", query.Page{Number: 1, Size: 10}, nil, nil)
 	if err == nil {
 		t.Fatal("Roles() error = nil, want the account lookup error")
 	}

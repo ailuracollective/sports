@@ -749,6 +749,18 @@ JSON:API document.
 }
 ```
 
+## Collections
+
+Every list endpoint accepts `page[number]`, `page[size]` (10, 25, 50 or 100,
+default 10) and `sort` (comma-separated public fields, `-` for descending).
+Where the resource has searchable text it also accepts `filter[<field>]`, a
+case-insensitive contains match over at most 200 characters. `web.ParseList`
+validates and rejects unknown parameters with `400 invalid_query`, so a new
+name goes into that operation's `ListConfig` and nowhere else. Pages carry
+JSON:API `links` (`self`, `first`, `last`, `next`, `prev`), and `meta.total` is
+the number of matching rows before paging. Both depend on the same page request
+as the rows, so the count and the page always agree.
+
 ## Validation
 
 Input validation uses [go-playground/validator/v10](https://github.com/go-playground/validator)
@@ -828,7 +840,7 @@ internal/
     mail/            provider-neutral mail.Transport contract, validation and errors
     mail/smtp/       SMTP adapter (go-mail client, one session per Send)
     mail/logger/     logger adapter (logs the envelope, never the body; the development delivery)
-    query/           paging and sorting values shared with the HTTP layer
+    query/           paging, sorting and filter values shared with the HTTP layer
     statemachine/    provider-neutral state machine contract, registry and errors
     statemachine/looplab/  looplab/fsm adapter (the only importer of the library)
     web/             gin + CORS + JSON:API responses + validation + Bearer auth middleware

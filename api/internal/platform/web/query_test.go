@@ -18,9 +18,10 @@ import (
 var testListConfig = ListConfig{
 	Params: []string{
 		"page[number]", "page[size]", "sort", "include",
-		"fields[teams]", "filter[name]",
+		"fields[teams]",
 	},
 	Sort:     map[string]bool{"name": true, "createdAt": true},
+	Filters:  map[string]bool{"name": true, "email": true},
 	Includes: []string{"players"},
 	Fields: map[string]map[string]bool{
 		"teams": {"name": true, "players": true},
@@ -35,8 +36,8 @@ func TestParseListDefaults(t *testing.T) {
 	if list.Page != (query.Page{Number: 1, Size: 10}) {
 		t.Fatalf("page = %+v", list.Page)
 	}
-	if len(list.Sort) != 0 || len(list.Include) != 0 {
-		t.Fatalf("sort = %+v, include = %v", list.Sort, list.Include)
+	if len(list.Sort) != 0 || len(list.Include) != 0 || len(list.Filters) != 0 {
+		t.Fatalf("sort = %+v, include = %v, filters = %+v", list.Sort, list.Include, list.Filters)
 	}
 }
 
@@ -59,8 +60,47 @@ func TestParseList(t *testing.T) {
 	if len(list.Sort) != 2 || list.Sort[0] != (query.Sort{Field: "name", Desc: true}) || list.Sort[1].Field != "createdAt" {
 		t.Fatalf("sort = %+v", list.Sort)
 	}
+	if len(list.Filters) != 1 || list.Filters[0] != (query.Filter{Field: "name", Value: "x"}) {
+		t.Fatalf("filters = %+v", list.Filters)
+	}
 	if !list.Includes("players") {
 		t.Fatal("include players = false")
+	}
+}
+
+func TestParseListFilters(t *testing.T) {
+	list, err := ParseList(url.Values{
+		"filter[name]":  {"  Ada  "},
+		"filter[email]": {"example"},
+	}, testListConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []query.Filter{{Field: "email", Value: "example"}, {Field: "name", Value: "Ada"}}
+	if len(list.Filters) != len(want) || list.Filters[0] != want[0] || list.Filters[1] != want[1] {
+		t.Fatalf("filters = %+v, want %+v", list.Filters, want)
+	}
+
+	// An empty filter is the same as no filter.
+	list, err = ParseList(url.Values{"filter[name]": {"   "}}, testListConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Filters) != 0 {
+		t.Fatalf("filters = %+v, want none", list.Filters)
+	}
+
+	// Fields are validated, not silently ignored.
+	if _, err := ParseList(url.Values{"filter[unknown]": {"x"}}, testListConfig); err == nil {
+		t.Fatal("unknown filter field was accepted")
+	} else if queryErr, ok := err.(*QueryError); !ok || queryErr.Parameter != "filter[unknown]" {
+		t.Fatalf("err = %v, want filter[unknown]", err)
+	}
+
+	// The value is bounded so a client cannot send an unbounded pattern.
+	long := strings.Repeat("a", maxFilterValueLength+1)
+	if _, err := ParseList(url.Values{"filter[name]": {long}}, testListConfig); err == nil {
+		t.Fatal("oversized filter was accepted")
 	}
 }
 

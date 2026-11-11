@@ -45,7 +45,7 @@ func (f *fakeDisciplineRepository) ByID(_ context.Context, _ string) (domain.Dis
 	return f.byID, f.byIDErr
 }
 
-func (f *fakeDisciplineRepository) List(_ context.Context, _ query.Page, _ []query.Sort) ([]domain.Discipline, int, error) {
+func (f *fakeDisciplineRepository) List(_ context.Context, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Discipline, int, error) {
 	return f.list, len(f.list), f.listErr
 }
 
@@ -145,7 +145,7 @@ func TestGetDisciplineNotFound(t *testing.T) {
 
 func TestListDisciplines(t *testing.T) {
 	want := []domain.Discipline{{ID: "1", Code: "football"}, {ID: "2", Code: "basketball"}}
-	got, _, err := NewListDisciplines(&fakeDisciplineRepository{list: want}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
+	got, _, err := NewListDisciplines(&fakeDisciplineRepository{list: want}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil, nil)
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -161,7 +161,7 @@ func TestListDisciplines(t *testing.T) {
 
 func TestListDisciplinesReturnsRepositoryError(t *testing.T) {
 	wantErr := errors.New("database is down")
-	_, _, err := NewListDisciplines(&fakeDisciplineRepository{listErr: wantErr}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil)
+	_, _, err := NewListDisciplines(&fakeDisciplineRepository{listErr: wantErr}).Execute(context.Background(), query.Page{Number: 1, Size: 10}, nil, nil)
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("Execute() error = %v, want %v", err, wantErr)
 	}

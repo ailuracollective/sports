@@ -40,8 +40,8 @@ func NewRoles(roles RoleRepository, permissions PermissionRepository) *Roles {
 }
 
 // List returns one page of roles in the requested order.
-func (r *Roles) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
-	return r.roles.List(ctx, page, sorts)
+func (r *Roles) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Role, int, error) {
+	return r.roles.List(ctx, page, sorts, filters)
 }
 
 // Get returns the role with the given id.
@@ -115,11 +115,11 @@ func (r *Roles) Delete(ctx context.Context, id string) error {
 }
 
 // Permissions returns one page of the permissions granted by a role.
-func (r *Roles) Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
+func (r *Roles) Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error) {
 	if _, err := r.roles.ByID(ctx, roleID); err != nil {
 		return nil, 0, err
 	}
-	return r.roles.Permissions(ctx, roleID, page, sorts)
+	return r.roles.Permissions(ctx, roleID, page, sorts, filters)
 }
 
 // SetPermissions replaces every permission of a role and returns the new set.
@@ -128,7 +128,7 @@ func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs
 	if _, err := r.roles.ByID(ctx, roleID); err != nil {
 		return nil, err
 	}
-	known, _, err := r.permissions.List(ctx, query.Page{Number: 1, Size: collectionPageSize}, nil)
+	known, _, err := r.permissions.List(ctx, query.Page{Number: 1, Size: collectionPageSize}, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (r *Roles) SetPermissions(ctx context.Context, roleID string, permissionIDs
 	if err := r.roles.SetPermissions(ctx, roleID, permissionIDs); err != nil {
 		return nil, err
 	}
-	permissions, _, err := r.roles.Permissions(ctx, roleID, query.Page{Number: 1, Size: collectionPageSize}, nil)
+	permissions, _, err := r.roles.Permissions(ctx, roleID, query.Page{Number: 1, Size: collectionPageSize}, nil, nil)
 	if err != nil {
 		return nil, err
 	}

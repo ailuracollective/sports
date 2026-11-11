@@ -73,17 +73,17 @@ type Sorter interface {
 	SortDescending() bool
 }
 
-// OrderBy renders the arguments of bun's Order method. Each element is one
-// "expression DIRECTION" pair, because bun splits every argument at its first
-// space and treats the rest as the direction: a comma-joined string would drop
-// every column after the first. columns maps API field names to SQL expressions
-// (they must be safe to interpolate); unknown fields are ignored and fallback
-// is used when no sort matches. fallback may hold several comma-separated
+// OrderBy renders one ORDER BY expression for bun's OrderExpr method. It must
+// be OrderExpr, not Order: bun's Order splits at the first space and quotes the
+// first token as an identifier, so an expression such as LOWER(name) becomes a
+// quoted column and the database rejects it. Each map value is a SQL expression
+// (it must be safe to interpolate); unknown fields are ignored and fallback is
+// used when no sort matches. fallback may hold several comma-separated
 // expressions. Any trailing tieBreakers are appended to every result, including
 // the fallback, so equal sort values cannot reorder page boundaries; pass the
 // entity's unique key (for example "perm.id ASC") to make pagination
 // deterministic.
-func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, tieBreakers ...string) []string {
+func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, tieBreakers ...string) string {
 	parts := make([]string, 0, len(sorts))
 	for _, sort := range sorts {
 		column, ok := columns[sort.SortField()]
@@ -110,5 +110,5 @@ func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, ti
 		}
 		parts = append(parts, breaker)
 	}
-	return parts
+	return strings.Join(parts, ", ")
 }

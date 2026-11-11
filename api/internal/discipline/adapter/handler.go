@@ -58,20 +58,22 @@ func NewHandler(deps Dependencies) *Handler {
 // ListDisciplines handles GET /api/admin/disciplines.
 func (h *Handler) ListDisciplines(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"code": true, "name": true, "created_at": true},
+		Filters: map[string]bool{"code": true, "name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	disciplines, total, err := h.list.Execute(c.Request.Context(), list.Page, list.Sort)
+	disciplines, total, err := h.list.Execute(c.Request.Context(), list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toDisciplineResources(disciplines),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // GetDiscipline handles GET /api/admin/disciplines/:id.
@@ -150,20 +152,22 @@ func (h *Handler) ListModalities(c *gin.Context) {
 		return
 	}
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"code": true, "name": true, "created_at": true},
+		Filters: map[string]bool{"code": true, "name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	modalities, total, err := h.listMod.Execute(c.Request.Context(), id, list.Page, list.Sort)
+	modalities, total, err := h.listMod.Execute(c.Request.Context(), id, list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toModalityResources(modalities),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // CreateModality handles POST /api/admin/disciplines/:id/modalities.

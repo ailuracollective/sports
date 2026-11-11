@@ -8,6 +8,12 @@ info:
     [JSON:API](https://jsonapi.org/) document served with
     `application/vnd.api+json`; errors use the JSON:API `errors` member.
 
+    Collection endpoints (`GET` on a list path) accept `page[number]`,
+    `page[size]` (10, 25, 50 or 100), `sort` and, where the operation says so,
+    `filter[<field>]`. Their responses carry JSON:API `links` (self, first,
+    last, next, prev) and `meta.total`, the number of rows that match before
+    paging. Any other query parameter is rejected with `400 invalid_query`.
+
     This document is the source of truth for the API contract and is rendered
     by Scalar at `GET /api/docs`. Update it in the same change that adds or
     modifies an endpoint.
@@ -544,6 +550,13 @@ paths:
         hashes.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name`, `email` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+        - $ref: "#/components/parameters/FilterEmail"
       responses:
         "200":
           description: Every account, oldest first.
@@ -614,6 +627,11 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: The assigned roles.
@@ -680,6 +698,11 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: The effective permissions.
@@ -742,6 +765,12 @@ paths:
       description: Requires the `permissions.list` permission.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every permission, ordered by name.
@@ -944,6 +973,12 @@ paths:
       description: Requires the `roles.list` permission.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every role, ordered by name.
@@ -1148,6 +1183,11 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: The permissions granted by the role.
@@ -1210,6 +1250,13 @@ paths:
         can still see what was retired.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `code`, `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterCode"
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every discipline, oldest first.
@@ -1371,6 +1418,12 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `code`, `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterCode"
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every modality of the discipline, oldest first.
@@ -1533,6 +1586,11 @@ paths:
         ruleset revision; they are declared in code, never created here.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FilterCode"
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every capability definition.
@@ -1559,6 +1617,13 @@ paths:
         `page[number]`, `page[size]` and `sort` by `code`, `name` or `created_at`.
       security:
         - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `code`, `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterCode"
+        - $ref: "#/components/parameters/FilterName"
       responses:
         "200":
           description: Every ruleset, oldest first.
@@ -1653,6 +1718,10 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `revision`.
       responses:
         "200":
           description: Every revision of the ruleset.
@@ -1790,6 +1859,10 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `created_at`.
       responses:
         "200":
           description: Every lifecycle move of the revision.
@@ -1970,6 +2043,57 @@ components:
         minLength: 1
         maxLength: 255
         pattern: "^[!-~]+$"
+    PageNumber:
+      name: page[number]
+      in: query
+      required: false
+      description: One-based page number.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page[size]
+      in: query
+      required: false
+      description: Rows per page. The fixed set keeps payload sizes and cache keys predictable.
+      schema:
+        type: integer
+        enum: [10, 25, 50, 100]
+        default: 10
+    Sort:
+      name: sort
+      in: query
+      required: false
+      description: |
+        Comma-separated sort fields; prefix a field with `-` for descending
+        order. Each operation states the fields it accepts.
+      schema:
+        type: string
+    FilterName:
+      name: filter[name]
+      in: query
+      required: false
+      description: Case-insensitive contains match on the name.
+      schema:
+        type: string
+        maxLength: 200
+    FilterCode:
+      name: filter[code]
+      in: query
+      required: false
+      description: Case-insensitive contains match on the code.
+      schema:
+        type: string
+        maxLength: 200
+    FilterEmail:
+      name: filter[email]
+      in: query
+      required: false
+      description: Case-insensitive contains match on the email.
+      schema:
+        type: string
+        maxLength: 200
   responses:
     BadDocument:
       description: The request body is not a valid JSON:API document.

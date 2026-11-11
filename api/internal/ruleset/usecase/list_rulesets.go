@@ -19,6 +19,6 @@ func NewListRulesets(rulesets RulesetRepository) *ListRulesets {
 }
 
 // Execute returns one page of rulesets in the requested order.
-func (l *ListRulesets) Execute(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Ruleset, int, error) {
-	return l.rulesets.List(ctx, page, sorts)
+func (l *ListRulesets) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Ruleset, int, error) {
+	return l.rulesets.List(ctx, page, sorts, filters)
 }

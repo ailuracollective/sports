@@ -2,11 +2,13 @@ package adapter
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 	"github.com/ailuracollective/sports/api/internal/ruleset/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/ruleset/usecase"
@@ -70,13 +72,14 @@ func NewHandler(deps Dependencies) *Handler {
 // code-owned definitions an administrator may reference.
 func (h *Handler) ListCapabilities(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]"},
+		Params:  []string{"page[number]", "page[size]"},
+		Filters: map[string]bool{"code": true, "name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	definitions := h.catalog.Definitions()
+	definitions := filterDefinitions(h.catalog.Definitions(), list.Filters)
 	total := len(definitions)
 	page := list.Page
 	start := page.Offset()
@@ -89,7 +92,40 @@ func (h *Handler) ListCapabilities(c *gin.Context) {
 	}
 	slice := definitions[start:end]
 	web.JSONAPI(c, http.StatusOK, toCapabilityResources(slice),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
+}
+
+// filterDefinitions keeps the definitions that match every filter. It mirrors
+// the case-insensitive contains match of the SQL lists, because the capability
+// catalog is code-owned and never reaches the database.
+func filterDefinitions(definitions []capability.Definition, filters []query.Filter) []capability.Definition {
+	if len(filters) == 0 {
+		return definitions
+	}
+	matched := make([]capability.Definition, 0, len(definitions))
+	for _, definition := range definitions {
+		keep := true
+		for _, filter := range filters {
+			var value string
+			switch filter.Field {
+			case "code":
+				value = definition.Code
+			case "name":
+				value = definition.Name
+			default:
+				continue
+			}
+			if !strings.Contains(strings.ToLower(value), strings.ToLower(filter.Value)) {
+				keep = false
+				break
+			}
+		}
+		if keep {
+			matched = append(matched, definition)
+		}
+	}
+	return matched
 }
 
 // CreateRuleset handles POST /api/admin/rulesets.
@@ -110,20 +146,22 @@ func (h *Handler) CreateRuleset(c *gin.Context) {
 // ListRulesets handles GET /api/admin/rulesets.
 func (h *Handler) ListRulesets(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"code": true, "name": true, "created_at": true},
+		Filters: map[string]bool{"code": true, "name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	rulesets, total, err := h.listRulesets.Execute(c.Request.Context(), list.Page, list.Sort)
+	rulesets, total, err := h.listRulesets.Execute(c.Request.Context(), list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toRulesetResources(rulesets),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // GetRuleset handles GET /api/admin/rulesets/:id.
@@ -160,7 +198,8 @@ func (h *Handler) ListVersions(c *gin.Context) {
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toVersionResources(versions),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // CreateVersion handles POST /api/admin/rulesets/:id/versions. The actor is
@@ -289,6 +328,7 @@ func (h *Handler) ListTransitions(c *gin.Context) {
 	}
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
 		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"created_at": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
@@ -300,7 +340,8 @@ func (h *Handler) ListTransitions(c *gin.Context) {
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toTransitionResources(records),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // actor returns the authenticated account id; RequireAuth guarantees its

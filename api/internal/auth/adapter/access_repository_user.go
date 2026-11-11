@@ -13,20 +13,25 @@ import (
 )
 
 // Roles returns one page of the roles assigned to the account.
-func (r *UserAccessRepository) Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
-	total, err := r.db.NewSelect().Model((*roleModel)(nil)).
-		Join("JOIN user_roles AS ur ON ur.role_id = role.id").
-		Where("ur.user_id = ?", userID).
-		Count(ctx)
+func (r *UserAccessRepository) Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Role, int, error) {
+	total, err := applyFilters(
+		r.db.NewSelect().Model((*roleModel)(nil)).
+			Join("JOIN user_roles AS ur ON ur.role_id = role.id").
+			Where("ur.user_id = ?", userID),
+		filters, roleFilterColumns,
+	).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count user roles: %w", err)
 	}
 	var models []roleModel
-	if err := r.db.NewSelect().
-		Model(&models).
-		Join("JOIN user_roles AS ur ON ur.role_id = role.id").
-		Where("ur.user_id = ?", userID).
-		Order(database.OrderBy(sorts, roleSortColumns, "role.name ASC", "role.id ASC")...).
+	if err := applyFilters(
+		r.db.NewSelect().
+			Model(&models).
+			Join("JOIN user_roles AS ur ON ur.role_id = role.id").
+			Where("ur.user_id = ?", userID),
+		filters, roleFilterColumns,
+	).
+		OrderExpr(database.OrderBy(sorts, roleSortColumns, "role.name ASC", "role.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list user roles: %w", err)
@@ -69,11 +74,15 @@ func (r *UserAccessRepository) AddRole(ctx context.Context, userID, roleID strin
 
 // EffectivePermissions returns one page of the direct permissions plus the
 // permissions of every assigned role.
-func (r *UserAccessRepository) EffectivePermissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
+func (r *UserAccessRepository) EffectivePermissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error) {
 	// The WHERE is built once so the count and the page agree.
 	applyWhere := func(q *bun.SelectQuery) *bun.SelectQuery {
-		return q.Where("perm.id IN (SELECT permission_id FROM user_permissions WHERE user_id = ?)", userID).
-			WhereOr("perm.id IN (SELECT rp.permission_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id WHERE ur.user_id = ?)", userID)
+		q = applyFilters(q, filters, permissionFilterColumns)
+		return q.WhereGroup(" AND ", func(group *bun.SelectQuery) *bun.SelectQuery {
+			return group.
+				Where("perm.id IN (SELECT permission_id FROM user_permissions WHERE user_id = ?)", userID).
+				WhereOr("perm.id IN (SELECT rp.permission_id FROM user_roles ur JOIN role_permissions rp ON rp.role_id = ur.role_id WHERE ur.user_id = ?)", userID)
+		})
 	}
 	total, err := applyWhere(r.db.NewSelect().Model((*permissionModel)(nil))).Count(ctx)
 	if err != nil {
@@ -81,7 +90,7 @@ func (r *UserAccessRepository) EffectivePermissions(ctx context.Context, userID 
 	}
 	var models []permissionModel
 	if err := applyWhere(r.db.NewSelect().Model(&models)).
-		Order(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")...).
+		OrderExpr(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list effective permissions: %w", err)

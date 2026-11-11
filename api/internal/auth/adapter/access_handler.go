@@ -43,20 +43,22 @@ func NewAccessHandler(deps AccessDependencies) *AccessHandler {
 // ListPermissions handles GET /api/admin/permissions.
 func (h *AccessHandler) ListPermissions(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	permissions, total, err := h.permissions.List(c.Request.Context(), list.Page, list.Sort)
+	permissions, total, err := h.permissions.List(c.Request.Context(), list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toPermissionResources(permissions),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // GetPermission handles GET /api/admin/permissions/:id.
@@ -131,20 +133,22 @@ func (h *AccessHandler) DeletePermission(c *gin.Context) {
 // ListRoles handles GET /api/admin/roles.
 func (h *AccessHandler) ListRoles(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	roles, total, err := h.roles.List(c.Request.Context(), list.Page, list.Sort)
+	roles, total, err := h.roles.List(c.Request.Context(), list.Page, list.Sort, list.Filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toRoleResources(roles),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // GetRole handles GET /api/admin/roles/:id.
@@ -223,20 +227,22 @@ func (h *AccessHandler) RolePermissions(c *gin.Context) {
 		return
 	}
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	permissions, total, err := h.roles.Permissions(c.Request.Context(), id, list.Page, list.Sort)
+	permissions, total, err := h.roles.Permissions(c.Request.Context(), id, list.Page, list.Sort, list.Filters)
 	if err != nil {
 		accessError(c, err)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toPermissionResources(permissions),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // SyncRolePermissions handles PUT /api/admin/roles/:id/permissions. The
@@ -280,20 +286,22 @@ func (h *AccessHandler) UserRoles(c *gin.Context) {
 		return
 	}
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	roles, total, err := h.userAccess.Roles(c.Request.Context(), id, list.Page, list.Sort)
+	roles, total, err := h.userAccess.Roles(c.Request.Context(), id, list.Page, list.Sort, list.Filters)
 	if err != nil {
 		accessError(c, err)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toRoleResources(roles),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // SyncUserRoles handles PUT /api/admin/users/:id/roles. The document lists
@@ -324,20 +332,22 @@ func (h *AccessHandler) UserPermissions(c *gin.Context) {
 		return
 	}
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params: []string{"page[number]", "page[size]", "sort"},
-		Sort:   map[string]bool{"name": true, "created_at": true},
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
 		return
 	}
-	permissions, total, err := h.userAccess.Permissions(c.Request.Context(), id, list.Page, list.Sort)
+	permissions, total, err := h.userAccess.Permissions(c.Request.Context(), id, list.Page, list.Sort, list.Filters)
 	if err != nil {
 		accessError(c, err)
 		return
 	}
 	web.JSONAPI(c, http.StatusOK, toPermissionResources(permissions),
-		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
 
 // SyncUserPermissions handles PUT /api/admin/users/:id/permissions. The

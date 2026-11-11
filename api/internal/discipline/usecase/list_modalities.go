@@ -21,9 +21,9 @@ func NewListModalities(disciplines DisciplineRepository, modalities ModalityRepo
 
 // Execute returns one page of the modalities of the discipline. An unknown
 // parent is apperr.ErrNotFound.
-func (l *ListModalities) Execute(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort) ([]domain.Modality, int, error) {
+func (l *ListModalities) Execute(ctx context.Context, disciplineID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Modality, int, error) {
 	if _, err := l.disciplines.ByID(ctx, disciplineID); err != nil {
 		return nil, 0, err
 	}
-	return l.modalities.ListByDiscipline(ctx, disciplineID, page, sorts)
+	return l.modalities.ListByDiscipline(ctx, disciplineID, page, sorts, filters)
 }

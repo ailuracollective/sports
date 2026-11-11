@@ -114,7 +114,7 @@ func TestDisciplineRepositoryListKeepsStableOrder(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil)
+	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
@@ -152,7 +152,7 @@ func TestDisciplineRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 		t.Errorf("deactivated row = %+v, want every other field preserved", got)
 	}
 
-	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil)
+	list, _, err := repo.List(ctx, query.Page{Number: 1, Size: 100}, nil, nil)
 	if err != nil {
 		t.Fatalf("List() error = %v", err)
 	}
@@ -280,12 +280,12 @@ func TestModalityRepositoryListByDisciplineParentAndEmpty(t *testing.T) {
 	seedDiscipline(t, disciplines, "discipline-1", "football", createdAt)
 
 	// Unknown discipline keeps the not-found semantics.
-	if _, _, err := repo.ListByDiscipline(ctx, "missing", query.Page{Number: 1, Size: 100}, nil); !errors.Is(err, apperr.ErrNotFound) {
+	if _, _, err := repo.ListByDiscipline(ctx, "missing", query.Page{Number: 1, Size: 100}, nil, nil); !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("ListByDiscipline(missing) error = %v, want apperr.ErrNotFound", err)
 	}
 
 	// Known discipline with no modalities returns an empty page.
-	list, total, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil)
+	list, total, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil, nil)
 	if err != nil {
 		t.Fatalf("ListByDiscipline(empty) error = %v", err)
 	}
@@ -318,7 +318,7 @@ func TestModalityRepositoryListIsScopedAndOrdered(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	list, _, err := repo.ListByDiscipline(ctx, "football", query.Page{Number: 1, Size: 100}, nil)
+	list, _, err := repo.ListByDiscipline(ctx, "football", query.Page{Number: 1, Size: 100}, nil, nil)
 	if err != nil {
 		t.Fatalf("ListByDiscipline() error = %v", err)
 	}
@@ -392,7 +392,7 @@ func TestModalityRepositoryDeactivateIsSafeToRepeat(t *testing.T) {
 		t.Errorf("deactivated row = %+v, want every other field preserved", got)
 	}
 
-	list, _, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil)
+	list, _, err := repo.ListByDiscipline(ctx, "discipline-1", query.Page{Number: 1, Size: 100}, nil, nil)
 	if err != nil {
 		t.Fatalf("ListByDiscipline() error = %v", err)
 	}

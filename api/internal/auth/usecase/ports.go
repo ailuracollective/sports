@@ -24,7 +24,7 @@ type UserRepository interface {
 	ByID(ctx context.Context, id string) (domain.User, error)
 	// List returns one page of accounts in sort order. The count is the
 	// number of matching rows before paging.
-	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.User, int, error)
+	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.User, int, error)
 	// UpdatePassword stores a new password hash and bumps the token version.
 	UpdatePassword(ctx context.Context, userID, passwordHash string, changedAt time.Time) error
 	// TokenVersion returns the version access tokens must carry to be valid.
@@ -110,7 +110,7 @@ type PermissionRepository interface {
 	ByID(ctx context.Context, id string) (domain.Permission, error)
 	ByName(ctx context.Context, name string) (domain.Permission, error)
 	// List returns one page of permissions in sort order.
-	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
+	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error)
 }
 
 // RoleRepository stores roles and the permissions each role grants.
@@ -121,9 +121,9 @@ type RoleRepository interface {
 	ByID(ctx context.Context, id string) (domain.Role, error)
 	ByName(ctx context.Context, name string) (domain.Role, error)
 	// List returns one page of roles in sort order.
-	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error)
+	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Role, int, error)
 	// Permissions returns one page of the permissions granted by the role.
-	Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
+	Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error)
 	// SetPermissions replaces every permission of the role.
 	SetPermissions(ctx context.Context, roleID string, permissionIDs []string) error
 }
@@ -131,14 +131,14 @@ type RoleRepository interface {
 // UserAccessRepository assigns roles and direct permissions to accounts.
 type UserAccessRepository interface {
 	// Roles returns one page of the roles assigned to the account.
-	Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Role, int, error)
+	Roles(ctx context.Context, userID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Role, int, error)
 	// SetRoles replaces every role of the account.
 	SetRoles(ctx context.Context, userID string, roleIDs []string) error
 	// AddRole grants one role and keeps the existing ones.
 	AddRole(ctx context.Context, userID, roleID string) error
 	// EffectivePermissions returns one page of the direct permissions plus
 	// the permissions of every assigned role.
-	EffectivePermissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error)
+	EffectivePermissions(ctx context.Context, userID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error)
 	// SetDirectPermissions replaces the permissions granted directly to the
 	// account, leaving role-derived permissions untouched.
 	SetDirectPermissions(ctx context.Context, userID string, permissionIDs []string) error

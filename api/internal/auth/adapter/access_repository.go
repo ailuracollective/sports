@@ -171,16 +171,28 @@ var roleSortColumns = map[string]string{
 	"created_at": "role.created_at",
 }
 
+// permissionFilterColumns maps the public filter fields of a permission
+// collection to their SQL expressions.
+var permissionFilterColumns = map[string]string{
+	"name": "LOWER(perm.name)",
+}
+
+// roleFilterColumns maps the public filter fields of a role collection to their
+// SQL expressions.
+var roleFilterColumns = map[string]string{
+	"name": "LOWER(role.name)",
+}
+
 // List returns one page of permissions in the requested order. The count is
 // the number of rows before paging.
-func (r *PermissionRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
-	total, err := r.db.NewSelect().Model((*permissionModel)(nil)).Count(ctx)
+func (r *PermissionRepository) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error) {
+	total, err := applyFilters(r.db.NewSelect().Model((*permissionModel)(nil)), filters, permissionFilterColumns).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count permissions: %w", err)
 	}
 	var models []permissionModel
-	if err := r.db.NewSelect().Model(&models).
-		Order(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")...).
+	if err := applyFilters(r.db.NewSelect().Model(&models), filters, permissionFilterColumns).
+		OrderExpr(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list permissions: %w", err)
@@ -257,14 +269,14 @@ func (r *RoleRepository) ByName(ctx context.Context, name string) (domain.Role, 
 }
 
 // List returns one page of roles in the requested order.
-func (r *RoleRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Role, int, error) {
-	total, err := r.db.NewSelect().Model((*roleModel)(nil)).Count(ctx)
+func (r *RoleRepository) List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Role, int, error) {
+	total, err := applyFilters(r.db.NewSelect().Model((*roleModel)(nil)), filters, roleFilterColumns).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count roles: %w", err)
 	}
 	var models []roleModel
-	if err := r.db.NewSelect().Model(&models).
-		Order(database.OrderBy(sorts, roleSortColumns, "role.name ASC", "role.id ASC")...).
+	if err := applyFilters(r.db.NewSelect().Model(&models), filters, roleFilterColumns).
+		OrderExpr(database.OrderBy(sorts, roleSortColumns, "role.name ASC", "role.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list roles: %w", err)
@@ -273,20 +285,25 @@ func (r *RoleRepository) List(ctx context.Context, page query.Page, sorts []quer
 }
 
 // Permissions returns one page of the permissions granted by the role.
-func (r *RoleRepository) Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort) ([]domain.Permission, int, error) {
-	total, err := r.db.NewSelect().Model((*permissionModel)(nil)).
-		Join("JOIN role_permissions AS rp ON rp.permission_id = perm.id").
-		Where("rp.role_id = ?", roleID).
-		Count(ctx)
+func (r *RoleRepository) Permissions(ctx context.Context, roleID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Permission, int, error) {
+	total, err := applyFilters(
+		r.db.NewSelect().Model((*permissionModel)(nil)).
+			Join("JOIN role_permissions AS rp ON rp.permission_id = perm.id").
+			Where("rp.role_id = ?", roleID),
+		filters, permissionFilterColumns,
+	).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count role permissions: %w", err)
 	}
 	var models []permissionModel
-	if err := r.db.NewSelect().
-		Model(&models).
-		Join("JOIN role_permissions AS rp ON rp.permission_id = perm.id").
-		Where("rp.role_id = ?", roleID).
-		Order(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")...).
+	if err := applyFilters(
+		r.db.NewSelect().
+			Model(&models).
+			Join("JOIN role_permissions AS rp ON rp.permission_id = perm.id").
+			Where("rp.role_id = ?", roleID),
+		filters, permissionFilterColumns,
+	).
+		OrderExpr(database.OrderBy(sorts, permissionSortColumns, "perm.name ASC", "perm.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list role permissions: %w", err)

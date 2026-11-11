@@ -96,7 +96,7 @@ func TestIntegrationAdminIdempotency(t *testing.T) {
 		if got, want := replay.Body.String(), first.Body.String(); got != want {
 			t.Errorf("replay body = %s, want the stored body %s", got, want)
 		}
-		permissions, _, err := adapter.NewPermissionRepository(app.db).List(context.Background(), query.Page{Number: 1, Size: 100}, nil)
+		permissions, _, err := adapter.NewPermissionRepository(app.db).List(context.Background(), query.Page{Number: 1, Size: 100}, nil, nil)
 		if err != nil {
 			t.Fatalf("list permissions: %v", err)
 		}

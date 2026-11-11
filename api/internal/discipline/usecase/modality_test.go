@@ -47,7 +47,7 @@ func (f *fakeModalityRepository) ByID(_ context.Context, _ string) (domain.Modal
 	return f.byID, f.byIDErr
 }
 
-func (f *fakeModalityRepository) ListByDiscipline(_ context.Context, disciplineID string, _ query.Page, _ []query.Sort) ([]domain.Modality, int, error) {
+func (f *fakeModalityRepository) ListByDiscipline(_ context.Context, disciplineID string, _ query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Modality, int, error) {
 	f.listedDisciplineID = disciplineID
 	return f.list, len(f.list), f.listErr
 }
@@ -187,7 +187,7 @@ func TestListModalitiesScopesToTheDiscipline(t *testing.T) {
 		{ID: "modality-2", DisciplineID: "discipline-1", Code: "football-11"},
 	}
 	modalities := &fakeModalityRepository{list: want}
-	got, _, err := NewListModalities(activeDiscipline(), modalities).Execute(context.Background(), "discipline-1", query.Page{Number: 1, Size: 10}, nil)
+	got, _, err := NewListModalities(activeDiscipline(), modalities).Execute(context.Background(), "discipline-1", query.Page{Number: 1, Size: 10}, nil, nil)
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
@@ -202,7 +202,7 @@ func TestListModalitiesScopesToTheDiscipline(t *testing.T) {
 func TestListModalitiesRejectsUnknownDiscipline(t *testing.T) {
 	disciplines := &fakeDisciplineRepository{byIDErr: apperr.ErrNotFound}
 	modalities := &fakeModalityRepository{}
-	_, _, err := NewListModalities(disciplines, modalities).Execute(context.Background(), "missing", query.Page{Number: 1, Size: 10}, nil)
+	_, _, err := NewListModalities(disciplines, modalities).Execute(context.Background(), "missing", query.Page{Number: 1, Size: 10}, nil, nil)
 	if !errors.Is(err, apperr.ErrNotFound) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrNotFound", err)
 	}

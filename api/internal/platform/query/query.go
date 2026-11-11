@@ -33,3 +33,10 @@ func (s Sort) SortField() string { return s.Field }
 
 // SortDescending implements database.Sorter.
 func (s Sort) SortDescending() bool { return s.Desc }
+
+// Filter narrows a collection by one public field. Repositories map the field
+// to its SQL expression and match the value as a case-insensitive contains.
+type Filter struct {
+	Field string
+	Value string
+}

@@ -19,6 +19,6 @@ func NewListDisciplines(disciplines DisciplineRepository) *ListDisciplines {
 }
 
 // Execute returns one page of disciplines in the requested order.
-func (l *ListDisciplines) Execute(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Discipline, int, error) {
-	return l.disciplines.List(ctx, page, sorts)
+func (l *ListDisciplines) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Discipline, int, error) {
+	return l.disciplines.List(ctx, page, sorts, filters)
 }

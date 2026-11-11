@@ -44,7 +44,7 @@ func (f *fakeRulesets) ByID(_ context.Context, _ string) (domain.Ruleset, error)
 	return f.byID, f.byIDErr
 }
 
-func (f *fakeRulesets) List(_ context.Context, page query.Page, _ []query.Sort) ([]domain.Ruleset, int, error) {
+func (f *fakeRulesets) List(_ context.Context, page query.Page, _ []query.Sort, _ []query.Filter) ([]domain.Ruleset, int, error) {
 	f.listedPage = page
 	return f.list, f.listTotal, f.listErr
 }
@@ -215,7 +215,7 @@ func TestListRulesetsReturnsPage(t *testing.T) {
 	rulesets := &fakeRulesets{list: stored, listTotal: 2}
 	page := query.Page{Number: 2, Size: 10}
 
-	got, total, err := NewListRulesets(rulesets).Execute(context.Background(), page, []query.Sort{{Field: "code"}})
+	got, total, err := NewListRulesets(rulesets).Execute(context.Background(), page, []query.Sort{{Field: "code"}}, nil)
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}

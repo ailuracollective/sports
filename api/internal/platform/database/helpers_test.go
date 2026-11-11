@@ -32,26 +32,26 @@ func TestOrderBy(t *testing.T) {
 
 	cases := []struct {
 		name string
-		got  []string
-		want []string
+		got  string
+		want string
 	}{
-		{"fallback", OrderBy([]Sort(nil), columns, "id ASC"), []string{"id ASC"}},
-		{"one field", OrderBy([]Sort{{Field: "name"}}, columns, "id ASC"), []string{"LOWER(name) ASC"}},
+		{"fallback", OrderBy([]Sort(nil), columns, "id ASC"), "id ASC"},
+		{"one field", OrderBy([]Sort{{Field: "name"}}, columns, "id ASC"), "LOWER(name) ASC"},
 		{
 			"multi field",
 			OrderBy([]Sort{{Field: "createdAt", Desc: true}, {Field: "name"}}, columns, "id ASC", "id ASC"),
-			[]string{"created_at DESC", "LOWER(name) ASC", "id ASC"},
+			"created_at DESC, LOWER(name) ASC, id ASC",
 		},
-		{"unknown field", OrderBy([]Sort{{Field: "unknown"}}, columns, "id ASC"), []string{"id ASC"}},
+		{"unknown field", OrderBy([]Sort{{Field: "unknown"}}, columns, "id ASC"), "id ASC"},
 		{
 			"multi expression fallback",
 			OrderBy([]Sort(nil), columns, "created_at ASC, LOWER(name) ASC", "id ASC"),
-			[]string{"created_at ASC", "LOWER(name) ASC", "id ASC"},
+			"created_at ASC, LOWER(name) ASC, id ASC",
 		},
 	}
 	for _, test := range cases {
-		if !reflect.DeepEqual(test.got, test.want) {
-			t.Errorf("OrderBy(%s) = %v, want %v", test.name, test.got, test.want)
+		if test.got != test.want {
+			t.Errorf("OrderBy(%s) = %q, want %q", test.name, test.got, test.want)
 		}
 	}
 }
