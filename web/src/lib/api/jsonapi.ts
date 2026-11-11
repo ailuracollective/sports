@@ -9,6 +9,14 @@ type Relationship =
   | { data: { type: string; id: string } | null }
   | { data: Array<{ type: string; id: string }> };
 
+export type PageLinks = {
+  self?: string;
+  first?: string;
+  last?: string;
+  next?: string;
+  prev?: string;
+};
+
 export type Document<TAttributes> = {
   data: Resource<TAttributes>;
   links?: Record<string, unknown>;
@@ -17,8 +25,8 @@ export type Document<TAttributes> = {
 
 export type Collection<TAttributes> = {
   data: Array<Resource<TAttributes>>;
-  links?: Record<string, unknown>;
-  meta?: Record<string, unknown>;
+  links?: PageLinks;
+  meta?: { total?: number } & Record<string, unknown>;
 };
 
 export type JsonApiError = {
@@ -39,6 +47,20 @@ export type WriteDocument<TType extends string, TAttributes> = {
     relationships?: Record<string, { data: { type: string; id: string } }>;
   };
 };
+
+/** Builds the JSON:API body for a create or update request. */
+export function writeDocument<TType extends string, TAttributes>(
+  type: TType,
+  attributes: TAttributes,
+  id?: string,
+) {
+  return { data: { type, ...(id === undefined ? {} : { id }), attributes } };
+}
+
+/** Builds a JSON:API to-many relationship document. */
+export function toMany(type: string, ids: string[]) {
+  return { data: ids.map((id) => ({ type, id })) };
+}
 
 export function toIds(values: Array<{ id: string }>): string[] {
   return values.map((value) => value.id);

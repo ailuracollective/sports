@@ -1,3 +1,4 @@
+import { Button } from "@/components/shadcn/button";
 import {
   Empty,
   EmptyContent,
@@ -28,6 +29,8 @@ export function DataTable<TRow>({
   empty,
   emptyHint,
   emptyAction,
+  filtered = false,
+  onClear,
 }: {
   columns: Array<Column<TRow>>;
   rows: TRow[];
@@ -35,15 +38,32 @@ export function DataTable<TRow>({
   empty: string;
   emptyHint?: string;
   emptyAction?: React.ReactNode;
+  /** The rows are empty because a filter matched nothing, not because there is no data. */
+  filtered?: boolean;
+  onClear?: () => void;
 }) {
   if (rows.length === 0) {
     return (
       <Empty className="border border-dashed p-10">
         <EmptyHeader>
-          <EmptyTitle className="text-base">{empty}</EmptyTitle>
-          {emptyHint ? <EmptyDescription>{emptyHint}</EmptyDescription> : null}
+          <EmptyTitle className="text-base">{filtered ? "Sin resultados" : empty}</EmptyTitle>
+          {filtered ? (
+            <EmptyDescription>Ningún registro coincide con los filtros.</EmptyDescription>
+          ) : emptyHint ? (
+            <EmptyDescription>{emptyHint}</EmptyDescription>
+          ) : null}
         </EmptyHeader>
-        {emptyAction ? <EmptyContent>{emptyAction}</EmptyContent> : null}
+        {filtered ? (
+          onClear ? (
+            <EmptyContent>
+              <Button variant="outline" size="sm" onClick={onClear}>
+                Limpiar filtros
+              </Button>
+            </EmptyContent>
+          ) : null
+        ) : emptyAction ? (
+          <EmptyContent>{emptyAction}</EmptyContent>
+        ) : null}
       </Empty>
     );
   }

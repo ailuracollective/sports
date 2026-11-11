@@ -112,8 +112,8 @@ sidebar.
 The orange mark and orange dots carry identity and live status; they never
 carry prose. Depth comes from the field behind the frame and the frost of each
 panel, not from stacked shadows. Density stays compact (32px controls, 40px table
-headers) because catalogs are read in rows, and the page title — 30px, tight — is
-the only element allowed to be loud.
+headers) because catalogs are read in rows, and the page title — 24px on phones,
+30px from `sm` up, tight — is the only element allowed to be loud.
 
 **Key Characteristics:**
 
@@ -368,8 +368,12 @@ holds a record, it is a 20px panel.
   horizontal cell padding, 1px dividers, fill on hover.
 - **Scroll:** the table scrolls inside shadcn's `ScrollArea` with the horizontal
   bar only; the panel keeps its radius and hairline.
-- **Empty:** a dashed 20px panel with a title, one explanatory line and the
-  create action.
+- **Mobile:** secondary columns collapse below `sm`/`md` so a phone shows the
+  primary column, the status and the actions without a sideways scroll; the
+  scrollable panel stays as the fallback for anything that still does not fit.
+- **Empty:** a dashed 20px panel with a title and one explanatory line. Without
+  filters it offers the create action; with filters it says "Sin resultados" and
+  offers "Limpiar filtros" instead.
 - **Truncation:** clipped cells use `Hint`, which opens the shadcn tooltip only
   while the text is actually cut off. Never use the native `title` attribute.
 
@@ -387,8 +391,10 @@ holds a record, it is a 20px panel.
 
 ### Page Header (signature)
 
-Back link, 30px `h1` with mono identifier, 65ch description, actions on the
-right. Every screen starts here.
+Back link, 24px `h1` on phones and 30px from `sm` up, with mono identifier, 65ch
+description and actions on the right. On a phone the title wraps instead of
+truncating and the actions drop below it, aligned to the end. Every screen
+starts here.
 
 ### System States
 

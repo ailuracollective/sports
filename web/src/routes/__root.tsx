@@ -31,8 +31,10 @@ export const Route = createRootRoute({
 const themeScript = `(function(){try{var s=localStorage.getItem("sports.theme"),d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light"}catch(_){}})()`;
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // The inline script adds class/style to <html> before hydration; without this
+  // React reports those attributes as a mismatch and never patches them.
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />

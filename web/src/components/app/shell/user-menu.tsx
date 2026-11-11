@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/shadcn/dropdown-menu";
-import { auth } from "@/lib/api/resources";
+import { auth } from "@/features/auth/api";
 import { setSession } from "@/lib/api/session";
 
 function initials(name: string) {

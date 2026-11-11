@@ -4,8 +4,8 @@ import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
 import { surfaceClass } from "@/components/app/page";
 import { Hint } from "@/components/app/hint";
-import type { PermissionAttributes } from "@/lib/api/resources";
 import type { Resource } from "@/lib/api/jsonapi";
+import type { PermissionAttributes } from "../api";
 
 export function PermissionChecklist({
   items,

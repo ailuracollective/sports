@@ -48,7 +48,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="min-w-0 max-w-full truncate text-3xl font-semibold tracking-tight">
+            <h1 className="min-w-0 max-w-full text-2xl font-semibold tracking-tight break-words sm:truncate sm:text-3xl">
               {title}
             </h1>
             {meta ? (
@@ -58,11 +58,15 @@ export function PageHeader({
             ) : null}
           </div>
           {description ? (
-            <p className="text-muted-foreground max-w-[65ch] text-sm text-pretty">{description}</p>
+            <p className="text-muted-foreground max-w-[65ch] text-sm break-words text-pretty">
+              {description}
+            </p>
           ) : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto">{actions}</div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-sm:ml-auto">
+            {actions}
+          </div>
         ) : null}
       </div>
     </div>
@@ -121,7 +125,7 @@ function SystemScreen({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
       <Backdrop />
       <Link to="/" className="text-base font-semibold tracking-tight">
         Sports
@@ -169,7 +173,7 @@ export function PageSkeleton() {
       <span className="sr-only">Cargando</span>
       <div className="space-y-2">
         <Skeleton className="h-8 w-52" />
-        <Skeleton className="h-4 w-80" />
+        <Skeleton className="h-4 w-full max-w-80" />
       </div>
       <Skeleton className="h-64 w-full" />
     </div>
@@ -182,10 +186,13 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
       <span className="sr-only">Cargando</span>
       <div className="bg-muted/40 h-10 border-b" />
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-6 border-b px-4 py-3.5 last:border-0">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-4 w-48" />
-          <Skeleton className="ml-auto h-4 w-16" />
+        <div
+          key={index}
+          className="flex items-center gap-3 border-b px-4 py-3.5 last:border-0 sm:gap-6"
+        >
+          <Skeleton className="h-4 w-24 sm:w-32" />
+          <Skeleton className="h-4 w-32 sm:w-48" />
+          <Skeleton className="ml-auto h-4 w-10 sm:w-16" />
         </div>
       ))}
     </div>

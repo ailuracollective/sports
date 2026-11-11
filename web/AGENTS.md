@@ -52,9 +52,25 @@ Setup, scripts and structure: see `README.md` in this folder.
   formatting and linting in `vite.config.ts`. Do not edit or reformat it by hand.
 - Icons are Hugeicons (`@hugeicons/react` + `@hugeicons/core-free-icons`), not
   Lucide.
-- API access goes through `src/lib/api/` only; do not call `fetch` from a route
-  or component. Server state uses TanStack Query, forms use react-hook-form with
-  a zod schema, and JSON:API bodies are built by `resources.ts`.
+- `src/features/<domain>/` holds a vertical slice: `api.ts` (types and endpoint
+  calls), `queries.ts` (TanStack Query keys and shared hooks), `pages/` (route
+  components) and, when the domain needs it, `components/`. `src/routes/` only
+  adapts a URL: `createFileRoute` plus `head`, `validateSearch` and `component`,
+  nothing else.
+- `src/lib/api/` is the shared platform: `client.ts` (fetch, bearer token,
+  `ApiError`, single-flight refresh), `jsonapi.ts` (document types and body
+  builders) and `session.ts` (the `localStorage` session and `useSession`).
+  `src/components/app/` is the shared UI kit. Do not call `fetch` from a feature;
+  go through `apiRequest`.
+- A feature may import another feature's `api.ts` and `queries.ts`; it must not
+  reach into another feature's `pages/` or `components/`. Forms use
+  react-hook-form with a zod schema.
+- Every collection asks for its page, size, sort and filters through
+  `src/lib/api/list.ts` and renders `useListState`, `ListToolbar` and
+  `Pagination` from `src/components/app/list-controls.tsx`. Never assume the
+  first page is the whole collection: the assignment checklists and the
+  capability catalog use the `all` helpers, because a `PUT` replaces the whole
+  set and a partial read would delete the rest.
 - The session lives in `localStorage` (`src/lib/api/session.ts`). Protected
   pages sit under `_app` behind `RequireSession`; there is no permissions
   endpoint, so handle `403` in the page instead of hiding routes.

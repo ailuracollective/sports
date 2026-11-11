@@ -2,12 +2,9 @@ import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
 import { surfaceClass } from "@/components/app/page";
 import { formatParameterType } from "@/lib/format";
-import type {
-  CapabilityAttributes,
-  CapabilityParameter,
-  CapabilityValue,
-} from "@/lib/api/resources";
+import type { CapabilityAttributes, CapabilityParameter } from "@/features/capabilities/api";
 import type { Resource } from "@/lib/api/jsonapi";
+import type { CapabilityValue } from "../api";
 
 function defaultValue(parameter: CapabilityParameter): unknown {
   if (parameter.type === "boolean") return false;

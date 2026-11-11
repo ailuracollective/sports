@@ -60,7 +60,8 @@ Sports has two deployables:
   Architecture vertical slices under `internal/<domain>/`, with Bun on SQLite and
   a Valkey cache. It deploys to Cloud Run functions.
 - `web/` — TanStack Start + React 19 app on Cloudflare Workers, built with the
-  Vite+ toolchain (`vp`).
+  Vite+ toolchain (`vp`), organized as vertical slices under
+  `web/src/features/<domain>/` with thin URL adapters in `web/src/routes/`.
 
 The root `Makefile` delegates to both projects, and `pnpm-workspace.yaml` holds
 the workspace and the Vite+ version catalog. There is no deploy yet.

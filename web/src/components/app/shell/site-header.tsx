@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { TrophyIcon } from "@hugeicons/core-free-icons";
 
 import { ThemeToggle } from "@/components/app/theme-toggle";
-import { useMe } from "@/lib/api/queries";
+import { useMe } from "@/features/auth/queries";
 import { currentDestination, destinations } from "./navigation";
 import { UserMenu } from "./user-menu";
 

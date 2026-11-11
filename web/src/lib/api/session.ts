@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 export type Session = {
   accessToken: string;
   refreshToken: string;
@@ -58,4 +60,9 @@ export function subscribeSession(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** Reads the session outside React state; the shell renders from it. */
+export function useSession(): Session | null {
+  return useSyncExternalStore(subscribeSession, getSession, () => null);
 }

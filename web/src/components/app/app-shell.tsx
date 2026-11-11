@@ -2,7 +2,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Spinner } from "@/components/shadcn/spinner";
-import { useSession } from "@/lib/api/queries";
+import { useSession } from "@/lib/api/session";
 import { Backdrop } from "./backdrop";
 import { BottomNav } from "./shell/bottom-nav";
 import { SiteHeader } from "./shell/site-header";
@@ -20,7 +20,7 @@ export function RequireSession({ children }: { children: React.ReactNode }) {
 
   if (!ready || !session) {
     return (
-      <div className="bg-background flex min-h-screen items-center justify-center">
+      <div className="bg-background flex min-h-svh items-center justify-center">
         <Spinner className="text-muted-foreground size-5" />
         <span className="sr-only">Cargando tu sesión</span>
       </div>
