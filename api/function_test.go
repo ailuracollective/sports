@@ -111,9 +111,15 @@ func TestHealth(t *testing.T) {
 
 	var body struct {
 		Data struct {
-			Type       string            `json:"type"`
-			ID         string            `json:"id"`
-			Attributes map[string]string `json:"attributes"`
+			Type       string `json:"type"`
+			ID         string `json:"id"`
+			Attributes struct {
+				Status   string `json:"status"`
+				Services []struct {
+					Name   string `json:"name"`
+					Status string `json:"status"`
+				} `json:"services"`
+			} `json:"attributes"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
@@ -125,8 +131,8 @@ func TestHealth(t *testing.T) {
 	if body.Data.ID != "status" {
 		t.Fatalf("id = %q, want %q", body.Data.ID, "status")
 	}
-	if body.Data.Attributes["status"] != "ok" {
-		t.Fatalf("status field = %q, want %q", body.Data.Attributes["status"], "ok")
+	if body.Data.Attributes.Status != "ok" {
+		t.Fatalf("status field = %q, want %q", body.Data.Attributes.Status, "ok")
 	}
 }
 
