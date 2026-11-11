@@ -15,10 +15,11 @@ import {
   DialogTitle,
 } from "@/components/shadcn/dialog";
 import { Input } from "@/components/shadcn/input";
+import { Spinner } from "@/components/shadcn/spinner";
 import { Textarea } from "@/components/shadcn/textarea";
 
 const schema = z.object({
-  name: z.string().min(3, "At least 3 characters").max(100),
+  name: z.string().min(3, "Mínimo 3 caracteres").max(100),
   description: z.string().max(255).optional(),
 });
 
@@ -63,10 +64,10 @@ export function NamedResourceDialog({
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={form.handleSubmit((values) => onSubmit(values))}>
-          <FormField label="Name" error={form.formState.errors.name?.message}>
+          <FormField label="Nombre" error={form.formState.errors.name?.message}>
             <Input autoFocus {...form.register("name")} />
           </FormField>
-          <FormField label="Description" error={form.formState.errors.description?.message}>
+          <FormField label="Descripción" error={form.formState.errors.description?.message}>
             <Textarea rows={3} {...form.register("description")} />
           </FormField>
 
@@ -74,10 +75,11 @@ export function NamedResourceDialog({
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Cancelar
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving…" : submitLabel}
+              {isPending ? <Spinner /> : null}
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -1,140 +1,104 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
-import { PageHeader, isForbidden } from "@/components/app/page";
+import { PageHeader, isForbidden, surfaceClass } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
-import { queryKeys, useHealth, useMe } from "@/lib/api/queries";
-import { permissions, roles, users } from "@/lib/api/resources";
+import { Card, CardContent } from "@/components/shadcn/card";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/shadcn/item";
+import { queryKeys, useMe } from "@/lib/api/queries";
+import { capabilities, disciplines, permissions, roles, users } from "@/lib/api/resources";
 
-export const Route = createFileRoute("/_app/")({ component: OverviewPage });
-
-function useCounts() {
-  return {
-    users: useQuery({
-      queryKey: queryKeys.users,
-      queryFn: users.list,
-      retry: false,
-    }),
-    roles: useQuery({
-      queryKey: queryKeys.roles,
-      queryFn: roles.list,
-      retry: false,
-    }),
-    permissions: useQuery({
-      queryKey: queryKeys.permissions,
-      queryFn: permissions.list,
-      retry: false,
-    }),
-  };
-}
+export const Route = createFileRoute("/_app/")({
+  head: () => ({ meta: [{ title: "Resumen · Sports" }] }),
+  component: OverviewPage,
+});
 
 function OverviewPage() {
   const me = useMe();
-  const health = useHealth();
-  const counts = useCounts();
 
-  const restricted =
-    isForbidden(counts.users.error) ||
-    isForbidden(counts.roles.error) ||
-    isForbidden(counts.permissions.error);
+  const accounts = useQuery({ queryKey: queryKeys.users, queryFn: users.list, retry: false });
+  const roleList = useQuery({ queryKey: queryKeys.roles, queryFn: roles.list, retry: false });
+  const permissionList = useQuery({
+    queryKey: queryKeys.permissions,
+    queryFn: permissions.list,
+    retry: false,
+  });
+  const disciplineList = useQuery({
+    queryKey: queryKeys.disciplines,
+    queryFn: disciplines.list,
+    retry: false,
+  });
+  const capabilityList = useQuery({
+    queryKey: queryKeys.capabilities,
+    queryFn: capabilities.list,
+    retry: false,
+  });
+
+  const catalogs = [
+    { label: "Cuentas", to: "/users" as const, query: accounts },
+    { label: "Roles", to: "/roles" as const, query: roleList },
+    { label: "Permisos", to: "/permissions" as const, query: permissionList },
+    { label: "Disciplinas", to: "/disciplines" as const, query: disciplineList },
+    { label: "Capacidades", to: "/capabilities" as const, query: capabilityList },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Overview"
-        description="Session, API health and the catalog sizes you can read."
+        title="Resumen"
+        description="Tu sesión y los catálogos que esta cuenta puede leer."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">API</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {health.isPending ? (
-              <Badge variant="secondary">checking</Badge>
-            ) : health.isError ? (
-              <Badge variant="destructive">unreachable</Badge>
-            ) : (
-              <Badge>{health.data.data.attributes.status}</Badge>
-            )}
-          </CardContent>
-        </Card>
+      <Card size="sm">
+        <CardContent>
+          <p className="text-muted-foreground text-xs">Sesión iniciada como</p>
+          <p className="font-medium">{me.data?.data.attributes.email ?? "…"}</p>
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Signed in as</CardTitle>
-          </CardHeader>
-          <CardContent className="truncate text-sm">
-            {me.data?.data.attributes.email ?? "…"}
-          </CardContent>
-        </Card>
+      <section className="space-y-3">
+        <h2 className="text-sm font-medium">Catálogo</h2>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Accounts</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-semibold">
-            {counts.users.data?.data.length ?? (restricted ? "—" : "…")}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Roles / permissions</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-semibold">
-            {counts.roles.data?.data.length ?? (restricted ? "—" : "…")}
-            <span className="text-muted-foreground"> / </span>
-            {counts.permissions.data?.data.length ?? (restricted ? "—" : "…")}
-          </CardContent>
-        </Card>
-      </div>
-
-      {restricted ? (
-        <p className="text-muted-foreground text-sm">
-          Your account cannot read the administration catalogs.{" "}
-          <Link to="/account" className="underline">
-            Account settings
-          </Link>
-        </p>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <CatalogLink
-          to="/disciplines"
-          title="Disciplines"
-          body="Catalog, modalities and capabilities."
-        />
-        <CatalogLink
-          to="/users"
-          title="Accounts"
-          body="Roles and direct permissions per account."
-        />
-        <CatalogLink
-          to="/rulesets/new"
-          title="Rulesets"
-          body="Create a ruleset and manage its revisions."
-        />
-      </div>
+        <ItemGroup className={`${surfaceClass} divide-y gap-0`}>
+          {catalogs.map((item) => {
+            const restricted = isForbidden(item.query.error);
+            return (
+              <Item
+                key={item.label}
+                render={<Link to={item.to} />}
+                className="hover:bg-muted/50 rounded-none"
+              >
+                <ItemContent>
+                  <ItemTitle>{item.label}</ItemTitle>
+                </ItemContent>
+                <ItemActions>
+                  <span className="text-muted-foreground text-sm tabular-nums">
+                    {item.query.isPending
+                      ? "…"
+                      : item.query.data
+                        ? item.query.data.data.length
+                        : "—"}
+                  </span>
+                  {restricted ? (
+                    <Badge variant="outline">restringido</Badge>
+                  ) : item.query.isError ? (
+                    <Badge variant="destructive">error</Badge>
+                  ) : (
+                    <HugeiconsIcon
+                      icon={ArrowRight01Icon}
+                      strokeWidth={2}
+                      className="text-muted-foreground size-4"
+                      aria-hidden="true"
+                    />
+                  )}
+                </ItemActions>
+              </Item>
+            );
+          })}
+        </ItemGroup>
+      </section>
     </div>
-  );
-}
-
-function CatalogLink({
-  to,
-  title,
-  body,
-}: {
-  to: "/disciplines" | "/users" | "/rulesets/new";
-  title: string;
-  body: string;
-}) {
-  return (
-    <Link to={to} className="hover:bg-muted/50 rounded-2xl border p-4 transition-colors">
-      <span className="block text-sm font-medium">{title}</span>
-      <span className="text-muted-foreground block text-sm">{body}</span>
-    </Link>
   );
 }

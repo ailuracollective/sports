@@ -11,3 +11,6 @@ bin
 !.env.example
 .DS_Store
 *.local
+
+# Local agent tooling from `npx impeccable install`; re-run it per machine.
+.opencode

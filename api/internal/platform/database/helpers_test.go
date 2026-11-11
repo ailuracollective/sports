@@ -30,16 +30,28 @@ func TestLikeContains(t *testing.T) {
 func TestOrderBy(t *testing.T) {
 	columns := map[string]string{"name": "LOWER(name)", "createdAt": "created_at"}
 
-	if got := OrderBy([]Sort(nil), columns, "id ASC"); got != "id ASC" {
-		t.Fatalf("OrderBy(nil) = %q, want the fallback", got)
+	cases := []struct {
+		name string
+		got  []string
+		want []string
+	}{
+		{"fallback", OrderBy([]Sort(nil), columns, "id ASC"), []string{"id ASC"}},
+		{"one field", OrderBy([]Sort{{Field: "name"}}, columns, "id ASC"), []string{"LOWER(name) ASC"}},
+		{
+			"multi field",
+			OrderBy([]Sort{{Field: "createdAt", Desc: true}, {Field: "name"}}, columns, "id ASC", "id ASC"),
+			[]string{"created_at DESC", "LOWER(name) ASC", "id ASC"},
+		},
+		{"unknown field", OrderBy([]Sort{{Field: "unknown"}}, columns, "id ASC"), []string{"id ASC"}},
+		{
+			"multi expression fallback",
+			OrderBy([]Sort(nil), columns, "created_at ASC, LOWER(name) ASC", "id ASC"),
+			[]string{"created_at ASC", "LOWER(name) ASC", "id ASC"},
+		},
 	}
-	if got := OrderBy([]Sort{{Field: "name"}}, columns, "id ASC"); got != "LOWER(name) ASC" {
-		t.Fatalf("OrderBy(name) = %q", got)
-	}
-	if got := OrderBy([]Sort{{Field: "createdAt", Desc: true}, {Field: "name"}}, columns, "id ASC"); got != "created_at DESC, LOWER(name) ASC" {
-		t.Fatalf("OrderBy(multi) = %q", got)
-	}
-	if got := OrderBy([]Sort{{Field: "unknown"}}, columns, "id ASC"); got != "id ASC" {
-		t.Fatalf("OrderBy(unknown) = %q, want the fallback", got)
+	for _, test := range cases {
+		if !reflect.DeepEqual(test.got, test.want) {
+			t.Errorf("OrderBy(%s) = %v, want %v", test.name, test.got, test.want)
+		}
 	}
 }

@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -10,6 +10,14 @@ import { ErrorNotice, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { Card, CardContent } from "@/components/shadcn/card";
 import { Input } from "@/components/shadcn/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/shadcn/select";
+import { Spinner } from "@/components/shadcn/spinner";
 import { Textarea } from "@/components/shadcn/textarea";
 import { queryKeys } from "@/lib/api/queries";
 import { disciplines, rulesets } from "@/lib/api/resources";
@@ -17,16 +25,17 @@ import { disciplines, rulesets } from "@/lib/api/resources";
 const schema = z.object({
   code: z
     .string()
-    .min(2, "At least 2 characters")
+    .min(2, "Mínimo 2 caracteres")
     .max(64)
-    .regex(/^[a-z][a-z0-9_-]*$/, "Lowercase letters, digits, _ or -"),
-  name: z.string().min(1, "Enter a name").max(120),
+    .regex(/^[a-z][a-z0-9_-]*$/, "Minúsculas, dígitos, _ o -"),
+  name: z.string().min(1, "Introduce un nombre").max(120),
   description: z.string().max(255).optional(),
 });
 
 type CreateInput = z.infer<typeof schema>;
 
 export const Route = createFileRoute("/_app/rulesets/new")({
+  head: () => ({ meta: [{ title: "Nuevo reglamento · Sports" }] }),
   component: NewRulesetPage,
 });
 
@@ -60,72 +69,120 @@ function NewRulesetPage() {
     },
   });
 
+  const noModalities = disciplineId !== "" && modalityList.data?.data.length === 0;
+  const disciplineItems =
+    disciplineList.data?.data.map((item) => ({
+      value: item.id,
+      label: `${item.attributes.name} (${item.attributes.code})`,
+    })) ?? [];
+  const modalityItems =
+    modalityList.data?.data.map((item) => ({
+      value: item.id,
+      label: `${item.attributes.name} (${item.attributes.code})`,
+    })) ?? [];
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="New ruleset"
-        description="A ruleset belongs to one modality and holds its revisions."
+        title="Nuevo reglamento"
+        description="Un reglamento pertenece a una modalidad y contiene sus revisiones."
       />
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <form
             className="max-w-md space-y-4"
             onSubmit={form.handleSubmit((values) => create.mutate(values))}
           >
-            <FormField label="Discipline">
-              <select
-                className="border-input h-8 w-full rounded-2xl border bg-transparent px-2 text-sm"
-                value={disciplineId}
-                onChange={(event) => {
-                  setDisciplineId(event.target.value);
-                  setModalityId("");
-                }}
-              >
-                <option value="">Select a discipline</option>
-                {disciplineList.data?.data.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.attributes.name} ({item.attributes.code})
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <FormField label="Modality">
-              <select
-                className="border-input h-8 w-full rounded-2xl border bg-transparent px-2 text-sm"
-                value={modalityId}
-                disabled={!disciplineId}
-                onChange={(event) => setModalityId(event.target.value)}
-              >
-                <option value="">Select a modality</option>
-                {modalityList.data?.data.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.attributes.name} ({item.attributes.code})
-                  </option>
-                ))}
-              </select>
+            <FormField
+              label="Disciplina"
+              hint="Los reglamentos pertenecen a una modalidad, y las modalidades a una disciplina."
+            >
+              {(control) => (
+                <Select
+                  items={disciplineItems}
+                  value={disciplineId || null}
+                  onValueChange={(value) => {
+                    setDisciplineId(value ?? "");
+                    setModalityId("");
+                  }}
+                >
+                  <SelectTrigger className="w-full" {...control}>
+                    <SelectValue placeholder="Selecciona una disciplina" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {disciplineItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </FormField>
 
             <FormField
-              label="Code"
-              hint="Immutable and unique within the modality."
+              label="Modalidad"
+              hint={noModalities ? "Esta disciplina todavía no tiene modalidades." : undefined}
+            >
+              {(control) => (
+                <Select
+                  items={modalityItems}
+                  value={modalityId || null}
+                  disabled={!disciplineId}
+                  onValueChange={(value) => setModalityId(value ?? "")}
+                >
+                  <SelectTrigger className="w-full" {...control}>
+                    <SelectValue placeholder="Selecciona una modalidad" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {modalityItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+
+            {noModalities ? (
+              <Link
+                to="/disciplines/$disciplineId"
+                params={{ disciplineId }}
+                className="text-sm underline underline-offset-4"
+              >
+                Abre la disciplina y añade una modalidad
+              </Link>
+            ) : null}
+
+            <FormField
+              label="Código"
+              hint="Inmutable y único dentro de la modalidad."
               error={form.formState.errors.code?.message}
             >
               <Input placeholder="fifa-2026" {...form.register("code")} />
             </FormField>
-            <FormField label="Name" error={form.formState.errors.name?.message}>
+            <FormField label="Nombre" error={form.formState.errors.name?.message}>
               <Input placeholder="FIFA 2026" {...form.register("name")} />
             </FormField>
-            <FormField label="Description" error={form.formState.errors.description?.message}>
+            <FormField label="Descripción" error={form.formState.errors.description?.message}>
               <Textarea rows={3} {...form.register("description")} />
             </FormField>
 
             {create.error ? <ErrorNotice error={create.error} /> : null}
 
-            <Button type="submit" disabled={create.isPending || modalityId === ""}>
-              {create.isPending ? "Creating…" : "Create ruleset"}
-            </Button>
+            <div className="space-y-1">
+              <Button type="submit" disabled={create.isPending || modalityId === ""}>
+                {create.isPending ? <Spinner /> : null}
+                Crear reglamento
+              </Button>
+              {modalityId === "" ? (
+                <p className="text-muted-foreground text-xs">
+                  Elige primero una disciplina y una modalidad.
+                </p>
+              ) : null}
+            </div>
           </form>
         </CardContent>
       </Card>

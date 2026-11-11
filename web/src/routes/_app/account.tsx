@@ -1,31 +1,44 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { FormField } from "@/components/app/form-field";
 import { ErrorNotice, PageHeader } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/shadcn/card";
 import { Input } from "@/components/shadcn/input";
+import { Spinner } from "@/components/shadcn/spinner";
 import { useMe } from "@/lib/api/queries";
 import { auth } from "@/lib/api/resources";
+import { formatDate } from "@/lib/format";
 
 const schema = z
   .object({
-    currentPassword: z.string().min(1, "Enter your current password"),
-    newPassword: z.string().min(8, "At least 8 characters").max(72),
+    currentPassword: z.string().min(1, "Introduce tu contraseña actual"),
+    newPassword: z.string().min(8, "Mínimo 8 caracteres").max(72),
     confirmPassword: z.string(),
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ["confirmPassword"],
-    message: "Passwords do not match",
+    message: "Las contraseñas no coinciden",
   });
 
 type ChangeInput = z.infer<typeof schema>;
 
-export const Route = createFileRoute("/_app/account")({ component: AccountPage });
+export const Route = createFileRoute("/_app/account")({
+  head: () => ({ meta: [{ title: "Cuenta · Sports" }] }),
+  component: AccountPage,
+});
 
 function AccountPage() {
   const me = useMe();
@@ -42,26 +55,35 @@ function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Account" description="Your profile and password." />
+      <PageHeader title="Cuenta" description="Tu perfil y tu contraseña." />
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Profile</CardTitle>
+          <CardTitle>Perfil</CardTitle>
+          <CardDescription>
+            Solo lectura. La API no expone un endpoint para editar el perfil.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-1 text-sm">
-          <p>{me.data?.data.attributes.name ?? "…"}</p>
-          <p className="text-muted-foreground">{me.data?.data.attributes.email}</p>
-          {me.data ? (
-            <p className="text-muted-foreground text-xs">
-              Created {new Date(me.data.data.attributes.created_at).toLocaleString()}
-            </p>
-          ) : null}
+        <CardContent>
+          <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted-foreground">Nombre</dt>
+            <dd>{me.data?.data.attributes.name ?? "…"}</dd>
+            <dt className="text-muted-foreground">Correo</dt>
+            <dd>{me.data?.data.attributes.email ?? "…"}</dd>
+            <dt className="text-muted-foreground">Creada</dt>
+            <dd className="tabular-nums">
+              {me.data ? formatDate(me.data.data.attributes.created_at) : "…"}
+            </dd>
+          </dl>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Change password</CardTitle>
+          <CardTitle>Cambiar contraseña</CardTitle>
+          <CardDescription>
+            Las demás sesiones siguen abiertas; la API no las revoca.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -69,7 +91,7 @@ function AccountPage() {
             onSubmit={form.handleSubmit((input) => change.mutate(input))}
           >
             <FormField
-              label="Current password"
+              label="Contraseña actual"
               error={form.formState.errors.currentPassword?.message}
             >
               <Input
@@ -78,7 +100,7 @@ function AccountPage() {
                 {...form.register("currentPassword")}
               />
             </FormField>
-            <FormField label="New password" error={form.formState.errors.newPassword?.message}>
+            <FormField label="Nueva contraseña" error={form.formState.errors.newPassword?.message}>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -86,7 +108,7 @@ function AccountPage() {
               />
             </FormField>
             <FormField
-              label="Confirm new password"
+              label="Confirmar nueva contraseña"
               error={form.formState.errors.confirmPassword?.message}
             >
               <Input
@@ -98,11 +120,15 @@ function AccountPage() {
 
             {change.error ? <ErrorNotice error={change.error} /> : null}
             {change.isSuccess ? (
-              <p className="text-sm text-emerald-600">Password updated.</p>
+              <p className="text-success flex items-center gap-1.5 text-sm" role="status">
+                <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="size-4" />
+                Contraseña actualizada.
+              </p>
             ) : null}
 
             <Button type="submit" disabled={change.isPending}>
-              {change.isPending ? "Saving…" : "Change password"}
+              {change.isPending ? <Spinner /> : null}
+              Cambiar contraseña
             </Button>
           </form>
         </CardContent>

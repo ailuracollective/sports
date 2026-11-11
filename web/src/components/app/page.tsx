@@ -1,4 +1,11 @@
+import { Link } from "@tanstack/react-router";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon, ArrowLeft01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
+
 import { ApiError } from "@/lib/api/client";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/shadcn/alert";
+import { Button } from "@/components/shadcn/button";
+import { Skeleton } from "@/components/shadcn/skeleton";
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
@@ -9,45 +16,175 @@ export function errorMessage(error: unknown): string {
     return error.code ? `${detail} (${error.code})` : detail;
   }
   if (error instanceof Error) return error.message;
-  return "Unexpected error";
+  return "Error inesperado";
 }
 
 export function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403;
 }
 
+/** The raised panel shared by tables, lists and skeletons: shadcn's Card surface. */
+export const surfaceClass = "bg-card overflow-hidden rounded-[20px] ring-1 ring-border";
+
 export function PageHeader({
   title,
   description,
+  meta,
   actions,
+  back,
 }: {
   title: string;
   description?: string;
+  meta?: React.ReactNode;
   actions?: React.ReactNode;
+  back?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="text-muted-foreground mt-1 text-sm">{description}</p> : null}
+    <div className="space-y-4">
+      {back}
+
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-full space-y-1 sm:basis-0">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="min-w-0 max-w-full truncate text-3xl font-semibold tracking-tight">
+              {title}
+            </h1>
+            {meta ? (
+              <div className="text-muted-foreground min-w-0 max-w-full truncate font-mono text-xs">
+                {meta}
+              </div>
+            ) : null}
+          </div>
+          {description ? (
+            <p className="text-muted-foreground max-w-[65ch] text-sm text-pretty">{description}</p>
+          ) : null}
+        </div>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-2 max-sm:ml-auto">{actions}</div>
+        ) : null}
       </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
 
-export function ErrorNotice({ error }: { error: unknown }) {
+type BackLinkProps = { children: React.ReactNode } & (
+  | {
+      to: "/" | "/users" | "/roles" | "/permissions" | "/disciplines" | "/settings";
+      params?: never;
+    }
+  | { to: "/disciplines/$disciplineId"; params: { disciplineId: string } }
+  | { to: "/rulesets/$rulesetId"; params: { rulesetId: string } }
+);
+
+export function BackLink({ to, params, children }: BackLinkProps) {
   return (
-    <p className="border-destructive/40 bg-destructive/10 text-destructive rounded-2xl border px-3 py-2 text-sm">
-      {errorMessage(error)}
-    </p>
+    // The union of route paths is narrower than Link's generic props.
+    <Link
+      to={to as "/"}
+      params={params as never}
+      className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+    >
+      <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
+      {children}
+    </Link>
   );
 }
 
-export function Loading() {
-  return <p className="text-muted-foreground text-sm">Loading…</p>;
+export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  return (
+    <Alert variant="destructive">
+      <HugeiconsIcon icon={AlertCircleIcon} strokeWidth={2} />
+      <AlertTitle>{isForbidden(error) ? "No tienes acceso" : "Algo ha fallado"}</AlertTitle>
+      <AlertDescription>{errorMessage(error)}</AlertDescription>
+      {onRetry && !isForbidden(error) ? (
+        <AlertAction>
+          <Button variant="outline" size="sm" onClick={onRetry}>
+            <HugeiconsIcon icon={RefreshIcon} strokeWidth={2} />
+            Reintentar
+          </Button>
+        </AlertAction>
+      ) : null}
+    </Alert>
+  );
 }
 
-export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <p className="text-muted-foreground py-6 text-sm">{children}</p>;
+/** Full-screen states that render outside the app shell: 404 and route errors. */
+function SystemScreen({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <Link to="/" className="text-base font-semibold tracking-tight">
+        Sports
+      </Link>
+      <div className={`${surfaceClass} w-full max-w-sm p-6 text-center`}>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <p className="text-muted-foreground mt-2 text-sm text-pretty">{description}</p>
+        {children ? (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{children}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <SystemScreen
+      title="Esta página no existe"
+      description="El enlace puede estar mal escrito o el registro ya no está disponible."
+    >
+      <Button render={<Link to="/" />}>Volver al resumen</Button>
+    </SystemScreen>
+  );
+}
+
+export function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
+  return (
+    <SystemScreen
+      title={isForbidden(error) ? "No tienes acceso" : "Algo ha fallado"}
+      description={errorMessage(error)}
+    >
+      <Button variant="outline" onClick={reset}>
+        <HugeiconsIcon icon={RefreshIcon} strokeWidth={2} />
+        Reintentar
+      </Button>
+      <Button render={<Link to="/" />}>Volver al resumen</Button>
+    </SystemScreen>
+  );
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-live="polite">
+      <span className="sr-only">Cargando</span>
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-4 w-80" />
+      </div>
+      <Skeleton className="h-64 w-full" />
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className={surfaceClass} aria-busy="true">
+      <span className="sr-only">Cargando</span>
+      <div className="bg-muted/40 h-10 border-b" />
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-6 border-b px-4 py-3.5 last:border-0">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="ml-auto h-4 w-16" />
+        </div>
+      ))}
+    </div>
+  );
 }

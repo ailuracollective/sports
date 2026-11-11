@@ -16,6 +16,7 @@ import (
 type Handler struct {
 	createRuleset *usecase.CreateRuleset
 	getRuleset    *usecase.GetRuleset
+	listRulesets  *usecase.ListRulesets
 	createVersion *usecase.CreateDraftRevision
 	getVersion    *usecase.GetVersion
 	listVersions  *usecase.ListVersions
@@ -33,6 +34,7 @@ type Handler struct {
 type Dependencies struct {
 	CreateRuleset *usecase.CreateRuleset
 	GetRuleset    *usecase.GetRuleset
+	ListRulesets  *usecase.ListRulesets
 	CreateVersion *usecase.CreateDraftRevision
 	GetVersion    *usecase.GetVersion
 	ListVersions  *usecase.ListVersions
@@ -50,6 +52,7 @@ func NewHandler(deps Dependencies) *Handler {
 	return &Handler{
 		createRuleset: deps.CreateRuleset,
 		getRuleset:    deps.GetRuleset,
+		listRulesets:  deps.ListRulesets,
 		createVersion: deps.CreateVersion,
 		getVersion:    deps.GetVersion,
 		listVersions:  deps.ListVersions,
@@ -102,6 +105,25 @@ func (h *Handler) CreateRuleset(c *gin.Context) {
 		return
 	}
 	web.JSONAPI(c, http.StatusCreated, toRulesetResource(ruleset))
+}
+
+// ListRulesets handles GET /api/admin/rulesets.
+func (h *Handler) ListRulesets(c *gin.Context) {
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"code": true, "name": true, "created_at": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	rulesets, total, err := h.listRulesets.Execute(c.Request.Context(), list.Page, list.Sort)
+	if err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, toRulesetResources(rulesets),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)))
 }
 
 // GetRuleset handles GET /api/admin/rulesets/:id.

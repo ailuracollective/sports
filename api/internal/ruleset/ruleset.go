@@ -65,6 +65,7 @@ func Register(r *gin.Engine, deps Deps) error {
 	handler := adapter.NewHandler(adapter.Dependencies{
 		CreateRuleset: usecase.NewCreateRuleset(deps.ModalityCatalog, rulesets),
 		GetRuleset:    usecase.NewGetRuleset(rulesets),
+		ListRulesets:  usecase.NewListRulesets(rulesets),
 		CreateVersion: usecase.NewCreateDraftRevision(rulesets, versions, deps.Catalog),
 		GetVersion:    usecase.NewGetVersion(versions),
 		ListVersions:  usecase.NewListVersions(rulesets, versions),
@@ -81,6 +82,7 @@ func Register(r *gin.Engine, deps Deps) error {
 	admin.GET("/capabilities", web.RequirePermission(deps.Checker, authz.PermissionCapabilitiesRead), handler.ListCapabilities)
 
 	admin.POST("/rulesets", web.RequirePermission(deps.Checker, authz.PermissionRulesetsCreate), handler.CreateRuleset)
+	admin.GET("/rulesets", web.RequirePermission(deps.Checker, authz.PermissionRulesetsRead), handler.ListRulesets)
 	admin.GET("/rulesets/:id", web.RequirePermission(deps.Checker, authz.PermissionRulesetsRead), handler.GetRuleset)
 	admin.GET("/rulesets/:id/versions", web.RequirePermission(deps.Checker, authz.PermissionRulesetsRead), handler.ListVersions)
 	admin.POST("/rulesets/:id/versions", web.RequirePermission(deps.Checker, authz.PermissionRulesetsUpdate), handler.CreateVersion)

@@ -103,6 +103,7 @@ func newTestRouter(t *testing.T, allowed ...bool) *testServer {
 	handler := NewHandler(Dependencies{
 		CreateRuleset: usecase.NewCreateRuleset(modalityRepo, rulesets),
 		GetRuleset:    usecase.NewGetRuleset(rulesets),
+		ListRulesets:  usecase.NewListRulesets(rulesets),
 		CreateVersion: usecase.NewCreateDraftRevision(rulesets, versions, catalog),
 		GetVersion:    usecase.NewGetVersion(versions),
 		ListVersions:  usecase.NewListVersions(rulesets, versions),
@@ -123,6 +124,7 @@ func newTestRouter(t *testing.T, allowed ...bool) *testServer {
 	admin := r.Group("/api/admin", web.RequireAuth(authn))
 	admin.GET("/capabilities", web.RequirePermission(checker, "capabilities.read"), handler.ListCapabilities)
 	admin.POST("/rulesets", web.RequirePermission(checker, "rulesets.create"), handler.CreateRuleset)
+	admin.GET("/rulesets", web.RequirePermission(checker, "rulesets.read"), handler.ListRulesets)
 	admin.GET("/rulesets/:id", web.RequirePermission(checker, "rulesets.read"), handler.GetRuleset)
 	admin.GET("/rulesets/:id/versions", web.RequirePermission(checker, "rulesets.read"), handler.ListVersions)
 	admin.POST("/rulesets/:id/versions", web.RequirePermission(checker, "rulesets.update"), handler.CreateVersion)
@@ -185,6 +187,28 @@ func seedRuleset(t *testing.T, server *testServer) string {
 		t.Fatalf("POST rulesets status = %d, want %d: %s", rec.Code, http.StatusCreated, rec.Body.String())
 	}
 	return decodeResource(t, rec).Data.ID
+}
+
+func TestListRulesets(t *testing.T) {
+	server := newTestRouter(t)
+	rulesetID := seedRuleset(t, server)
+
+	rec := doRequest(t, server, http.MethodGet, "/api/admin/rulesets", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET rulesets status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var document listDocument
+	if err := json.Unmarshal(rec.Body.Bytes(), &document); err != nil {
+		t.Fatalf("decode document: %v\nbody: %s", err, rec.Body.String())
+	}
+	if len(document.Data) != 1 || document.Data[0].ID != rulesetID {
+		t.Fatalf("listed = %+v, want the seeded ruleset", document.Data)
+	}
+
+	rec = doRequest(t, server, http.MethodGet, "/api/admin/rulesets?sort=description", "")
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("unknown sort status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
 }
 
 func TestRulesetLifecycle(t *testing.T) {

@@ -10,7 +10,7 @@ export class ApiError extends Error {
   readonly errors: JsonApiError[];
 
   constructor(status: number, errors: JsonApiError[]) {
-    super(errors[0]?.detail ?? errors[0]?.title ?? `Request failed with ${status}`);
+    super(errors[0]?.detail ?? errors[0]?.title ?? `La solicitud ha fallado con ${status}`);
     this.name = "ApiError";
     this.status = status;
     this.code = errors[0]?.code;
@@ -47,6 +47,8 @@ export type RequestOptions = {
   auth?: boolean;
   /** Send an Idempotency-Key header, required by some admin writes. */
   idempotencyKey?: boolean;
+  /** HTTP statuses whose body is still useful, such as health's degraded 503. */
+  acceptStatus?: number[];
 };
 
 async function send(
@@ -68,7 +70,7 @@ async function send(
 
 async function parseError(response: Response): Promise<ApiError> {
   let errors: JsonApiError[] = [
-    { status: String(response.status), title: response.statusText || "Request failed" },
+    { status: String(response.status), title: response.statusText || "La solicitud ha fallado" },
   ];
   try {
     const body = (await response.json()) as ErrorDocument;
@@ -126,7 +128,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
   }
 
-  if (!response.ok) throw await parseError(response);
+  if (!response.ok && !options.acceptStatus?.includes(response.status)) {
+    throw await parseError(response);
+  }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }

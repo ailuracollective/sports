@@ -16,7 +16,8 @@ function isSession(value: unknown): value is Session {
   return (
     typeof candidate.accessToken === "string" &&
     typeof candidate.refreshToken === "string" &&
-    typeof candidate.expiresAt === "number"
+    typeof candidate.expiresAt === "number" &&
+    typeof candidate.refreshExpiresAt === "number"
   );
 }
 
@@ -31,11 +32,16 @@ function read(): Session | null {
   }
 }
 
+/** A session whose refresh token has expired can no longer renew itself. */
+function live(session: Session | null): Session | null {
+  return session && session.refreshExpiresAt > Date.now() ? session : null;
+}
+
 export function getSession(): Session | null {
   if (cached === undefined) {
     cached = typeof window === "undefined" ? null : read();
   }
-  return cached;
+  return live(cached);
 }
 
 export function setSession(next: Session | null) {

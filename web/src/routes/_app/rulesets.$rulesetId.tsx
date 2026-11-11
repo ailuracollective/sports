@@ -4,13 +4,14 @@ import { useState } from "react";
 
 import { CapabilityEditor } from "@/components/app/capability-editor";
 import { DataTable } from "@/components/app/data-table";
-import { ErrorNotice, Loading, PageHeader } from "@/components/app/page";
+import { ErrorNotice, PageHeader, PageSkeleton, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
+import { Spinner } from "@/components/shadcn/spinner";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -18,8 +19,10 @@ import {
 import { queryKeys } from "@/lib/api/queries";
 import type { CapabilityValue, RulesetVersionAttributes } from "@/lib/api/resources";
 import { capabilities, rulesets } from "@/lib/api/resources";
+import { formatDateTime, formatState } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/rulesets/$rulesetId")({
+  head: () => ({ meta: [{ title: "Reglamento · Sports" }] }),
   component: RulesetDetailPage,
 });
 
@@ -50,8 +53,10 @@ function RulesetDetailPage() {
     },
   });
 
-  if (ruleset.isPending) return <Loading />;
-  if (ruleset.error) return <ErrorNotice error={ruleset.error} />;
+  if (ruleset.isPending) return <PageSkeleton />;
+  if (ruleset.error) {
+    return <ErrorNotice error={ruleset.error} onRetry={() => ruleset.refetch()} />;
+  }
 
   const attributes = ruleset.data.data.attributes;
 
@@ -59,72 +64,87 @@ function RulesetDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={attributes.name}
-        description={`${attributes.code} · ruleset ${rulesetId}`}
-        actions={
-          <Link to="/rulesets/new" className="text-muted-foreground text-sm hover:underline">
-            New ruleset
-          </Link>
-        }
+        meta={attributes.code}
+        description={attributes.description || "Sin descripción."}
+        actions={<Button onClick={() => setCreating(true)}>Nueva revisión</Button>}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Revisions</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setCreating(true)}>
-              New revision
-            </Button>
-          </div>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium">Revisiones</h2>
+          <p className="text-muted-foreground text-xs">
+            Las revisiones en borrador se pueden editar; las publicadas son historial.
+          </p>
+        </div>
 
-          {versions.isPending ? <Loading /> : null}
-          {versions.error ? <ErrorNotice error={versions.error} /> : null}
+        {versions.error ? (
+          <ErrorNotice error={versions.error} onRetry={() => versions.refetch()} />
+        ) : null}
+        {versions.isPending ? <TableSkeleton rows={3} /> : null}
 
-          {versions.data ? (
-            <DataTable<RulesetVersionAttributes & { id: string }>
-              rows={versions.data.data.map((item) => ({
-                ...item.attributes,
-                id: item.id,
-              }))}
-              getKey={(row) => row.id}
-              empty="No revisions yet."
-              columns={[
-                {
-                  header: "Revision",
-                  cell: (row) => (
-                    <Link
-                      to="/rulesets/$rulesetId/versions/$versionId"
-                      params={{ rulesetId, versionId: row.id }}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      #{row.revision}
-                    </Link>
-                  ),
-                },
-                {
-                  header: "State",
-                  cell: (row) => <Badge variant="secondary">{row.state}</Badge>,
-                },
-                {
-                  header: "Capabilities",
-                  cell: (row) => row.capabilities.length,
-                },
-                {
-                  header: "Updated",
-                  cell: (row) => new Date(row.updated_at).toLocaleString(),
-                  className: "text-muted-foreground",
-                },
-              ]}
-            />
-          ) : null}
-        </CardContent>
-      </Card>
+        {versions.data ? (
+          <DataTable<RulesetVersionAttributes & { id: string }>
+            rows={versions.data.data.map((item) => ({
+              ...item.attributes,
+              id: item.id,
+            }))}
+            getKey={(row) => row.id}
+            empty="Todavía no hay revisiones."
+            emptyHint="Una revisión contiene las capacidades que se aplican con este reglamento."
+            columns={[
+              {
+                header: "Revisión",
+                cell: (row) => (
+                  <Link
+                    to="/rulesets/$rulesetId/versions/$versionId"
+                    params={{ rulesetId, versionId: row.id }}
+                    className="font-medium underline-offset-4 hover:underline"
+                  >
+                    #{row.revision}
+                  </Link>
+                ),
+                className: "w-28 tabular-nums",
+              },
+              {
+                header: "Estado",
+                cell: (row) => (
+                  <Badge variant={row.state === "draft" ? "outline" : "secondary"}>
+                    {formatState(row.state)}
+                  </Badge>
+                ),
+                className: "w-32",
+              },
+              {
+                header: "Capacidades",
+                cell: (row) => (
+                  <span className="text-muted-foreground tabular-nums">
+                    {row.capabilities.length}
+                  </span>
+                ),
+                className: "w-32",
+              },
+              {
+                header: "Actualizado",
+                cell: (row) => (
+                  <span className="text-muted-foreground tabular-nums">
+                    {formatDateTime(row.updated_at)}
+                  </span>
+                ),
+                className: "w-48",
+              },
+            ]}
+          />
+        ) : null}
+      </section>
 
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New revision</DialogTitle>
+            <DialogTitle>Nueva revisión</DialogTitle>
+            <DialogDescription>
+              Empieza un borrador con las capacidades que debe llevar esta revisión. Puedes editarlo
+              hasta que se publique.
+            </DialogDescription>
           </DialogHeader>
           <CapabilityEditor
             catalog={catalog.data?.data ?? []}
@@ -134,10 +154,11 @@ function RulesetDetailPage() {
           {createVersion.error ? <ErrorNotice error={createVersion.error} /> : null}
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCreating(false)}>
-              Cancel
+              Cancelar
             </Button>
             <Button disabled={createVersion.isPending} onClick={() => createVersion.mutate()}>
-              {createVersion.isPending ? "Creating…" : "Create revision"}
+              {createVersion.isPending ? <Spinner /> : null}
+              Crear revisión
             </Button>
           </DialogFooter>
         </DialogContent>

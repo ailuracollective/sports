@@ -93,6 +93,7 @@ commitlint.config.mjs   Conventional Commits rules
   [.github/standards.local.yml](.github/standards.local.yml) instead of editing
   `labels.yml`.
 - Everything is written in English: code, comments, docs and commit messages.
+  The exception is user-facing UI copy in `web/`, which is Spanish.
 
 ## Development instructions
 

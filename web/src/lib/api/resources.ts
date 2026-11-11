@@ -250,6 +250,7 @@ export const capabilities = {
 };
 
 export const rulesets = {
+  list: () => apiRequest<Collection<RulesetAttributes>>("/api/admin/rulesets"),
   create: (input: { code: string; name: string; description?: string; modalityId: string }) => {
     const { modalityId, ...attributes } = input;
     return apiRequest<Document<RulesetAttributes>>("/api/admin/rulesets", {
@@ -304,6 +305,20 @@ export const rulesetVersions = {
     }),
 };
 
+export type HealthService = {
+  name: string;
+  status: string;
+};
+
+export type HealthAttributes = {
+  status: string;
+  services: HealthService[];
+};
+
 export const health = {
-  get: () => apiRequest<Document<{ status: string }>>("/api/health", { auth: false }),
+  get: () =>
+    apiRequest<Document<HealthAttributes>>("/api/health", {
+      auth: false,
+      acceptStatus: [503],
+    }),
 };

@@ -3,18 +3,17 @@
 import * as React from "react"
 import { cn } from "cn"
 
+import { ScrollArea } from "@/components/shadcn/scroll-area"
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
+    <ScrollArea orientation="horizontal" className="relative w-full">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
         {...props}
       />
-    </div>
+    </ScrollArea>
   )
 }
 

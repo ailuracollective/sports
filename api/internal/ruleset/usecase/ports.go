@@ -20,6 +20,9 @@ type ModalityCatalog interface {
 type RulesetRepository interface {
 	Create(ctx context.Context, ruleset domain.Ruleset) error
 	ByID(ctx context.Context, id string) (domain.Ruleset, error)
+	// List returns one page of ruleset identities in sort order. The count is
+	// the number of identities before paging.
+	List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Ruleset, int, error)
 }
 
 // VersionRepository stores revision history and drafts. Implementations

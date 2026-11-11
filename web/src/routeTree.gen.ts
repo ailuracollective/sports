@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/_auth/register'
@@ -24,8 +25,11 @@ import { Route as AppModalitiesModalityIdRouteImport } from './routes/_app/modal
 import { Route as AppPermissionsIndexRouteImport } from './routes/_app/permissions.index'
 import { Route as AppRolesIndexRouteImport } from './routes/_app/roles.index'
 import { Route as AppRolesRoleIdRouteImport } from './routes/_app/roles.$roleId'
+import { Route as AppRulesetsIndexRouteImport } from './routes/_app/rulesets.index'
 import { Route as AppRulesetsRulesetIdRouteImport } from './routes/_app/rulesets.$rulesetId'
 import { Route as AppRulesetsNewRouteImport } from './routes/_app/rulesets.new'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsApiRouteImport } from './routes/_app/settings.api'
 import { Route as AppUsersIndexRouteImport } from './routes/_app/users.index'
 import { Route as AppUsersUserIdRouteImport } from './routes/_app/users.$userId'
 import { Route as AppRulesetsRulesetIdVersionsVersionIdRouteImport } from './routes/_app/rulesets.$rulesetId.versions.$versionId'
@@ -46,6 +50,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAccountRoute = AppAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
@@ -104,6 +113,11 @@ const AppRolesRoleIdRoute = AppRolesRoleIdRouteImport.update({
   path: '/roles/$roleId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRulesetsIndexRoute = AppRulesetsIndexRouteImport.update({
+  id: '/rulesets/',
+  path: '/rulesets/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRulesetsRulesetIdRoute = AppRulesetsRulesetIdRouteImport.update({
   id: '/rulesets/$rulesetId',
   path: '/rulesets/$rulesetId',
@@ -113,6 +127,16 @@ const AppRulesetsNewRoute = AppRulesetsNewRouteImport.update({
   id: '/rulesets/new',
   path: '/rulesets/new',
   getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppUsersIndexRoute = AppUsersIndexRouteImport.update({
   id: '/users/',
@@ -134,6 +158,7 @@ const AppRulesetsRulesetIdVersionsVersionIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/account': typeof AppAccountRoute
+  '/settings': typeof AppSettingsRouteWithChildren
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
@@ -143,11 +168,14 @@ export interface FileRoutesByFullPath {
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
+  '/settings/api': typeof AppSettingsApiRoute
   '/users/$userId': typeof AppUsersUserIdRoute
   '/capabilities/': typeof AppCapabilitiesIndexRoute
   '/disciplines/': typeof AppDisciplinesIndexRoute
   '/permissions/': typeof AppPermissionsIndexRoute
   '/roles/': typeof AppRolesIndexRoute
+  '/rulesets/': typeof AppRulesetsIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/users/': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -163,11 +191,14 @@ export interface FileRoutesByTo {
   '/roles/$roleId': typeof AppRolesRoleIdRoute
   '/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/rulesets/new': typeof AppRulesetsNewRoute
+  '/settings/api': typeof AppSettingsApiRoute
   '/users/$userId': typeof AppUsersUserIdRoute
   '/capabilities': typeof AppCapabilitiesIndexRoute
   '/disciplines': typeof AppDisciplinesIndexRoute
   '/permissions': typeof AppPermissionsIndexRoute
   '/roles': typeof AppRolesIndexRoute
+  '/rulesets': typeof AppRulesetsIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/users': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -176,6 +207,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
   '/_app/account': typeof AppAccountRoute
+  '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/register': typeof AuthRegisterRoute
@@ -186,11 +218,14 @@ export interface FileRoutesById {
   '/_app/roles/$roleId': typeof AppRolesRoleIdRoute
   '/_app/rulesets/$rulesetId': typeof AppRulesetsRulesetIdRouteWithChildren
   '/_app/rulesets/new': typeof AppRulesetsNewRoute
+  '/_app/settings/api': typeof AppSettingsApiRoute
   '/_app/users/$userId': typeof AppUsersUserIdRoute
   '/_app/capabilities/': typeof AppCapabilitiesIndexRoute
   '/_app/disciplines/': typeof AppDisciplinesIndexRoute
   '/_app/permissions/': typeof AppPermissionsIndexRoute
   '/_app/roles/': typeof AppRolesIndexRoute
+  '/_app/rulesets/': typeof AppRulesetsIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/users/': typeof AppUsersIndexRoute
   '/_app/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -199,6 +234,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/settings'
     | '/forgot-password'
     | '/login'
     | '/register'
@@ -208,11 +244,14 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
+    | '/settings/api'
     | '/users/$userId'
     | '/capabilities/'
     | '/disciplines/'
     | '/permissions/'
     | '/roles/'
+    | '/rulesets/'
+    | '/settings/'
     | '/users/'
     | '/rulesets/$rulesetId/versions/$versionId'
   fileRoutesByTo: FileRoutesByTo
@@ -228,11 +267,14 @@ export interface FileRouteTypes {
     | '/roles/$roleId'
     | '/rulesets/$rulesetId'
     | '/rulesets/new'
+    | '/settings/api'
     | '/users/$userId'
     | '/capabilities'
     | '/disciplines'
     | '/permissions'
     | '/roles'
+    | '/rulesets'
+    | '/settings'
     | '/users'
     | '/rulesets/$rulesetId/versions/$versionId'
   id:
@@ -240,6 +282,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_auth'
     | '/_app/account'
+    | '/_app/settings'
     | '/_auth/forgot-password'
     | '/_auth/login'
     | '/_auth/register'
@@ -250,11 +293,14 @@ export interface FileRouteTypes {
     | '/_app/roles/$roleId'
     | '/_app/rulesets/$rulesetId'
     | '/_app/rulesets/new'
+    | '/_app/settings/api'
     | '/_app/users/$userId'
     | '/_app/capabilities/'
     | '/_app/disciplines/'
     | '/_app/permissions/'
     | '/_app/roles/'
+    | '/_app/rulesets/'
+    | '/_app/settings/'
     | '/_app/users/'
     | '/_app/rulesets/$rulesetId/versions/$versionId'
   fileRoutesById: FileRoutesById
@@ -292,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AppAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_auth/forgot-password': {
@@ -371,6 +424,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRolesRoleIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rulesets/': {
+      id: '/_app/rulesets/'
+      path: '/rulesets'
+      fullPath: '/rulesets/'
+      preLoaderRoute: typeof AppRulesetsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rulesets/$rulesetId': {
       id: '/_app/rulesets/$rulesetId'
       path: '/rulesets/$rulesetId'
@@ -384,6 +444,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/rulesets/new'
       preLoaderRoute: typeof AppRulesetsNewRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/api': {
+      id: '/_app/settings/api'
+      path: '/api'
+      fullPath: '/settings/api'
+      preLoaderRoute: typeof AppSettingsApiRouteImport
+      parentRoute: typeof AppSettingsRoute
     }
     '/_app/users/': {
       id: '/_app/users/'
@@ -409,6 +483,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSettingsRouteChildren {
+  AppSettingsApiRoute: typeof AppSettingsApiRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsApiRoute: AppSettingsApiRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
+  AppSettingsRouteChildren,
+)
+
 interface AppRulesetsRulesetIdRouteChildren {
   AppRulesetsRulesetIdVersionsVersionIdRoute: typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -423,6 +511,7 @@ const AppRulesetsRulesetIdRouteWithChildren =
 
 interface AppRouteChildren {
   AppAccountRoute: typeof AppAccountRoute
+  AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppDisciplinesDisciplineIdRoute: typeof AppDisciplinesDisciplineIdRoute
   AppModalitiesModalityIdRoute: typeof AppModalitiesModalityIdRoute
@@ -434,11 +523,13 @@ interface AppRouteChildren {
   AppDisciplinesIndexRoute: typeof AppDisciplinesIndexRoute
   AppPermissionsIndexRoute: typeof AppPermissionsIndexRoute
   AppRolesIndexRoute: typeof AppRolesIndexRoute
+  AppRulesetsIndexRoute: typeof AppRulesetsIndexRoute
   AppUsersIndexRoute: typeof AppUsersIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAccountRoute: AppAccountRoute,
+  AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppDisciplinesDisciplineIdRoute: AppDisciplinesDisciplineIdRoute,
   AppModalitiesModalityIdRoute: AppModalitiesModalityIdRoute,
@@ -450,6 +541,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDisciplinesIndexRoute: AppDisciplinesIndexRoute,
   AppPermissionsIndexRoute: AppPermissionsIndexRoute,
   AppRolesIndexRoute: AppRolesIndexRoute,
+  AppRulesetsIndexRoute: AppRulesetsIndexRoute,
   AppUsersIndexRoute: AppUsersIndexRoute,
 }
 

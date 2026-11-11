@@ -1,23 +1,38 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Delete02Icon, MoreHorizontalCircle01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
+import { Hint } from "@/components/app/hint";
 import {
   NamedResourceDialog,
   type NamedResourceInput,
 } from "@/components/app/named-resource-dialog";
-import { ErrorNotice, Loading, PageHeader } from "@/components/app/page";
+import { AccessTabs } from "@/components/app/access-tabs";
+import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
 import { queryKeys } from "@/lib/api/queries";
 import type { RoleAttributes } from "@/lib/api/resources";
 import { roles } from "@/lib/api/resources";
 
-export const Route = createFileRoute("/_app/roles/")({ component: RolesPage });
+export const Route = createFileRoute("/_app/roles/")({
+  head: () => ({ meta: [{ title: "Roles · Sports" }] }),
+  component: RolesPage,
+});
 
 function RolesPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | undefined>();
   const list = useQuery({ queryKey: queryKeys.roles, queryFn: roles.list });
 
   const create = useMutation({
@@ -30,56 +45,89 @@ function RolesPage() {
 
   const remove = useMutation({
     mutationFn: (id: string) => roles.remove(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.roles }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.roles });
+      setRemoving(undefined);
+    },
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title="Roles"
-        description="Groups of permissions that accounts can receive."
-        actions={<Button onClick={() => setCreating(true)}>New role</Button>}
+        title="Gestión de usuarios"
+        description="Las cuentas, los roles y los permisos que gobiernan el acceso a la API."
+        actions={<Button onClick={() => setCreating(true)}>Nuevo rol</Button>}
       />
 
-      {remove.error ? <ErrorNotice error={remove.error} /> : null}
-      {list.isPending ? <Loading /> : null}
-      {list.error ? <ErrorNotice error={list.error} /> : null}
+      <AccessTabs active="roles" />
+
+      {list.error ? <ErrorNotice error={list.error} onRetry={() => list.refetch()} /> : null}
+      {list.isPending ? <TableSkeleton /> : null}
 
       {list.data ? (
         <DataTable<RoleAttributes & { id: string }>
           rows={list.data.data.map((item) => ({ ...item.attributes, id: item.id }))}
           getKey={(row) => row.id}
-          empty="No roles yet."
+          empty="Todavía no hay roles."
+          emptyHint="Los roles agrupan permisos para concederlos de una vez."
+          emptyAction={
+            <Button size="sm" onClick={() => setCreating(true)}>
+              Nuevo rol
+            </Button>
+          }
           columns={[
             {
-              header: "Name",
+              header: "Nombre",
               cell: (row) => (
                 <Link
                   to="/roles/$roleId"
                   params={{ roleId: row.id }}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="inline-block max-w-md font-medium underline-offset-4 hover:underline"
                 >
-                  {row.name}
+                  <Hint label={row.name} className="block truncate">
+                    {row.name}
+                  </Hint>
                 </Link>
               ),
             },
-            { header: "Description", cell: (row) => row.description || "—" },
             {
-              header: "",
-              className: "w-24 text-right",
+              header: "Descripción",
               cell: (row) => (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={remove.isPending}
-                  onClick={() => {
-                    if (window.confirm(`Delete role ${row.name}?`)) {
-                      remove.mutate(row.id);
-                    }
-                  }}
+                <Hint
+                  label={row.description || undefined}
+                  className="text-muted-foreground block max-w-md truncate"
                 >
-                  Delete
-                </Button>
+                  {row.description || "—"}
+                </Hint>
+              ),
+            },
+            {
+              header: <span className="sr-only">Acciones</span>,
+              className: "w-12 text-right",
+              cell: (row) => (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="ml-auto"
+                        aria-label={`Acciones de ${row.name}`}
+                      />
+                    }
+                  >
+                    <HugeiconsIcon icon={MoreHorizontalCircle01Icon} strokeWidth={2} />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => setRemoving({ id: row.id, name: row.name })}
+                    >
+                      <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+                      Eliminar rol
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               ),
             },
           ]}
@@ -89,12 +137,25 @@ function RolesPage() {
       <NamedResourceDialog
         open={creating}
         onOpenChange={setCreating}
-        title="New role"
-        description="The name must be unique."
-        submitLabel="Create role"
+        title="Nuevo rol"
+        description="La convención es usar nombres en minúsculas; el nombre debe ser único."
+        submitLabel="Crear rol"
         isPending={create.isPending}
         error={create.error}
         onSubmit={(values) => create.mutate(values)}
+      />
+
+      <ConfirmDialog
+        open={removing !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(undefined);
+        }}
+        title={`¿Eliminar ${removing?.name ?? "el rol"}?`}
+        description="Las cuentas pierden los permisos que reciben mediante este rol. No se puede deshacer."
+        confirmLabel="Eliminar rol"
+        isPending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => removing && remove.mutate(removing.id)}
       />
     </div>
   );

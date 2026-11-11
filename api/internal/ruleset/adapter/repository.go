@@ -49,6 +49,36 @@ func (r *RulesetRepository) ByID(ctx context.Context, id string) (domain.Ruleset
 	return toRulesetDomain(model), nil
 }
 
+// rulesetSortColumns maps the public sort fields of a ruleset list to their
+// SQL expressions.
+var rulesetSortColumns = map[string]string{
+	"code":       "rs.code",
+	"name":       "LOWER(rs.name)",
+	"created_at": "rs.created_at",
+}
+
+// List returns one page of ruleset identities in the requested order. The
+// count is the number of identities before paging.
+func (r *RulesetRepository) List(ctx context.Context, page query.Page, sorts []query.Sort) ([]domain.Ruleset, int, error) {
+	total, err := r.db.NewSelect().Model((*rulesetModel)(nil)).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count rulesets: %w", err)
+	}
+	var models []rulesetModel
+	if err := r.db.NewSelect().Model(&models).
+		Order(database.OrderBy(sorts, rulesetSortColumns, "rs.created_at ASC, rs.code ASC", "rs.id ASC")...).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
+		Scan(ctx); err != nil {
+		return nil, 0, fmt.Errorf("list rulesets: %w", err)
+	}
+
+	rulesets := make([]domain.Ruleset, 0, len(models))
+	for _, model := range models {
+		rulesets = append(rulesets, toRulesetDomain(model))
+	}
+	return rulesets, int(total), nil
+}
+
 // VersionRepository stores revision history and drafts in the Bun database.
 type VersionRepository struct {
 	db bun.IDB
@@ -144,7 +174,7 @@ func (r *VersionRepository) List(ctx context.Context, rulesetID string, page que
 	var models []versionModel
 	if err := r.db.NewSelect().Model(&models).
 		Where("rv.ruleset_id = ?", rulesetID).
-		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC", "rv.id ASC")).
+		Order(database.OrderBy(sorts, versionSortColumns, "rv.revision ASC", "rv.id ASC")...).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list ruleset versions: %w", err)
@@ -296,7 +326,7 @@ func (r *VersionRepository) Transitions(ctx context.Context, versionID string, p
 	var rows []transitionModel
 	if err := r.db.NewSelect().Model(&rows).
 		Where("rvt.ruleset_version_id = ?", versionID).
-		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC", "rvt.id ASC")).
+		Order(database.OrderBy(sorts, transitionSortColumns, "rvt.id ASC", "rvt.id ASC")...).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list transition audit: %w", err)

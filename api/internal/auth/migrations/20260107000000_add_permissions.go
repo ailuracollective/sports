@@ -66,8 +66,8 @@ func addPermissions(ctx context.Context, db *bun.DB) error {
 		name        string
 		description string
 	}{
-		{name: domain.RoleUserName, description: "Regular account"},
-		{name: domain.RoleAdminName, description: "Full access"},
+		{name: domain.RoleUserName, description: "Cuenta estándar"},
+		{name: domain.RoleAdminName, description: "Acceso completo"},
 	} {
 		roleID := uuid.NewString()
 		roleIDs[role.name] = roleID

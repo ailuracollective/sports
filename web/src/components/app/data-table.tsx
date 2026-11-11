@@ -1,4 +1,12 @@
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/shadcn/empty";
+import { surfaceClass } from "@/components/app/page";
+import {
   Table,
   TableBody,
   TableCell,
@@ -8,7 +16,7 @@ import {
 } from "@/components/shadcn/table";
 
 export type Column<TRow> = {
-  header: string;
+  header: React.ReactNode;
   cell: (row: TRow) => React.ReactNode;
   className?: string;
 };
@@ -18,23 +26,39 @@ export function DataTable<TRow>({
   rows,
   getKey,
   empty,
+  emptyHint,
+  emptyAction,
 }: {
   columns: Array<Column<TRow>>;
   rows: TRow[];
   getKey: (row: TRow) => string;
   empty: string;
+  emptyHint?: string;
+  emptyAction?: React.ReactNode;
 }) {
   if (rows.length === 0) {
-    return <p className="text-muted-foreground py-6 text-sm">{empty}</p>;
+    return (
+      <Empty className="border border-dashed p-10">
+        <EmptyHeader>
+          <EmptyTitle className="text-base">{empty}</EmptyTitle>
+          {emptyHint ? <EmptyDescription>{emptyHint}</EmptyDescription> : null}
+        </EmptyHeader>
+        {emptyAction ? <EmptyContent>{emptyAction}</EmptyContent> : null}
+      </Empty>
+    );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border">
+    <div className={surfaceClass}>
       <Table>
         <TableHeader>
-          <TableRow>
-            {columns.map((column) => (
-              <TableHead key={column.header} className={column.className}>
+          <TableRow className="hover:bg-transparent">
+            {columns.map((column, index) => (
+              <TableHead
+                key={index}
+                className={column.className ? `px-4 ${column.className}` : "px-4"}
+                scope="col"
+              >
                 {column.header}
               </TableHead>
             ))}
@@ -43,8 +67,11 @@ export function DataTable<TRow>({
         <TableBody>
           {rows.map((row) => (
             <TableRow key={getKey(row)}>
-              {columns.map((column) => (
-                <TableCell key={column.header} className={column.className}>
+              {columns.map((column, index) => (
+                <TableCell
+                  key={index}
+                  className={column.className ? `px-4 ${column.className}` : "px-4"}
+                >
                   {column.cell(row)}
                 </TableCell>
               ))}

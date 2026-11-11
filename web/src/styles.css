@@ -1,10 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -21,6 +23,12 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -35,7 +43,7 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-4xl: 20px;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -48,38 +56,44 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f0efed;
+  --foreground: #17181a;
+  --card: #ffffff;
+  --card-foreground: #17181a;
+  --popover: #ffffff;
+  --popover-foreground: #17181a;
+  --primary: #17181a;
+  --primary-foreground: #fafafa;
+  --secondary: #ecebe8;
+  --secondary-foreground: #17181a;
+  --muted: #ecebe8;
+  --muted-foreground: #5f5e5b;
+  --accent: #efeeeb;
+  --accent-foreground: #17181a;
+  --destructive: oklch(0.52 0.2 27.325);
+  --destructive-foreground: #ffffff;
+  --success: oklch(0.508 0.118 165.612);
+  --success-foreground: #ffffff;
+  --warning: oklch(0.66 0.17 80);
+  --warning-foreground: #17181a;
+  --brand: #f4551b;
+  --brand-foreground: #ffffff;
+  --border: #e6e5e2;
+  --input: #ecebe8;
+  --ring: #8a8985;
+  --chart-1: #f4551b;
+  --chart-2: #17181a;
+  --chart-3: #8a8985;
+  --chart-4: #f7a072;
+  --chart-5: #d6d5d1;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17181a;
+  --sidebar-primary: #17181a;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #ecebe8;
+  --sidebar-accent-foreground: #17181a;
+  --sidebar-border: #e6e5e2;
+  --sidebar-ring: #8a8985;
 }
 
 .dark {
@@ -99,6 +113,10 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.765 0.135 165);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.78 0.15 80);
+  --warning-foreground: oklch(0.145 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -122,6 +140,42 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+  }
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+}
+
+/* Reference world: controls are capsules; only panels keep a rectangular radius. */
+[data-slot="button"],
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="badge"] {
+  border-radius: 999px;
+}
+
+/* shadcn's ring is 30% opacity (~1.3:1 on paper); an ink outline keeps focus
+   above the 3:1 non-text minimum without restyling every vendored primitive. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not(main)):focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* Reduced motion keeps colour and opacity feedback, drops movement and scale. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, box-shadow, opacity !important;
+    transition-duration: 150ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-slot="button"]:active {
+    transform: none !important;
   }
 }

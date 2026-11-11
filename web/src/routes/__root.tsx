@@ -2,6 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
 import { Providers } from "@/components/app/providers";
+import { NotFoundPage, RouteError } from "@/components/app/page";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -20,12 +21,20 @@ export const Route = createRootRoute({
     links: [{ rel: "stylesheet", href: appCss }],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: NotFoundPage,
+  errorComponent: RouteError,
 });
+
+// Runs before the body paints so a dark preference never flashes light. It
+// duplicates the decision in src/lib/theme.ts, which takes over after
+// hydration; keep the storage key in sync.
+const themeScript = `(function(){try{var s=localStorage.getItem("sports.theme"),d=s==="dark"||(s!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches),e=document.documentElement;e.classList.toggle("dark",d);e.style.colorScheme=d?"dark":"light"}catch(_){}})()`;
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />
       </head>
       <body>

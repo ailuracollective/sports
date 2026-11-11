@@ -1,19 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import {
   NamedResourceDialog,
   type NamedResourceInput,
 } from "@/components/app/named-resource-dialog";
-import { ErrorNotice, Loading, PageHeader } from "@/components/app/page";
+import { BackLink, ErrorNotice, PageHeader, PageSkeleton } from "@/components/app/page";
 import { PermissionChecklist } from "@/components/app/permission-checklist";
 import { Button } from "@/components/shadcn/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/shadcn/card";
 import { queryKeys } from "@/lib/api/queries";
 import { permissions, roles } from "@/lib/api/resources";
 
 export const Route = createFileRoute("/_app/roles/$roleId")({
+  head: () => ({ meta: [{ title: "Rol · Sports" }] }),
   component: RoleDetailPage,
 });
 
@@ -22,6 +23,7 @@ function RoleDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   const role = useQuery({
     queryKey: queryKeys.role(roleId),
@@ -58,67 +60,77 @@ function RoleDetailPage() {
     },
   });
 
-  if (role.isPending) return <Loading />;
-  if (role.error) return <ErrorNotice error={role.error} />;
+  if (role.isPending) return <PageSkeleton />;
+  if (role.error) {
+    return <ErrorNotice error={role.error} onRetry={() => role.refetch()} />;
+  }
 
   const selected = new Set(assigned.data?.data.map((item) => item.id) ?? []);
 
   return (
     <div className="space-y-6">
       <PageHeader
+        back={<BackLink to="/roles">Roles</BackLink>}
         title={role.data.data.attributes.name}
-        description={role.data.data.attributes.description}
+        description={role.data.data.attributes.description || "Sin descripción."}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              Edit
+              Editar
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={remove.isPending}
-              onClick={() => {
-                if (window.confirm("Delete this role?")) remove.mutate();
-              }}
-            >
-              Delete
+            <Button variant="destructive" size="sm" onClick={() => setRemoving(true)}>
+              Eliminar
             </Button>
-            <Link to="/roles" className="text-muted-foreground text-sm hover:underline">
-              Back
-            </Link>
           </>
         }
       />
 
-      {remove.error ? <ErrorNotice error={remove.error} /> : null}
+      {sync.error ? <ErrorNotice error={sync.error} /> : null}
+      {allPermissions.error ? (
+        <ErrorNotice error={allPermissions.error} onRetry={() => allPermissions.refetch()} />
+      ) : null}
+      {assigned.error ? (
+        <ErrorNotice error={assigned.error} onRetry={() => assigned.refetch()} />
+      ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Permissions</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {sync.error ? <ErrorNotice error={sync.error} /> : null}
-          <PermissionChecklist
-            items={allPermissions.data?.data ?? []}
-            selected={selected}
-            disabled={sync.isPending || allPermissions.isPending}
-            onChange={(next) => sync.mutate([...next])}
-          />
-        </CardContent>
-      </Card>
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium">Permisos</h2>
+          <p className="text-muted-foreground text-xs">
+            Se aplican a todas las cuentas con este rol.
+          </p>
+        </div>
+        <PermissionChecklist
+          items={allPermissions.data?.data ?? []}
+          selected={selected}
+          disabled={sync.isPending || allPermissions.isPending || assigned.isPending}
+          onChange={(next) => sync.mutate([...next])}
+        />
+      </section>
 
       <NamedResourceDialog
         open={editing}
         onOpenChange={setEditing}
-        title="Edit role"
+        title="Editar rol"
         initial={{
           name: role.data.data.attributes.name,
           description: role.data.data.attributes.description,
         }}
-        submitLabel="Save role"
+        submitLabel="Guardar rol"
         isPending={update.isPending}
         error={update.error}
         onSubmit={(values) => update.mutate(values)}
+      />
+
+      <ConfirmDialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={`¿Eliminar ${role.data.data.attributes.name}?`}
+        description="Las cuentas pierden los permisos que reciben mediante este rol. No se puede deshacer."
+        confirmLabel="Eliminar rol"
+        isPending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => remove.mutate()}
       />
     </div>
   );

@@ -89,7 +89,8 @@ Constraints and known limits, documented in the READMEs:
 
 Open product decisions, not invented here:
 
-- "Sports" is a working name; no logo, palette or identity exists.
+- "Sports" is a working name; the palette and shell come from the pinned
+  reference, but no logo, type licence or identity assets exist yet.
 - The federation context is described generically: no organization, country or
   specific governing body has been confirmed.
 - No external (non-federation) API consumers, public site or athlete-facing
@@ -99,7 +100,9 @@ Open product decisions, not invented here:
 
 - Product name: "Sports" (working name, may change).
 - Staff-facing UI copy is Spanish; everything else is English.
-- No logo, typography, palette, voice guidelines or brand assets exist yet.
+- The visual world follows a user-pinned reference (the Finexy dashboard): warm
+  grey ground, white frame and panels, black capsules, orange mark. No logo file,
+  type licence or brand assets exist; the mark is an icon tile rendered in code.
 
 ## Evidence on Hand
 

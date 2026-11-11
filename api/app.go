@@ -41,7 +41,13 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		return nil, err
 	}
 	docs.Register(r)
-	health.Register(r)
+	health.Register(r, health.Deps{
+		Database: func(ctx context.Context) error { return db.PingContext(ctx) },
+		Cache:    cacheProbe(store),
+		// Password reset email is asynchronous; "configured" only says a real
+		// transport exists, not that the provider is reachable right now.
+		MailConfigured: cfg.MailAdapter == "smtp",
+	})
 
 	capabilityRegistry := capability.NewRegistry()
 	if err := capabilityRegistry.Register(builtin.Definitions()...); err != nil {
@@ -177,4 +183,13 @@ func newStateMachines() (statemachine.Service, error) {
 		return nil, fmt.Errorf("idempotency state machine: %w", err)
 	}
 	return machines, nil
+}
+
+// cacheProbe adapts an optional cache store into a health probe. A deployment
+// without a cache reports the service as disabled instead of down.
+func cacheProbe(store cache.Store) func(context.Context) error {
+	if store == nil {
+		return nil
+	}
+	return store.Ping
 }

@@ -7,17 +7,20 @@ import { z } from "zod";
 
 import { DataTable } from "@/components/app/data-table";
 import { FormField } from "@/components/app/form-field";
-import { ErrorNotice, Loading, PageHeader } from "@/components/app/page";
+import { Hint } from "@/components/app/hint";
+import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/shadcn/dialog";
 import { Input } from "@/components/shadcn/input";
+import { Spinner } from "@/components/shadcn/spinner";
 import { Textarea } from "@/components/shadcn/textarea";
 import { queryKeys } from "@/lib/api/queries";
 import type { DisciplineAttributes } from "@/lib/api/resources";
@@ -26,16 +29,17 @@ import { disciplines } from "@/lib/api/resources";
 const schema = z.object({
   code: z
     .string()
-    .min(2, "At least 2 characters")
+    .min(2, "Mínimo 2 caracteres")
     .max(64)
-    .regex(/^[a-z][a-z0-9_-]*$/, "Lowercase letters, digits, _ or -"),
-  name: z.string().min(1, "Enter a name").max(120),
+    .regex(/^[a-z][a-z0-9_-]*$/, "Minúsculas, dígitos, _ o -"),
+  name: z.string().min(1, "Introduce un nombre").max(120),
   description: z.string().max(255).optional(),
 });
 
 type CreateInput = z.infer<typeof schema>;
 
 export const Route = createFileRoute("/_app/disciplines/")({
+  head: () => ({ meta: [{ title: "Disciplinas · Sports" }] }),
   component: DisciplinesPage,
 });
 
@@ -48,46 +52,74 @@ function DisciplinesPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title="Disciplines"
-        description="Catalog entries; the code is immutable."
-        actions={<Button onClick={() => setCreating(true)}>New discipline</Button>}
+        title="Disciplinas"
+        description="El catálogo del que cuelga cada regla. Cada disciplina agrupa sus modalidades; el código es inmutable."
+        actions={<Button onClick={() => setCreating(true)}>Nueva disciplina</Button>}
       />
 
-      {list.isPending ? <Loading /> : null}
-      {list.error ? <ErrorNotice error={list.error} /> : null}
+      {list.error ? <ErrorNotice error={list.error} onRetry={() => list.refetch()} /> : null}
+      {list.isPending ? <TableSkeleton /> : null}
 
       {list.data ? (
         <DataTable<DisciplineAttributes & { id: string }>
           rows={list.data.data.map((item) => ({ ...item.attributes, id: item.id }))}
           getKey={(row) => row.id}
-          empty="No disciplines yet."
+          empty="Todavía no hay disciplinas."
+          emptyHint="Una disciplina es la cima del catálogo: agrupa modalidades y de ellas cuelgan los reglamentos."
+          emptyAction={
+            <Button size="sm" onClick={() => setCreating(true)}>
+              Nueva disciplina
+            </Button>
+          }
           columns={[
             {
-              header: "Name",
+              header: "Nombre",
               cell: (row) => (
                 <Link
                   to="/disciplines/$disciplineId"
                   params={{ disciplineId: row.id }}
-                  className="font-medium underline-offset-4 hover:underline"
+                  className="inline-block max-w-md font-medium underline-offset-4 hover:underline"
                 >
-                  {row.name}
+                  <Hint label={row.name} className="block truncate">
+                    {row.name}
+                  </Hint>
                 </Link>
               ),
             },
             {
-              header: "Code",
+              header: "Código",
               cell: (row) => <span className="font-mono text-xs">{row.code}</span>,
             },
-            { header: "Source", cell: (row) => <Badge variant="secondary">{row.source}</Badge> },
             {
-              header: "State",
+              header: "Descripción",
               cell: (row) => (
-                <Badge variant={row.active ? "default" : "outline"}>
-                  {row.active ? "active" : "inactive"}
+                <Hint
+                  label={row.description || undefined}
+                  className="text-muted-foreground block max-w-md truncate"
+                >
+                  {row.description || "—"}
+                </Hint>
+              ),
+            },
+            {
+              header: "Estado",
+              cell: (row) => (
+                <Badge variant={row.active ? "secondary" : "outline"}>
+                  {row.active ? "Activa" : "Inactiva"}
                 </Badge>
               ),
+              className: "w-28",
+            },
+            {
+              header: "Origen",
+              cell: (row) => (
+                <span className="text-muted-foreground text-xs">
+                  {row.source === "builtin" ? "Integrada" : "Personalizada"}
+                </span>
+              ),
+              className: "w-32",
             },
           ]}
         />
@@ -131,20 +163,27 @@ function CreateDisciplineDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New discipline</DialogTitle>
+          <DialogTitle>Nueva disciplina</DialogTitle>
+          <DialogDescription>
+            El código es permanente. Elígelo tal como lo dirá la gente.
+          </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={form.handleSubmit((values) => create.mutate(values))}>
           <FormField
-            label="Code"
-            hint="Immutable and unique."
+            label="Código"
+            hint="Inmutable y único. Minúsculas, dígitos, _ o -."
             error={form.formState.errors.code?.message}
           >
-            <Input placeholder="football" {...form.register("code")} />
+            <Input autoFocus placeholder="futbol" {...form.register("code")} />
           </FormField>
-          <FormField label="Name" error={form.formState.errors.name?.message}>
-            <Input placeholder="Football" {...form.register("name")} />
+          <FormField label="Nombre" error={form.formState.errors.name?.message}>
+            <Input placeholder="Fútbol" {...form.register("name")} />
           </FormField>
-          <FormField label="Description" error={form.formState.errors.description?.message}>
+          <FormField
+            label="Descripción"
+            hint="Opcional. Se muestra en el catálogo."
+            error={form.formState.errors.description?.message}
+          >
             <Textarea rows={3} {...form.register("description")} />
           </FormField>
 
@@ -152,10 +191,11 @@ function CreateDisciplineDialog({
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Cancelar
             </Button>
             <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? "Creating…" : "Create discipline"}
+              {create.isPending ? <Spinner /> : null}
+              Crear disciplina
             </Button>
           </DialogFooter>
         </form>

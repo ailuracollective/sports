@@ -76,6 +76,14 @@ func toRulesetResource(ruleset domain.Ruleset) *rulesetResource {
 	}
 }
 
+func toRulesetResources(rulesets []domain.Ruleset) []*rulesetResource {
+	resources := make([]*rulesetResource, 0, len(rulesets))
+	for _, ruleset := range rulesets {
+		resources = append(resources, toRulesetResource(ruleset))
+	}
+	return resources
+}
+
 func toVersionResource(version domain.Version) *versionResource {
 	values := make([]*capabilityValue, 0, len(version.Capabilities))
 	for _, value := range version.Capabilities {

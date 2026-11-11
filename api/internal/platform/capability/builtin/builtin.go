@@ -14,8 +14,8 @@ func Definitions() []capability.Definition {
 		{
 			Code:        "participants.sides",
 			Version:     1,
-			Name:        "Participant sides",
-			Description: "How many competitors or teams play on each side.",
+			Name:        "Lados participantes",
+			Description: "Cuántos competidores o equipos juegan en cada lado.",
 			Parameters: []capability.Parameter{
 				{Name: "per_side", Type: capability.ParameterTypeInteger, Required: true},
 			},
@@ -24,8 +24,8 @@ func Definitions() []capability.Definition {
 		{
 			Code:        "match.periods",
 			Version:     1,
-			Name:        "Match periods",
-			Description: "Fixed-length periods in a match.",
+			Name:        "Períodos del partido",
+			Description: "Períodos de duración fija dentro de un partido.",
 			Parameters: []capability.Parameter{
 				{Name: "count", Type: capability.ParameterTypeInteger, Required: true},
 				{Name: "duration_seconds", Type: capability.ParameterTypeInteger, Required: true},
@@ -35,8 +35,8 @@ func Definitions() []capability.Definition {
 		{
 			Code:        "match.sets",
 			Version:     1,
-			Name:        "Match sets",
-			Description: "Set-based scoring.",
+			Name:        "Sets del partido",
+			Description: "Puntuación por sets.",
 			Parameters: []capability.Parameter{
 				{Name: "best_of", Type: capability.ParameterTypeInteger, Required: true},
 				{Name: "points_per_set", Type: capability.ParameterTypeInteger, Required: true},
@@ -46,8 +46,8 @@ func Definitions() []capability.Definition {
 		{
 			Code:        "match.rounds",
 			Version:     1,
-			Name:        "Match rounds",
-			Description: "Round-based scoring.",
+			Name:        "Rondas del partido",
+			Description: "Puntuación por rondas.",
 			Parameters: []capability.Parameter{
 				{Name: "count", Type: capability.ParameterTypeInteger, Required: true},
 				{Name: "duration_seconds", Type: capability.ParameterTypeInteger, Required: true},
@@ -57,14 +57,59 @@ func Definitions() []capability.Definition {
 		{
 			Code:        "scoring.points",
 			Version:     1,
-			Name:        "Point scoring",
-			Description: "A match is decided by points.",
+			Name:        "Puntuación por puntos",
+			Description: "El partido se decide por puntos.",
+		},
+		{
+			Code:        "match.substitutions",
+			Version:     1,
+			Name:        "Sustituciones",
+			Description: "Sustitutos permitidos, amistosos 'A' y ventanas de cambio.",
+			Parameters: []capability.Parameter{
+				{Name: "max_used", Type: capability.ParameterTypeInteger, Required: true},
+				{Name: "friendly_max_used", Type: capability.ParameterTypeInteger, Required: true},
+				{Name: "friendly_max_used_with_agreement", Type: capability.ParameterTypeInteger, Required: true},
+				{Name: "opportunities", Type: capability.ParameterTypeInteger, Required: true},
+			},
+			Validate: atLeastOne("max_used", "friendly_max_used", "friendly_max_used_with_agreement", "opportunities"),
+		},
+		{
+			Code:        "match.substitution_exit",
+			Version:     1,
+			Name:        "Salida del sustituido",
+			Description: "Tiempo máximo para abandonar el campo tras el cambio; el sustituto espera un minuto.",
+			Parameters: []capability.Parameter{
+				{Name: "seconds", Type: capability.ParameterTypeInteger, Required: true},
+			},
+			Requires: []string{"match.substitutions"},
+			Validate: atLeastOne("seconds"),
+		},
+		{
+			Code:        "restart.countdown",
+			Version:     1,
+			Name:        "Cuenta atrás de reinicios",
+			Description: "Cuenta atrás visible en saques de banda y de meta; al agotarse, el saque pasa al rival.",
+			Parameters: []capability.Parameter{
+				{Name: "seconds", Type: capability.ParameterTypeInteger, Required: true},
+			},
+			Validate: atLeastOne("seconds"),
+		},
+		{
+			Code:        "officiating.var",
+			Version:     1,
+			Name:        "Asistencia de video (VAR)",
+			Description: "Revisiones opcionales del VAR definidas por la competición.",
+			Parameters: []capability.Parameter{
+				{Name: "second_yellow", Type: capability.ParameterTypeBoolean, Required: true},
+				{Name: "mistaken_identity", Type: capability.ParameterTypeBoolean, Required: true},
+				{Name: "corner_kick", Type: capability.ParameterTypeBoolean, Required: true},
+			},
 		},
 		{
 			Code:        "match.turns",
 			Version:     1,
-			Name:        "Turn-based play",
-			Description: "Players alternate turns without sides or periods.",
+			Name:        "Juego por turnos",
+			Description: "Los jugadores alternan turnos sin lados ni períodos.",
 		},
 	}
 }

@@ -4,11 +4,11 @@ export const Route = createFileRoute("/_auth")({ component: AuthLayout });
 
 function AuthLayout() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6">
-        <Link to="/login" className="block text-center text-lg font-semibold tracking-tight">
-          Sports
-        </Link>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <Link to="/login" className="text-base font-semibold tracking-tight">
+        Sports
+      </Link>
+      <div className="w-full max-w-sm">
         <Outlet />
       </div>
     </div>

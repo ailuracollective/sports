@@ -21,6 +21,14 @@ type capabilitySeed struct {
 	Parameters map[string]any
 }
 
+// rulesetSeed is one built-in draft template owned by a modality.
+type rulesetSeed struct {
+	Code         string
+	Name         string
+	Description  string
+	Capabilities []capabilitySeed
+}
+
 // Bootstrap seeds the built-in football and basketball definitions. It is
 // idempotent: existing rows are left untouched, so administrator edits
 // survive re-initialization and a second call changes nothing. A capability
@@ -139,28 +147,73 @@ func Bootstrap(args ...any) error {
 		disciplineName string
 		modalityCode   string
 		modalityName   string
-		capabilities   []capabilitySeed
+		rulesets       []rulesetSeed
 	}{
 		{
 			disciplineCode: "football",
-			disciplineName: "Football",
+			disciplineName: "Fútbol",
 			modalityCode:   "football-11",
-			modalityName:   "11-a-side",
-			capabilities: []capabilitySeed{
-				{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": 11}},
-				{Code: "match.periods", Version: 1, Parameters: map[string]any{"count": 2, "duration_seconds": 2700}},
-				{Code: "scoring.points", Version: 1, Parameters: map[string]any{}},
+			modalityName:   "Fútbol 11",
+			rulesets: []rulesetSeed{
+				{
+					Code:        "default",
+					Name:        "Plantilla predeterminada",
+					Description: "Plantilla de borrador integrada. Los parámetros de reglas son valores predeterminados configurables, no reglamentos oficiales.",
+					Capabilities: []capabilitySeed{
+						{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": 11}},
+						{Code: "match.periods", Version: 1, Parameters: map[string]any{"count": 2, "duration_seconds": 2700}},
+						{Code: "scoring.points", Version: 1, Parameters: map[string]any{}},
+					},
+				},
+				{
+					Code:        "fifa-2026",
+					Name:        "Reglas de Juego 2026/27",
+					Description: "Configuración derivada de las Reglas de Juego 2026/27 (IFAB/FIFA): 5 cambios (8 y hasta 11 en amistosos 'A'), 10 s de salida, 5 s en saques y VAR opcional.",
+					Capabilities: []capabilitySeed{
+						{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": 11}},
+						{Code: "match.periods", Version: 1, Parameters: map[string]any{"count": 2, "duration_seconds": 2700}},
+						{Code: "scoring.points", Version: 1, Parameters: map[string]any{}},
+						{
+							Code:    "match.substitutions",
+							Version: 1,
+							Parameters: map[string]any{
+								"max_used":                         5,
+								"friendly_max_used":                8,
+								"friendly_max_used_with_agreement": 11,
+								"opportunities":                    3,
+							},
+						},
+						{Code: "match.substitution_exit", Version: 1, Parameters: map[string]any{"seconds": 10}},
+						{Code: "restart.countdown", Version: 1, Parameters: map[string]any{"seconds": 5}},
+						{
+							Code:    "officiating.var",
+							Version: 1,
+							Parameters: map[string]any{
+								"second_yellow":     true,
+								"mistaken_identity": true,
+								"corner_kick":       false,
+							},
+						},
+					},
+				},
 			},
 		},
 		{
 			disciplineCode: "basketball",
-			disciplineName: "Basketball",
+			disciplineName: "Baloncesto",
 			modalityCode:   "basketball-3x3",
 			modalityName:   "3x3",
-			capabilities: []capabilitySeed{
-				{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": 3}},
-				{Code: "match.periods", Version: 1, Parameters: map[string]any{"count": 1, "duration_seconds": 600}},
-				{Code: "scoring.points", Version: 1, Parameters: map[string]any{}},
+			rulesets: []rulesetSeed{
+				{
+					Code:        "default",
+					Name:        "Plantilla predeterminada",
+					Description: "Plantilla de borrador integrada. Los parámetros de reglas son valores predeterminados configurables, no reglamentos oficiales.",
+					Capabilities: []capabilitySeed{
+						{Code: "participants.sides", Version: 1, Parameters: map[string]any{"per_side": 3}},
+						{Code: "match.periods", Version: 1, Parameters: map[string]any{"count": 1, "duration_seconds": 600}},
+						{Code: "scoring.points", Version: 1, Parameters: map[string]any{}},
+					},
+				},
 			},
 		},
 	}
@@ -175,8 +228,11 @@ func Bootstrap(args ...any) error {
 			if err != nil {
 				return err
 			}
-			if catalog != nil {
-				if err := ensureDraftRuleset(ctx, tx, catalog, modalityID, seed.modalityCode, seed.capabilities, now); err != nil {
+			if catalog == nil {
+				continue
+			}
+			for _, ruleset := range seed.rulesets {
+				if err := ensureDraftRuleset(ctx, tx, catalog, modalityID, seed.modalityCode, ruleset, now); err != nil {
 					return err
 				}
 			}
@@ -194,7 +250,7 @@ func ensureDiscipline(ctx context.Context, db bun.IDB, code, name string, now ti
 		return "", fmt.Errorf("lookup discipline %q: %w", code, err)
 	}
 	id = "discipline-" + code
-	description := "Built-in discipline. Rule parameters are configurable defaults, not official regulations."
+	description := "Disciplina integrada. Los parámetros de reglas son valores predeterminados configurables, no reglamentos oficiales."
 	if _, err := db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO disciplines (id, code, name, description, source, active, created_at, updated_at) VALUES (?, ?, ?, ?, 'builtin', 1, ?, ?)`,
 		id, code, name, description, now, now); err != nil {
@@ -214,7 +270,7 @@ func ensureModality(ctx context.Context, db bun.IDB, disciplineID, code, name st
 		return "", fmt.Errorf("lookup modality %q: %w", code, err)
 	}
 	id = "modality-" + code
-	description := "Built-in modality. Rule parameters are configurable defaults, not official regulations."
+	description := "Modalidad integrada. Los parámetros de reglas son valores predeterminados configurables, no reglamentos oficiales."
 	if _, err := db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO modalities (id, discipline_id, code, name, description, source, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'builtin', 1, ?, ?)`,
 		id, disciplineID, code, name, description, now, now); err != nil {
@@ -226,56 +282,60 @@ func ensureModality(ctx context.Context, db bun.IDB, disciplineID, code, name st
 	return id, nil
 }
 
-func ensureDraftRuleset(ctx context.Context, db bun.IDB, catalog capability.Catalog, modalityID, modalityCode string, capabilities []capabilitySeed, now time.Time) error {
-	bindings := make([]capability.Binding, 0, len(capabilities))
-	codes := make([]string, 0, len(capabilities))
-	for _, value := range capabilities {
+func ensureDraftRuleset(ctx context.Context, db bun.IDB, catalog capability.Catalog, modalityID, modalityCode string, seed rulesetSeed, now time.Time) error {
+	bindings := make([]capability.Binding, 0, len(seed.Capabilities))
+	for _, value := range seed.Capabilities {
 		params := value.Parameters
 		if params == nil {
 			params = map[string]any{}
 		}
 		if err := catalog.ValidateParameters(value.Code, value.Version, params); err != nil {
-			return fmt.Errorf("seed ruleset %q: %w", modalityCode, err)
+			return fmt.Errorf("seed ruleset %q: %w", modalityCode+"/"+seed.Code, err)
 		}
-		codes = append(codes, value.Code)
 		bindings = append(bindings, capability.Binding{Code: value.Code, Version: value.Version, Required: false})
 	}
 	if err := catalog.ValidateBindings(bindings); err != nil {
-		return fmt.Errorf("seed ruleset %q: %w", modalityCode, err)
+		return fmt.Errorf("seed ruleset %q: %w", modalityCode+"/"+seed.Code, err)
 	}
 
-	var rulesetID string
-	if err := db.QueryRowContext(ctx, `SELECT id FROM rulesets WHERE modality_id = ? AND code = ?`, modalityID, "default").Scan(&rulesetID); err == sql.ErrNoRows {
-		rulesetID = "ruleset-" + modalityCode
-		description := "Built-in draft template. Rule parameters are configurable defaults, not official regulations."
+	// The default template keeps the original ids, so pre-existing databases
+	// keep their rows untouched.
+	suffix := ""
+	if seed.Code != "default" {
+		suffix = "-" + seed.Code
+	}
+	rulesetID := "ruleset-" + modalityCode + suffix
+	versionID := "version-" + modalityCode + suffix
+
+	var existing string
+	if err := db.QueryRowContext(ctx, `SELECT id FROM rulesets WHERE modality_id = ? AND code = ?`, modalityID, seed.Code).Scan(&existing); err == sql.ErrNoRows {
 		if _, err := db.ExecContext(ctx,
 			`INSERT OR IGNORE INTO rulesets (id, modality_id, code, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			rulesetID, modalityID, "default", "Default template", description, now, now); err != nil {
-			return fmt.Errorf("seed ruleset %q: %w", modalityCode, err)
+			rulesetID, modalityID, seed.Code, seed.Name, seed.Description, now, now); err != nil {
+			return fmt.Errorf("seed ruleset %q: %w", modalityCode+"/"+seed.Code, err)
 		}
-		if err := db.QueryRowContext(ctx, `SELECT id FROM rulesets WHERE modality_id = ? AND code = ?`, modalityID, "default").Scan(&rulesetID); err != nil {
-			return fmt.Errorf("reload ruleset %q: %w", modalityCode, err)
+		if err := db.QueryRowContext(ctx, `SELECT id FROM rulesets WHERE modality_id = ? AND code = ?`, modalityID, seed.Code).Scan(&rulesetID); err != nil {
+			return fmt.Errorf("reload ruleset %q: %w", modalityCode+"/"+seed.Code, err)
 		}
 	} else if err != nil {
-		return fmt.Errorf("lookup ruleset %q: %w", modalityCode, err)
+		return fmt.Errorf("lookup ruleset %q: %w", modalityCode+"/"+seed.Code, err)
 	}
 
 	var count int
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM ruleset_versions WHERE ruleset_id = ?`, rulesetID).Scan(&count); err != nil {
-		return fmt.Errorf("count versions %q: %w", modalityCode, err)
+		return fmt.Errorf("count versions %q: %w", modalityCode+"/"+seed.Code, err)
 	}
 	if count > 0 {
 		return nil
 	}
 
-	versionID := "version-" + modalityCode
 	if _, err := db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO ruleset_versions (id, ruleset_id, revision, state, version, created_by, created_at, updated_at) VALUES (?, ?, ?, 'draft', 1, 'system', ?, ?)`,
 		versionID, rulesetID, 1, now, now); err != nil {
-		return fmt.Errorf("seed draft version %q: %w", modalityCode, err)
+		return fmt.Errorf("seed draft version %q: %w", modalityCode+"/"+seed.Code, err)
 	}
 
-	for _, value := range capabilities {
+	for _, value := range seed.Capabilities {
 		params := value.Parameters
 		if params == nil {
 			params = map[string]any{}

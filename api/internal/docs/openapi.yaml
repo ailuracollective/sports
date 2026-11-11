@@ -1547,6 +1547,31 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
   /api/admin/rulesets:
+    get:
+      tags:
+        - Admin Rulesets
+      operationId: listRulesets
+      summary: List every regulation identity
+      description: |
+        Requires a Bearer access token whose account holds the `rulesets.read`
+        permission. Returns every ruleset, whatever the state of its revisions, so
+        an administrator can reach a regulation without knowing its id. Supports
+        `page[number]`, `page[size]` and `sort` by `code`, `name` or `created_at`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every ruleset, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/RulesetsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Admin Rulesets
@@ -2934,6 +2959,21 @@ components:
                       - boolean
                   required:
                     type: boolean
+    RulesetsDocument:
+      type: object
+      description: JSON:API document wrapping a regulation identity collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ruleset"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
     RulesetDocument:
       type: object
       description: JSON:API document wrapping one regulation identity.

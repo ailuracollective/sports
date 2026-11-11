@@ -24,6 +24,7 @@ export const queryKeys = {
   modalities: (disciplineId: string) => ["disciplines", disciplineId, "modalities"] as const,
   modality: (id: string) => ["modalities", id] as const,
   capabilities: ["capabilities"] as const,
+  rulesets: ["rulesets"] as const,
   ruleset: (id: string) => ["rulesets", id] as const,
   rulesetVersions: (id: string) => ["rulesets", id, "versions"] as const,
   rulesetVersion: (id: string) => ["ruleset-versions", id] as const,

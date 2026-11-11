@@ -73,13 +73,13 @@ func TestBootstrapSeedsFreshDatabase(t *testing.T) {
 	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM ruleset_version_capabilities`).Scan(&caps); err != nil {
 		t.Fatal(err)
 	}
-	if disciplines != 2 || modalities != 2 || rulesets != 2 || versions != 2 || caps != 6 {
-		t.Fatalf("counts = disciplines %d modalities %d rulesets %d versions %d caps %d, want 2 2 2 2 6",
+	if disciplines != 2 || modalities != 2 || rulesets != 3 || versions != 3 || caps != 13 {
+		t.Fatalf("counts = disciplines %d modalities %d rulesets %d versions %d caps %d, want 2 2 3 3 13",
 			disciplines, modalities, rulesets, versions, caps)
 	}
 
 	var state string
-	if err := db.QueryRowContext(ctx, `SELECT rv.state FROM ruleset_versions rv JOIN rulesets r ON r.id = rv.ruleset_id JOIN modalities m ON m.id = r.modality_id WHERE m.code = 'football-11'`).Scan(&state); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT rv.state FROM ruleset_versions rv JOIN rulesets r ON r.id = rv.ruleset_id JOIN modalities m ON m.id = r.modality_id WHERE m.code = 'football-11' AND r.code = 'default'`).Scan(&state); err != nil {
 		t.Fatal(err)
 	}
 	if state != "draft" {
@@ -91,6 +91,49 @@ func TestBootstrapSeedsFreshDatabase(t *testing.T) {
 	}
 	if params != `{"per_side":11}` {
 		t.Errorf("football per_side params = %s, want {\"per_side\":11}", params)
+	}
+}
+
+func TestBootstrapSeedsFIFARuleset(t *testing.T) {
+	db, ctx := openBootstrapDB(t)
+
+	if err := Bootstrap(ctx, db, builtinCatalog(t)); err != nil {
+		t.Fatalf("Bootstrap() error = %v", err)
+	}
+
+	var name, state string
+	if err := db.QueryRowContext(ctx, `SELECT r.name, rv.state FROM rulesets r JOIN ruleset_versions rv ON rv.ruleset_id = r.id WHERE r.code = 'fifa-2026'`).Scan(&name, &state); err != nil {
+		t.Fatalf("lookup fifa-2026: %v", err)
+	}
+	if name != "Reglas de Juego 2026/27" {
+		t.Errorf("fifa-2026 name = %q", name)
+	}
+	if state != "draft" {
+		t.Errorf("fifa-2026 state = %q, want draft", state)
+	}
+
+	var caps int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM ruleset_version_capabilities WHERE ruleset_version_id = 'version-football-11-fifa-2026'`).Scan(&caps); err != nil {
+		t.Fatal(err)
+	}
+	if caps != 7 {
+		t.Errorf("fifa-2026 capabilities = %d, want 7", caps)
+	}
+
+	want := map[string]string{
+		"match.substitutions":     `{"friendly_max_used":8,"friendly_max_used_with_agreement":11,"max_used":5,"opportunities":3}`,
+		"match.substitution_exit": `{"seconds":10}`,
+		"restart.countdown":       `{"seconds":5}`,
+		"officiating.var":         `{"corner_kick":false,"mistaken_identity":true,"second_yellow":true}`,
+	}
+	for code, expected := range want {
+		var stored string
+		if err := db.QueryRowContext(ctx, `SELECT parameters FROM ruleset_version_capabilities WHERE capability_code = ? AND ruleset_version_id = 'version-football-11-fifa-2026'`, code).Scan(&stored); err != nil {
+			t.Fatalf("%s: %v", code, err)
+		}
+		if stored != expected {
+			t.Errorf("%s params = %s, want %s", code, stored, expected)
+		}
 	}
 }
 
@@ -131,8 +174,8 @@ func TestBootstrapIsIdempotentAndPreservesEdits(t *testing.T) {
 	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM rulesets`).Scan(&rulesets); err != nil {
 		t.Fatal(err)
 	}
-	if rulesets != 2 {
-		t.Errorf("rulesets = %d, want 2 (no duplicate templates)", rulesets)
+	if rulesets != 3 {
+		t.Errorf("rulesets = %d, want 3 (no duplicate templates)", rulesets)
 	}
 }
 

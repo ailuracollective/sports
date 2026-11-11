@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 )
 
@@ -72,13 +73,17 @@ type Sorter interface {
 	SortDescending() bool
 }
 
-// OrderBy renders an ORDER BY expression. columns maps API field names to SQL
-// expressions (they must be safe to interpolate); unknown fields are ignored
-// and fallback is used when no sort matches. Any trailing tieBreakers are
-// appended to every result, including the fallback, so equal sort values cannot
-// reorder page boundaries; pass the entity's unique key (for example
-// "perm.id ASC") to make pagination deterministic.
-func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, tieBreakers ...string) string {
+// OrderBy renders the arguments of bun's Order method. Each element is one
+// "expression DIRECTION" pair, because bun splits every argument at its first
+// space and treats the rest as the direction: a comma-joined string would drop
+// every column after the first. columns maps API field names to SQL expressions
+// (they must be safe to interpolate); unknown fields are ignored and fallback
+// is used when no sort matches. fallback may hold several comma-separated
+// expressions. Any trailing tieBreakers are appended to every result, including
+// the fallback, so equal sort values cannot reorder page boundaries; pass the
+// entity's unique key (for example "perm.id ASC") to make pagination
+// deterministic.
+func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, tieBreakers ...string) []string {
 	parts := make([]string, 0, len(sorts))
 	for _, sort := range sorts {
 		column, ok := columns[sort.SortField()]
@@ -92,19 +97,18 @@ func OrderBy[S Sorter](sorts []S, columns map[string]string, fallback string, ti
 		}
 		parts = append(parts, column)
 	}
-	tb := strings.Join(tieBreakers, ", ")
 	if len(parts) == 0 {
-		if tb == "" || strings.Contains(fallback, tb) {
-			return fallback
+		for _, expression := range strings.Split(fallback, ",") {
+			if expression = strings.TrimSpace(expression); expression != "" {
+				parts = append(parts, expression)
+			}
 		}
-		if fallback == "" {
-			return tb
+	}
+	for _, breaker := range tieBreakers {
+		if breaker == "" || slices.Contains(parts, breaker) {
+			continue
 		}
-		return fallback + ", " + tb
+		parts = append(parts, breaker)
 	}
-	result := strings.Join(parts, ", ")
-	if tb != "" && !strings.Contains(result, tb) {
-		result += ", " + tb
-	}
-	return result
+	return parts
 }

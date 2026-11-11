@@ -24,19 +24,19 @@ func addCatalogPermissions(ctx context.Context, db *bun.DB) error {
 		name        string
 		description string
 	}{
-		{name: "disciplines.read", description: "Read disciplines"},
-		{name: "disciplines.create", description: "Create disciplines"},
-		{name: "disciplines.update", description: "Update disciplines"},
-		{name: "disciplines.deactivate", description: "Deactivate disciplines"},
-		{name: "modalities.read", description: "Read modalities"},
-		{name: "modalities.create", description: "Create modalities"},
-		{name: "modalities.update", description: "Update modalities"},
-		{name: "modalities.deactivate", description: "Deactivate modalities"},
-		{name: "capabilities.read", description: "Read capabilities"},
-		{name: "rulesets.read", description: "Read rulesets"},
-		{name: "rulesets.create", description: "Create rulesets"},
-		{name: "rulesets.update", description: "Update rulesets"},
-		{name: "rulesets.publish", description: "Publish rulesets"},
+		{name: "disciplines.read", description: "Ver disciplinas"},
+		{name: "disciplines.create", description: "Crear disciplinas"},
+		{name: "disciplines.update", description: "Actualizar disciplinas"},
+		{name: "disciplines.deactivate", description: "Desactivar disciplinas"},
+		{name: "modalities.read", description: "Ver modalidades"},
+		{name: "modalities.create", description: "Crear modalidades"},
+		{name: "modalities.update", description: "Actualizar modalidades"},
+		{name: "modalities.deactivate", description: "Desactivar modalidades"},
+		{name: "capabilities.read", description: "Ver capacidades"},
+		{name: "rulesets.read", description: "Ver reglamentos"},
+		{name: "rulesets.create", description: "Crear reglamentos"},
+		{name: "rulesets.update", description: "Actualizar reglamentos"},
+		{name: "rulesets.publish", description: "Publicar reglamentos"},
 	} {
 		permissionID := uuid.NewString()
 		if _, err := db.ExecContext(ctx,

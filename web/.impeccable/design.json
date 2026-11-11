@@ -1,146 +1,131 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-11T06:40:00Z",
+  "generatedAt": "2026-11-11T07:05:00Z",
   "title": "Design System: Sports",
   "extensions": {
     "colorMeta": {
-      "ink": {
+      "ground": {
         "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "oklch(0.145 0 0)",
+        "displayName": "Ground",
+        "canonical": "#f0efed",
         "tonalRamp": [
-          "oklch(0.12 0 0)",
-          "oklch(0.2 0 0)",
-          "oklch(0.3 0 0)",
-          "oklch(0.42 0 0)",
-          "oklch(0.56 0 0)",
-          "oklch(0.7 0 0)",
-          "oklch(0.85 0 0)",
-          "oklch(0.95 0 0)"
-        ]
-      },
-      "graphite": {
-        "role": "primary",
-        "displayName": "Graphite",
-        "canonical": "oklch(0.205 0 0)",
-        "tonalRamp": [
-          "oklch(0.14 0 0)",
-          "oklch(0.24 0 0)",
-          "oklch(0.34 0 0)",
-          "oklch(0.45 0 0)",
-          "oklch(0.58 0 0)",
-          "oklch(0.72 0 0)",
-          "oklch(0.86 0 0)",
-          "oklch(0.96 0 0)"
-        ]
-      },
-      "chalk": {
-        "role": "neutral",
-        "displayName": "Positive Ink",
-        "canonical": "oklch(0.985 0 0)",
-        "tonalRamp": [
-          "oklch(0.2 0 0)",
-          "oklch(0.35 0 0)",
-          "oklch(0.5 0 0)",
-          "oklch(0.65 0 0)",
-          "oklch(0.78 0 0)",
-          "oklch(0.88 0 0)",
-          "oklch(0.95 0 0)",
-          "oklch(0.99 0 0)"
+          "#3b3a37",
+          "#55534f",
+          "#6f6d68",
+          "#898780",
+          "#a3a19a",
+          "#bebcb5",
+          "#d8d6cf",
+          "#f0efed"
         ]
       },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
-        "canonical": "oklch(1 0 0)",
+        "canonical": "#ffffff",
         "tonalRamp": [
-          "oklch(0.25 0 0)",
-          "oklch(0.4 0 0)",
-          "oklch(0.55 0 0)",
-          "oklch(0.68 0 0)",
-          "oklch(0.8 0 0)",
-          "oklch(0.9 0 0)",
-          "oklch(0.96 0 0)",
-          "oklch(1 0 0)"
+          "#2b2a28",
+          "#45433f",
+          "#5e5c58",
+          "#787671",
+          "#928f8a",
+          "#adaaa4",
+          "#d6d4cf",
+          "#ffffff"
         ]
       },
-      "mist": {
-        "role": "neutral",
-        "displayName": "Mist",
-        "canonical": "oklch(0.97 0 0)",
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#17181a",
         "tonalRamp": [
-          "oklch(0.22 0 0)",
-          "oklch(0.36 0 0)",
-          "oklch(0.5 0 0)",
-          "oklch(0.64 0 0)",
-          "oklch(0.76 0 0)",
-          "oklch(0.86 0 0)",
-          "oklch(0.94 0 0)",
-          "oklch(0.98 0 0)"
+          "#17181a",
+          "#2b2c2e",
+          "#424345",
+          "#5b5c5e",
+          "#767779",
+          "#939496",
+          "#c5c6c7",
+          "#f2f2f3"
         ]
       },
-      "ash": {
+      "muted-ink": {
         "role": "neutral",
-        "displayName": "Ash",
-        "canonical": "oklch(0.922 0 0)",
+        "displayName": "Muted Ink",
+        "canonical": "#5f5e5b",
         "tonalRamp": [
-          "oklch(0.2 0 0)",
-          "oklch(0.34 0 0)",
-          "oklch(0.48 0 0)",
-          "oklch(0.62 0 0)",
-          "oklch(0.74 0 0)",
-          "oklch(0.84 0 0)",
-          "oklch(0.9 0 0)",
-          "oklch(0.96 0 0)"
+          "#262624",
+          "#3b3a38",
+          "#514f4c",
+          "#696763",
+          "#837f7b",
+          "#a6a29d",
+          "#d0ccc7",
+          "#f4f2ef"
         ]
       },
-      "slate": {
+      "hairline": {
         "role": "neutral",
-        "displayName": "Slate",
-        "canonical": "oklch(0.556 0 0)",
+        "displayName": "Hairline",
+        "canonical": "#e6e5e2",
         "tonalRamp": [
-          "oklch(0.18 0 0)",
-          "oklch(0.3 0 0)",
-          "oklch(0.42 0 0)",
-          "oklch(0.52 0 0)",
-          "oklch(0.62 0 0)",
-          "oklch(0.72 0 0)",
-          "oklch(0.82 0 0)",
-          "oklch(0.92 0 0)"
+          "#2e2d2b",
+          "#474642",
+          "#62605c",
+          "#7c7a75",
+          "#98958f",
+          "#b5b2ac",
+          "#d9d7d2",
+          "#e6e5e2"
         ]
       },
-      "rule": {
+      "fill": {
         "role": "neutral",
-        "displayName": "Rule",
-        "canonical": "oklch(0.708 0 0)",
+        "displayName": "Fill",
+        "canonical": "#ecebe8",
         "tonalRamp": [
-          "oklch(0.2 0 0)",
-          "oklch(0.34 0 0)",
-          "oklch(0.48 0 0)",
-          "oklch(0.6 0 0)",
-          "oklch(0.72 0 0)",
-          "oklch(0.82 0 0)",
-          "oklch(0.9 0 0)",
-          "oklch(0.96 0 0)"
+          "#2c2b29",
+          "#44433f",
+          "#5d5b57",
+          "#76746f",
+          "#908d88",
+          "#aaa7a1",
+          "#d3d1cc",
+          "#ecebe8"
+        ]
+      },
+      "brand": {
+        "role": "secondary",
+        "displayName": "Brand Orange",
+        "canonical": "#f4551b",
+        "tonalRamp": [
+          "#3b1305",
+          "#5f1f08",
+          "#862b0a",
+          "#ad3a0e",
+          "#d64a15",
+          "#f4551b",
+          "#fb9661",
+          "#fdd9c4"
         ]
       },
       "signal-red": {
         "role": "tertiary",
         "displayName": "Signal Red",
-        "canonical": "oklch(0.577 0.245 27.325)",
+        "canonical": "oklch(0.52 0.2 27.325)",
         "tonalRamp": [
-          "oklch(0.25 0.06 27.325)",
-          "oklch(0.35 0.1 27.325)",
-          "oklch(0.45 0.14 27.325)",
-          "oklch(0.577 0.18 27.325)",
-          "oklch(0.66 0.15 27.325)",
-          "oklch(0.76 0.12 27.325)",
-          "oklch(0.86 0.07 27.325)",
-          "oklch(0.95 0.03 27.325)"
+          "oklch(0.28 0.07 27.325)",
+          "oklch(0.36 0.11 27.325)",
+          "oklch(0.44 0.15 27.325)",
+          "oklch(0.52 0.2 27.325)",
+          "oklch(0.62 0.16 27.325)",
+          "oklch(0.74 0.12 27.325)",
+          "oklch(0.85 0.08 27.325)",
+          "oklch(0.94 0.04 27.325)"
         ]
       },
       "signal-green": {
-        "role": "secondary",
+        "role": "tertiary",
         "displayName": "Signal Green",
         "canonical": "oklch(0.508 0.118 165.612)",
         "tonalRamp": [
@@ -153,20 +138,35 @@
           "oklch(0.82 0.05 165.612)",
           "oklch(0.93 0.03 165.612)"
         ]
+      },
+      "signal-amber": {
+        "role": "tertiary",
+        "displayName": "Signal Amber",
+        "canonical": "oklch(0.66 0.17 80)",
+        "tonalRamp": [
+          "oklch(0.28 0.06 80)",
+          "oklch(0.38 0.1 80)",
+          "oklch(0.48 0.14 80)",
+          "oklch(0.58 0.17 80)",
+          "oklch(0.66 0.17 80)",
+          "oklch(0.78 0.15 80)",
+          "oklch(0.88 0.1 80)",
+          "oklch(0.95 0.05 80)"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Page Title",
-        "purpose": "The h1 of a page only; never inside a panel."
+        "purpose": "The h1 of a page; 30px, tracking -0.025em."
       },
       "title": {
         "displayName": "Panel Title",
-        "purpose": "Card and dialog titles, and the product wordmark."
+        "purpose": "Card and dialog titles, and the wordmark."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Table cells, descriptions, form values and navigation."
+        "purpose": "Table cells, descriptions, form values, nav pills."
       },
       "label": {
         "displayName": "Label",
@@ -179,42 +179,41 @@
     },
     "shadows": [
       {
-        "name": "panel-rest",
-        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
-        "purpose": "Cards, tables, alerts and empty states at rest, always paired with a 1px ring-foreground/5."
-      },
-      {
         "name": "overlay",
         "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
-        "purpose": "Dialogs and menus that float above the page."
+        "purpose": "Dialogs, dropdowns and popovers; the only shadow in the system."
       }
     ],
     "motion": [
       {
         "name": "control-transition",
-        "value": "200ms",
-        "purpose": "Colour and box-shadow on buttons, inputs and navigation rows."
+        "value": "150-200ms",
+        "purpose": "Colour and background on buttons, pills and inputs."
       },
       {
         "name": "press",
         "value": "translateY(1px)",
-        "purpose": "Active state on buttons; the only transform in the system."
+        "purpose": "Active state on buttons; the only transform."
       },
       {
-        "name": "dialog-enter",
+        "name": "overlay-enter",
         "value": "100ms fade-in with scale 0.95 to 1",
-        "purpose": "Dialog and popover entrance."
-      },
-      {
-        "name": "sidebar",
-        "value": "200ms linear",
-        "purpose": "Sidebar width and offset transitions."
+        "purpose": "Dialogs and popovers."
       }
     ],
     "breakpoints": [
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
@@ -222,138 +221,144 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one graphite action per view: create, save, publish.",
-      "html": "<button class=\"ds-btn-primary\">Nueva disciplina</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 18px; background: var(--primary); color: var(--primary-foreground); font: 500 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 200ms, box-shadow 200ms; } .ds-btn-primary:hover { background: oklch(0.205 0 0 / 0.8); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px oklch(0.708 0 0 / 0.3); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
+      "description": "The one black capsule per view: create, save, publish.",
+      "html": "<button class=\"ds-btn\">Nueva disciplina</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font: 500 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 200ms; } .ds-btn:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); } .ds-btn:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); }"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Secondary action such as retry, edit or cancel; paper ground with a hairline border.",
+      "description": "Secondary action: paper capsule with a hairline.",
       "html": "<button class=\"ds-btn-outline\">Reintentar</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--background); color: var(--foreground); font: 500 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: background-color 200ms, box-shadow 200ms; } .ds-btn-outline:hover { background: var(--muted); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px oklch(0.708 0 0 / 0.3); } .ds-btn-outline:active { transform: translateY(1px); }"
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font: 500 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 200ms; } .ds-btn-outline:hover { background: var(--muted); } .ds-btn-outline:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }"
+    },
+    {
+      "name": "Nav Pill",
+      "kind": "nav",
+      "refersTo": "nav-pill-active",
+      "description": "Top navigation: active section in black, the rest muted and scrollable.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-pill\">Resumen</a><a class=\"ds-pill ds-pill-active\" aria-current=\"page\">Cuentas</a><a class=\"ds-pill\">Roles</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 4px; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; color: var(--muted-foreground); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-pill:hover { background: var(--muted); color: var(--foreground); } .ds-pill-active { background: var(--primary); color: var(--primary-foreground); font-weight: 500; } .ds-pill:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }"
+    },
+    {
+      "name": "Rail Action",
+      "kind": "nav",
+      "refersTo": "rail-action",
+      "description": "The icon rail's primary circle; the only filled one.",
+      "html": "<a class=\"ds-rail-item ds-rail-primary\" aria-label=\"Nuevo reglamento\" title=\"Nuevo reglamento\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></a>",
+      "css": ".ds-rail-item { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--muted-foreground); cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-rail-item svg { width: 16px; height: 16px; } .ds-rail-item:hover { background: var(--muted); color: var(--foreground); } .ds-rail-primary { background: var(--primary); color: var(--primary-foreground); } .ds-rail-primary:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); color: var(--primary-foreground); } .ds-rail-item:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Single-line field for names, codes and search queries.",
+      "description": "Capsule field filled with the fill token, no border until focus.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Nombre</span><input class=\"ds-input\" placeholder=\"Fútbol sala\" /></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-field-label { font-weight: 500; line-height: 1; } .ds-input { height: 32px; width: 100%; padding: 0 10px; border: 1px solid transparent; border-radius: 18px; background: oklch(0.922 0 0 / 0.5); color: var(--foreground); font: inherit; outline: none; transition: background-color 200ms, box-shadow 200ms, border-color 200ms; } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px oklch(0.708 0 0 / 0.3); } .ds-input[aria-invalid='true'] { border-color: var(--destructive); box-shadow: 0 0 0 3px oklch(0.577 0.245 27.325 / 0.2); }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-field-label { font-weight: 500; line-height: 1; } .ds-input { height: 32px; width: 100%; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in oklab, var(--input) 50%, transparent); color: var(--foreground); font: inherit; outline: none; transition: box-shadow 200ms, border-color 200ms; } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { border-color: var(--ring); outline: 2px solid var(--foreground); outline-offset: 2px; }"
     },
     {
       "name": "State Badge",
       "kind": "chip",
       "refersTo": "badge-secondary",
-      "description": "Compact state chip such as Activa / Inactiva at the end of a row.",
+      "description": "Capsule state chip such as Activa / Inactiva.",
       "html": "<span class=\"ds-badge\">Activa</span>",
-      "css": ".ds-badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 8px; border: 1px solid transparent; border-radius: 18px; background: var(--secondary); color: var(--secondary-foreground); font: 500 12px/1 Inter Variable, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
+      "css": ".ds-badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 8px; border: 1px solid transparent; border-radius: 999px; background: var(--secondary); color: var(--secondary-foreground); font: 500 12px/1 Inter Variable, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; }"
     },
     {
       "name": "Record Panel",
       "kind": "card",
       "refersTo": "card",
-      "description": "The shared surface for tables, lists and dialogs' content: paper, ring, one shadow.",
-      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Modalidades</div><div class=\"ds-card-body\">Fútbol sala · Fútbol 7</div></div>",
-      "css": ".ds-card { padding: 20px; border-radius: 24px; background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1), 0 0 0 1px oklch(0.145 0 0 / 0.05); font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-card-title { font-size: 16px; font-weight: 500; line-height: 1.5; } .ds-card-body { margin-top: 8px; color: var(--muted-foreground); }"
-    },
-    {
-      "name": "Sidebar Nav Item",
-      "kind": "nav",
-      "refersTo": "sidebar-item",
-      "description": "A grouped navigation row; the active row is filled and medium weight.",
-      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-label\">Catálogo</span><a class=\"ds-nav-item\">Disciplinas</a><a class=\"ds-nav-item ds-nav-item-active\">Capacidades</a></nav>",
-      "css": ".ds-nav { display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 8px; border-radius: 18px; background: var(--sidebar); font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-nav-label { padding: 8px 12px 4px; color: var(--muted-foreground); font-size: 12px; } .ds-nav-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 14px; color: var(--sidebar-foreground); text-decoration: none; cursor: pointer; transition: background-color 200ms, color 200ms; } .ds-nav-item:hover { background: var(--sidebar-accent); } .ds-nav-item-active { background: var(--sidebar-accent); font-weight: 500; }"
-    },
-    {
-      "name": "Error Notice",
-      "kind": "custom",
-      "description": "The inline failure panel: destructive alert with the API's message and a retry action.",
-      "html": "<div class=\"ds-alert\" role=\"alert\"><svg class=\"ds-alert-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v5\"/><path d=\"M12 16h.01\"/></svg><div><div class=\"ds-alert-title\">Algo ha fallado</div><div class=\"ds-alert-desc\">No se pudo cargar el catálogo (network_error)</div></div><button class=\"ds-alert-action\">Reintentar</button></div>",
-      "css": ".ds-alert { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); color: var(--destructive); font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-alert-icon { width: 16px; height: 16px; grid-row: span 2; } .ds-alert-title { font-weight: 500; } .ds-alert-desc { color: oklch(0.577 0.245 27.325 / 0.9); font-size: 13px; } .ds-alert-action { height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--background); color: var(--foreground); font: 500 14px Inter Variable, ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-alert-action:hover { background: var(--muted); }"
+      "description": "White panel on the frame: 20px radius and a hairline, no shadow.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-panel-title\">Modalidades</div><div class=\"ds-panel-body\">Fútbol sala · Fútbol 7</div></div>",
+      "css": ".ds-panel { padding: 20px; border-radius: 20px; background: var(--card); color: var(--card-foreground); box-shadow: 0 0 0 1px var(--border); font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-panel-title { font-size: 16px; font-weight: 500; line-height: 1.5; } .ds-panel-body { margin-top: 8px; color: var(--muted-foreground); }"
     },
     {
       "name": "Catalog Table",
       "kind": "custom",
-      "refersTo": "table-row",
-      "description": "The recurring catalog list: panel, 40px header, divided rows, hover fill, mono code column.",
-      "html": "<div class=\"ds-table\"><table><thead><tr><th>Nombre</th><th>Código</th><th>Estado</th></tr></thead><tbody><tr><td>Fútbol sala</td><td class=\"ds-mono\">futsal</td><td><span class=\"ds-table-badge\">Activa</span></td></tr><tr><td>Baloncesto</td><td class=\"ds-mono\">basketball</td><td><span class=\"ds-table-badge ds-table-badge-off\">Inactiva</span></td></tr></tbody></table></div>",
-      "css": ".ds-table { overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1), 0 0 0 1px oklch(0.145 0 0 / 0.05); } .ds-table table { width: 100%; border-collapse: collapse; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-table th { height: 40px; padding: 0 16px; text-align: left; font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--border); } .ds-table td { padding: 9px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; } .ds-table tr:last-child td { border-bottom: 0; } .ds-table tbody tr { transition: background-color 200ms; } .ds-table tbody tr:hover { background: oklch(0.97 0 0 / 0.5); } .ds-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; } .ds-table-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 18px; background: var(--secondary); font-size: 12px; font-weight: 500; } .ds-table-badge-off { background: transparent; border: 1px solid var(--border); }"
+      "description": "Panel, 40px header, divided rows, fill on hover, mono code column.",
+      "html": "<div class=\"ds-table\"><table><thead><tr><th>Nombre</th><th>Código</th><th>Estado</th></tr></thead><tbody><tr><td>Fútbol sala</td><td class=\"ds-mono\">futsal</td><td><span class=\"ds-badge\">Activa</span></td></tr><tr><td>Baloncesto</td><td class=\"ds-mono\">basketball</td><td><span class=\"ds-badge ds-badge-outline\">Inactiva</span></td></tr></tbody></table></div>",
+      "css": ".ds-table { overflow: hidden; border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--border); } .ds-table table { width: 100%; border-collapse: collapse; font: 400 14px/1.43 Inter Variable, ui-sans-serif, system-ui, sans-serif; } .ds-table th { height: 40px; padding: 0 16px; text-align: left; font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--border); } .ds-table td { padding: 9px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; } .ds-table tr:last-child td { border-bottom: 0; } .ds-table tbody tr:hover { background: color-mix(in oklab, var(--muted) 60%, transparent); } .ds-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; } .ds-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--secondary); font-size: 12px; font-weight: 500; } .ds-badge-outline { background: transparent; border: 1px solid var(--border); }"
     }
   ],
   "narrative": {
-    "northStar": "The Federation Office",
-    "overview": "The interface is the federation's back office in software form: a place where staff keep one official record, so the surfaces are quiet, the rows are scannable, and the status of a thing is always explicit. The office is the subject; the manner is modern administrative SaaS — friendly, soft-edged and polished, never a printed official form. The confirmed rejection is the bureaucratic document treatment: no boxed sections, no rubber-stamp chrome, no letterhead ceremony. The catalog is already the ceremony.\n\nEverything sits at one height, in one graphite palette, behind one 16rem sidebar, and every screen follows the same order: a page title with its mono identifier, a 65ch description, the actions, then the panel holding the record. Density stays compact (32px controls, 40px table headers) because a catalog is read in rows, not in cards. Spanish is the voice of every label, button and error.",
+    "northStar": "The Federation Console",
+    "overview": "The registry is run from a console, not a document: one white frame floating on a warm-grey field, sections named in a row of pills, and every action a black capsule the hand already knows. The product's job is unchanged — a canonical catalog and a governed ruleset lifecycle — but the surface now behaves like working software someone returns to all day, not an admin template with a sidebar.\n\nThe orange mark and orange dots carry identity and live status; they never carry prose. Separation comes from a hairline and the ground showing through, not from shadows. Density stays compact (32px controls, 40px table headers) because catalogs are read in rows, and the page title — 30px, tight — is the only element allowed to be loud.",
     "keyCharacteristics": [
-      "One graphite family for chrome; red and green only as signals.",
-      "Flat, ringed surfaces: shadow-sm plus a 1px ring-foreground/5.",
-      "Two radius families: 18px controls, 24px panels.",
-      "Inter Variable for everything; monospace reserved for codes, IDs and counts.",
-      "Compact, row-first pages with a 1280px content column.",
+      "Warm grey ground #f0efed; the app is a white frame inset 8-12px, 28px radius.",
+      "White panels with a 1px hairline and 20px radius; no resting shadows.",
+      "Black capsules for actions and the active nav pill.",
+      "Orange only as the mark, the primary rail action and status dots.",
+      "A 56px icon rail plus a top row of section pills; no labelled sidebar.",
+      "Inter for everything; monospace for codes, IDs and counts.",
       "Spanish copy, explained errors, and 403 shown rather than hidden.",
       "Hugeicons at 16px with a 2px stroke, never Lucide."
     ],
     "rules": [
       {
-        "name": "The Graphite Neutral Rule",
-        "body": "Every chrome colour is achromatic (chroma 0). Chromatic colour enters only through a signal token; a new accent hue is a system change, not a page decision.",
+        "name": "The Orange-Is-A-Mark Rule",
+        "body": "Orange fills, dots and icons, never small text on white. At 3.41:1 it fails body contrast, and its rarity is what makes it read as identity rather than decoration.",
         "section": "colors"
       },
       {
-        "name": "The Two Signals Rule",
-        "body": "Red means something failed or will be destroyed; green means something is reachable. Neither is ever decoration, illustration or category colour.",
+        "name": "The Hairline Rule",
+        "body": "A surface separates itself with a 1px #e6e5e2 ring and the ground behind it. Shadows belong to overlays only.",
         "section": "colors"
       },
       {
         "name": "The Inter-Only Rule",
-        "body": "One family carries the whole product. Weight and size create hierarchy; adding a second display face is a redesign.",
+        "body": "One family carries the product. A second display face is a redesign.",
         "section": "typography"
       },
       {
         "name": "The Mono-Is-Data Rule",
-        "body": "Monospace appears only where the value is machine data — codes, identifiers, counts — and never for emphasis or ornament.",
+        "body": "Monospace only for values a machine owns.",
         "section": "typography"
       },
       {
-        "name": "The 7xl Rule",
-        "body": "Content never exceeds 1280px. Wide monitors get margin, not more columns.",
+        "name": "The One Frame Rule",
+        "body": "Content never touches the window edge; the ground always shows around the frame.",
         "section": "layout"
       },
       {
         "name": "The 65ch Rule",
-        "body": "Explanatory copy is capped at 65 characters per line. Data rows may run wider; prose may not.",
+        "body": "Explanatory copy stays under 65 characters per line.",
         "section": "layout"
       },
       {
-        "name": "The One Height Rule",
-        "body": "A surface is flat until it floats over the page. Panels never lift on hover, and no nested card invents a second shadow level.",
+        "name": "The No-Resting-Shadow Rule",
+        "body": "If a surface sits in the page, it has a hairline, not a shadow. Panels never lift on hover.",
         "section": "elevation"
       },
       {
-        "name": "The Two-Radius Rule",
-        "body": "18px for anything you press or type into, 24px for anything that holds a record. A third radius is a bug, not a nuance.",
+        "name": "The Capsule Rule",
+        "body": "If you press it or type into it, it is a capsule. If it holds a record, it is a 20px panel.",
         "section": "shapes"
+      },
+      {
+        "name": "The Three-Signal Rule",
+        "body": "Red failed, amber degraded, green reachable. Each signal carries exactly one meaning across the product; none of them decorates.",
+        "section": "colors"
       }
     ],
     "dos": [
-      "Do keep the chrome achromatic and reach for Signal Red or Green only for state.",
-      "Do put every record in the shared panel: shadow-sm plus ring-1 ring-foreground/5.",
-      "Do keep 18px radii on controls and 24px on panels.",
-      "Do show the page header composition before the data: h1, mono meta, 65ch description, actions.",
-      "Do write Spanish copy for labels, actions and errors, and let the API's message through in ErrorNotice with its code.",
-      "Do render 403 as \"No tienes acceso\" in place instead of hiding routes or nav items.",
-      "Do set machine values — codes, IDs, counts — in 12px monospace.",
-      "Do use 16px Hugeicons at strokeWidth 2 and 12px only inside badges."
+      "Do keep the frame inset on the ground and the panels hairline-only.",
+      "Do use Ink capsules for actions and the active pill; orange never carries small text.",
+      "Do keep 20px panels and capsules for controls.",
+      "Do start every screen with the page header composition.",
+      "Do write Spanish copy for labels, actions and errors, letting the API's message through with its code.",
+      "Do render 403 as \"No tienes acceso\" in place.",
+      "Do keep the 2px Ink focus outline on every focusable control.",
+      "Do honour prefers-reduced-motion by dropping movement, keeping colour."
     ],
     "donts": [
-      "Don't introduce a hue accent, gradient, illustration or chart to make a page feel richer; no chart renders anywhere today.",
-      "Don't stack shadows or lift panels on hover.",
-      "Don't use a second radius family or fully round a panel.",
+      "Don't add a second accent hue; orange is the only chromatic mark.",
+      "Don't put orange text on white, or white text inside a small orange label.",
+      "Don't reintroduce a labelled sidebar, a breadcrumb bar or a second navigation tier.",
+      "Don't add shadows to resting cards or lift panels on hover.",
       "Don't switch to Lucide icons or a second font family.",
-      "Don't dress a screen as a printed form — no boxed sections, stamps or letterhead borders.",
-      "Don't ship a dark-mode toggle: .dark tokens exist in styles.css but nothing activates them, so they are unverified until audited.",
-      "Don't fabricate catalog data, testimonials or metrics in mockups; the repository has none."
+      "Don’t add a colour without defining it in both themes; the top-bar toggle switches .dark, and both have to hold.",
+      "Don't fabricate catalog data, metrics, charts or testimonials; the repository has none."
     ]
   }
 }

@@ -183,6 +183,14 @@ named `rulesets_modality_code_key` and `ruleset_versions_revision_key` indexes:
 every revision stores the capability version it was validated against, so a later
 schema bump never reinterprets a published snapshot.
 
+`discipline.Bootstrap` seeds three built-in draft templates: the `default`
+templates for `football-11` and `basketball-3x3`, and `fifa-2026` for
+`football-11`, derived from the IFAB/FIFA Laws of the Game 2026/27 (five
+substitutions, eight or up to eleven in senior 'A' friendlies, ten seconds for a
+substituted player to leave, five-second throw-in and goal-kick countdowns, and
+competition-selected VAR reviews). Re-running the bootstrap never overwrites an
+administrator edit or adds a second revision.
+
 ## Cache (Valkey)
 
 The API exposes a provider-neutral cache contract in
@@ -651,7 +659,7 @@ Every admin route declares the permission it needs with
 | `disciplines.read` / `disciplines.create` / `disciplines.update` / `disciplines.deactivate` | `GET/POST /api/admin/disciplines`, `GET/PATCH /api/admin/disciplines/{id}`, `POST /api/admin/disciplines/{id}/deactivate` |
 | `modalities.read` / `modalities.create` / `modalities.update` / `modalities.deactivate` | `GET/POST /api/admin/disciplines/{id}/modalities`, `GET/PATCH /api/admin/modalities/{id}`, `POST /api/admin/modalities/{id}/deactivate` |
 | `capabilities.read`           | `GET /api/admin/capabilities` |
-| `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | `POST /api/admin/rulesets`, `GET /api/admin/rulesets/{id}`, `GET/POST /api/admin/rulesets/{id}/versions`, `GET/PATCH /api/admin/ruleset-versions/{id}`, transitions, validate, publish, return-to-draft, supersede |
+| `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | `GET/POST /api/admin/rulesets`, `GET /api/admin/rulesets/{id}`, `GET/POST /api/admin/rulesets/{id}/versions`, `GET/PATCH /api/admin/ruleset-versions/{id}`, transitions, validate, publish, return-to-draft, supersede |
 
 All of the above are seeded by the catalog migration and granted to `admin`;
 `rulesets.publish` stays a separate grant from `rulesets.update`.

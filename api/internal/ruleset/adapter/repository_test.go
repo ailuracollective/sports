@@ -91,6 +91,40 @@ func TestRulesetRepositoryRoundTrip(t *testing.T) {
 	}
 }
 
+func TestRulesetRepositoryListPagesAndSorts(t *testing.T) {
+	repo := NewRulesetRepository(newTestDB(t))
+	ctx := context.Background()
+	at := time.Date(2026, 11, 9, 12, 0, 0, 0, time.UTC)
+
+	for _, ruleset := range []domain.Ruleset{
+		testRuleset("ruleset-1", "modality-1", "zeta", at),
+		testRuleset("ruleset-2", "modality-1", "alpha", at),
+	} {
+		if err := repo.Create(ctx, ruleset); err != nil {
+			t.Fatalf("Create(%q) error = %v", ruleset.Code, err)
+		}
+	}
+
+	got, total, err := repo.List(ctx, query.Page{Number: 1, Size: 10}, []query.Sort{{Field: "code"}})
+	if err != nil {
+		t.Fatalf("List() error = %v", err)
+	}
+	if total != 2 || len(got) != 2 {
+		t.Fatalf("List() = %d rulesets of %d, want 2 of 2", len(got), total)
+	}
+	if got[0].Code != "alpha" || got[1].Code != "zeta" {
+		t.Errorf("List() codes = %q, %q; want alpha then zeta", got[0].Code, got[1].Code)
+	}
+
+	page, total, err := repo.List(ctx, query.Page{Number: 2, Size: 1}, nil)
+	if err != nil {
+		t.Fatalf("List(page 2) error = %v", err)
+	}
+	if total != 2 || len(page) != 1 || page[0].Code != "zeta" {
+		t.Errorf("List(page 2) = %+v of %d, want zeta on page 2 of 2", page, total)
+	}
+}
+
 func TestRulesetRepositoryScopesCodesToTheModality(t *testing.T) {
 	repo := NewRulesetRepository(newTestDB(t))
 	ctx := context.Background()

@@ -1,5 +1,7 @@
 import { Checkbox } from "@/components/shadcn/checkbox";
 import { Input } from "@/components/shadcn/input";
+import { surfaceClass } from "@/components/app/page";
+import { formatParameterType } from "@/lib/format";
 import type {
   CapabilityAttributes,
   CapabilityParameter,
@@ -61,45 +63,64 @@ export function CapabilityEditor({
   }
 
   if (catalog.length === 0) {
-    return <p className="text-muted-foreground text-sm">No capabilities registered.</p>;
+    return <p className="text-muted-foreground text-sm">No hay capacidades registradas.</p>;
   }
 
   return (
-    <div className="space-y-3">
+    <ul className={`${surfaceClass} divide-y`}>
       {catalog.map((capability) => {
         const entry = find(capability);
         return (
-          <div key={capability.id} className="rounded-2xl border p-3">
-            <label className="flex cursor-pointer items-start gap-2">
+          <li key={capability.id} className="px-4 py-3">
+            <label
+              className={
+                disabled
+                  ? "flex cursor-not-allowed items-start gap-3 opacity-60"
+                  : "flex cursor-pointer items-start gap-3"
+              }
+            >
               <Checkbox
                 checked={entry !== undefined}
                 disabled={disabled}
                 onCheckedChange={(checked) => toggle(capability, checked)}
+                className="mt-0.5"
               />
-              <span>
+              <span className="min-w-0 flex-1 space-y-0.5">
                 <span className="block font-mono text-xs">{capability.id}</span>
-                <span className="text-muted-foreground block text-xs">
-                  v{capability.attributes.version} · {capability.attributes.name}
+                <span className="text-muted-foreground block text-sm">
+                  {capability.attributes.name}
+                  {capability.attributes.description
+                    ? ` — ${capability.attributes.description}`
+                    : ""}
                 </span>
+              </span>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                v{capability.attributes.version}
               </span>
             </label>
 
-            {entry ? (
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {entry && capability.attributes.parameters.length > 0 ? (
+              <div className="mt-3 grid gap-3 pl-7 sm:grid-cols-2">
                 {capability.attributes.parameters.map((parameter) => (
                   <label key={parameter.name} className="space-y-1">
                     <span className="text-xs font-medium">
                       {parameter.name}
-                      {parameter.required ? " *" : ""}
+                      {parameter.required ? <span className="text-destructive"> *</span> : null}
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {formatParameterType(parameter.type)}
+                      </span>
                     </span>
                     {parameter.type === "boolean" ? (
-                      <Checkbox
-                        checked={entry.parameters[parameter.name] === true}
-                        disabled={disabled}
-                        onCheckedChange={(checked) =>
-                          update(capability.id, parameter.name, checked)
-                        }
-                      />
+                      <div>
+                        <Checkbox
+                          checked={entry.parameters[parameter.name] === true}
+                          disabled={disabled}
+                          onCheckedChange={(checked) =>
+                            update(capability.id, parameter.name, checked)
+                          }
+                        />
+                      </div>
                     ) : (
                       <Input
                         type={
@@ -127,9 +148,9 @@ export function CapabilityEditor({
                 ))}
               </div>
             ) : null}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

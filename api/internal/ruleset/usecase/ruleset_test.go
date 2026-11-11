@@ -28,6 +28,11 @@ type fakeRulesets struct {
 
 	byID    domain.Ruleset
 	byIDErr error
+
+	list       []domain.Ruleset
+	listTotal  int
+	listErr    error
+	listedPage query.Page
 }
 
 func (f *fakeRulesets) Create(_ context.Context, ruleset domain.Ruleset) error {
@@ -37,6 +42,11 @@ func (f *fakeRulesets) Create(_ context.Context, ruleset domain.Ruleset) error {
 
 func (f *fakeRulesets) ByID(_ context.Context, _ string) (domain.Ruleset, error) {
 	return f.byID, f.byIDErr
+}
+
+func (f *fakeRulesets) List(_ context.Context, page query.Page, _ []query.Sort) ([]domain.Ruleset, int, error) {
+	f.listedPage = page
+	return f.list, f.listTotal, f.listErr
 }
 
 type fakeVersions struct {
@@ -194,6 +204,26 @@ func TestCreateRulesetRejectsRetiredModality(t *testing.T) {
 		Execute(context.Background(), "", "retired", "fifa-2026", "FIFA 2026", "")
 	if !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("Execute() error = %v, want apperr.ErrConflict", err)
+	}
+}
+
+func TestListRulesetsReturnsPage(t *testing.T) {
+	stored := []domain.Ruleset{
+		{ID: "ruleset-1", Code: "fifa-2026"},
+		{ID: "ruleset-2", Code: "default"},
+	}
+	rulesets := &fakeRulesets{list: stored, listTotal: 2}
+	page := query.Page{Number: 2, Size: 10}
+
+	got, total, err := NewListRulesets(rulesets).Execute(context.Background(), page, []query.Sort{{Field: "code"}})
+	if err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if total != 2 || len(got) != 2 {
+		t.Errorf("Execute() = %d rulesets of %d, want 2 of 2", len(got), total)
+	}
+	if rulesets.listedPage != page {
+		t.Errorf("listed page = %+v, want %+v", rulesets.listedPage, page)
 	}
 }
 
