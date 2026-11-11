@@ -2859,66 +2859,78 @@ paths:
           $ref: "#/components/responses/InternalError"
   /api/admin/seasons:
     get:
+      tags: [Admin Seasons]
       summary: List seasons
       responses:
         "200":
           description: ok
     post:
+      tags: [Admin Seasons]
       summary: Create season
       responses:
         "201":
           description: ok
   /api/admin/seasons/{id}:
     get:
+      tags: [Admin Seasons]
       summary: Get season
       responses:
         "200":
           description: ok
     patch:
+      tags: [Admin Seasons]
       summary: Update season
       responses:
         "200":
           description: ok
   /api/admin/seasons/{id}/championships:
     get:
+      tags: [Admin Championships]
       summary: List championships
       responses:
         "200":
           description: ok
     post:
+      tags: [Admin Championships]
       summary: Create championship
       responses:
         "201":
           description: ok
   /api/admin/championships/{id}:
     get:
+      tags: [Admin Championships]
       summary: Get championship
       responses:
         "200":
           description: ok
     patch:
+      tags: [Admin Championships]
       summary: Update championship
       responses:
         "200":
           description: ok
   /api/admin/championships/{id}/competitions:
     get:
+      tags: [Admin Competitions]
       summary: List competitions
       responses:
         "200":
           description: ok
     post:
+      tags: [Admin Competitions]
       summary: Create competition
       responses:
         "201":
           description: ok
   /api/admin/competitions/{id}:
     get:
+      tags: [Admin Competitions]
       summary: Get competition
       responses:
         "200":
           description: ok
     patch:
+      tags: [Admin Competitions]
       summary: Update competition
       responses:
         "200":
