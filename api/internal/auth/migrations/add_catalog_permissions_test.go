@@ -33,7 +33,11 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	catalogIN := `'disciplines.read', 'disciplines.create', 'disciplines.update', 'disciplines.deactivate',
 		'modalities.read', 'modalities.create', 'modalities.update', 'modalities.deactivate',
 		'capabilities.read',
-		'rulesets.read', 'rulesets.create', 'rulesets.update', 'rulesets.publish'`
+		'rulesets.read', 'rulesets.create', 'rulesets.update', 'rulesets.publish',
+		'neighborhoods.read', 'neighborhoods.create', 'neighborhoods.update',
+		'institutions.read', 'institutions.create', 'institutions.update', 'institutions.deactivate',
+		'institutions.reactivate',
+		'teams.read', 'teams.create', 'teams.update', 'teams.deactivate'`
 	for _, name := range catalogNames {
 		if _, err := db.ExecContext(ctx, `DELETE FROM role_permissions WHERE permission_id IN (SELECT id FROM permissions WHERE name = ?)`, name); err != nil {
 			t.Fatalf("delete role_permissions %s: %v", name, err)
@@ -46,9 +50,33 @@ func TestAddCatalogPermissionsIsIdempotent(t *testing.T) {
 	if err := addCatalogPermissions(ctx, db); err != nil {
 		t.Fatalf("addCatalogPermissions() error = %v", err)
 	}
+	if err := addOrganizationPermissions(ctx, db); err != nil {
+		t.Fatalf("addOrganizationPermissions() error = %v", err)
+	}
+	if err := addOrganizationReactivatePermissions(ctx, db); err != nil {
+		t.Fatalf("addOrganizationReactivatePermissions() error = %v", err)
+	}
+	if err := removeUnusedOrganizationReactivatePermissions(ctx, db); err != nil {
+		t.Fatalf("removeUnusedOrganizationReactivatePermissions() error = %v", err)
+	}
+	if err := removeNeighborhoodLifecycle(ctx, db); err != nil {
+		t.Fatalf("removeNeighborhoodLifecycle() error = %v", err)
+	}
 	// A second run must not duplicate or fail.
 	if err := addCatalogPermissions(ctx, db); err != nil {
 		t.Fatalf("second addCatalogPermissions() error = %v", err)
+	}
+	if err := addOrganizationPermissions(ctx, db); err != nil {
+		t.Fatalf("second addOrganizationPermissions() error = %v", err)
+	}
+	if err := addOrganizationReactivatePermissions(ctx, db); err != nil {
+		t.Fatalf("second addOrganizationReactivatePermissions() error = %v", err)
+	}
+	if err := removeUnusedOrganizationReactivatePermissions(ctx, db); err != nil {
+		t.Fatalf("second removeUnusedOrganizationReactivatePermissions() error = %v", err)
+	}
+	if err := removeNeighborhoodLifecycle(ctx, db); err != nil {
+		t.Fatalf("second removeNeighborhoodLifecycle() error = %v", err)
 	}
 
 	var permissions int
@@ -97,6 +125,12 @@ WHERE r.name = 'user'`); got != 0 {
 	if err := dropCatalogPermissions(ctx, db); err != nil {
 		t.Fatalf("dropCatalogPermissions() error = %v", err)
 	}
+	if err := dropOrganizationPermissions(ctx, db); err != nil {
+		t.Fatalf("dropOrganizationPermissions() error = %v", err)
+	}
+	if err := dropOrganizationReactivatePermissions(ctx, db); err != nil {
+		t.Fatalf("dropOrganizationReactivatePermissions() error = %v", err)
+	}
 	if got := selectCount(`SELECT count(*) FROM permissions WHERE name IN (` + catalogIN + `)`); got != 0 {
 		t.Errorf("catalog permissions after drop = %d, want 0", got)
 	}
@@ -117,7 +151,7 @@ WHERE r.name = 'user'`); got != 0 {
 func catalogPermissionNames() []string {
 	var names []string
 	for _, seed := range domain.Catalog() {
-		for _, prefix := range []string{"disciplines.", "modalities.", "capabilities.", "rulesets."} {
+		for _, prefix := range []string{"disciplines.", "modalities.", "capabilities.", "rulesets.", "neighborhoods.", "institutions.", "teams."} {
 			if strings.HasPrefix(seed.Name, prefix) {
 				names = append(names, seed.Name)
 				break

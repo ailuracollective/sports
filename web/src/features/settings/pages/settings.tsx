@@ -5,6 +5,7 @@ import {
   ArrowRight01Icon,
   Book02Icon,
   Folder01Icon,
+  Home09Icon,
   Key01Icon,
   LockIcon,
   ServerStack01Icon,
@@ -42,6 +43,17 @@ const groups = [
         title: "Permisos",
         description: "Las acciones con nombre que la API comprueba en cada petición.",
         icon: Key01Icon,
+      },
+    ],
+  },
+  {
+    label: "Organización",
+    entries: [
+      {
+        to: "/neighborhoods",
+        title: "Barrios",
+        description: "Las zonas a las que pertenecen las instituciones; siempre están disponibles.",
+        icon: Home09Icon,
       },
     ],
   },

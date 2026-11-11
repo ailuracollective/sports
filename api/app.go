@@ -14,6 +14,7 @@ import (
 	disciplineAdapter "github.com/ailuracollective/sports/api/internal/discipline/adapter"
 	"github.com/ailuracollective/sports/api/internal/docs"
 	"github.com/ailuracollective/sports/api/internal/health"
+	"github.com/ailuracollective/sports/api/internal/organization"
 	"github.com/ailuracollective/sports/api/internal/platform/cache"
 	"github.com/ailuracollective/sports/api/internal/platform/capability"
 	"github.com/ailuracollective/sports/api/internal/platform/capability/builtin"
@@ -87,6 +88,11 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	}); err != nil {
 		return nil, fmt.Errorf("register ruleset routes: %w", err)
 	}
+	organization.Register(r, organization.Deps{
+		DB:            db,
+		Authenticator: tokens,
+		Checker:       checker,
+	})
 	if err := registerMailWorker(r, cfg, db, transport); err != nil {
 		return nil, err
 	}

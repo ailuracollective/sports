@@ -181,7 +181,13 @@ invariants and why they store no teams, periods or sets are in
 adds `rulesets`, `ruleset_versions` and `ruleset_version_capabilities` with the
 named `rulesets_modality_code_key` and `ruleset_versions_revision_key` indexes:
 every revision stores the capability version it was validated against, so a later
-schema bump never reinterprets a published snapshot.
+schema bump never reinterprets a published snapshot. `internal/organization/migrations`
+adds `neighborhoods`, `institutions` and `teams` with the named
+`teams_institution_name_key` unique index and the institution/neighborhood
+lookup indexes. An institution requires one neighborhood; a team belongs to one
+institution and inherits the institution's neighborhood. Neighborhoods always
+exist and have no active state; institutions can be deactivated and reactivated,
+and teams can be deactivated. Nothing is hard-deleted.
 
 `discipline.Bootstrap` seeds three built-in draft templates: the `default`
 templates for `football-11` and `basketball-3x3`, and `fifa-2026` for
@@ -499,6 +505,15 @@ retention, security and the deployment recipe.
 | DELETE | `/api/admin/roles/{id}` | 204; `roles.delete` |
 | GET    | `/api/admin/roles/{id}/permissions` | 200 permissions; `roles.read` |
 | PUT    | `/api/admin/roles/{id}/permissions` | 200 permissions; `roles.permissions.update` |
+| GET/POST | `/api/admin/neighborhoods` | 200/201 neighborhoods; `neighborhoods.read` / `neighborhoods.create` |
+| GET/PATCH | `/api/admin/neighborhoods/{id}` | 200 neighborhood; `neighborhoods.read` / `neighborhoods.update` |
+| GET/POST | `/api/admin/institutions` | 200/201 institutions; `institutions.read` / `institutions.create` |
+| GET/PATCH | `/api/admin/institutions/{id}` | 200 institution; `institutions.read` / `institutions.update` |
+| POST   | `/api/admin/institutions/{id}/deactivate` | 200 institution; `institutions.deactivate` |
+| POST   | `/api/admin/institutions/{id}/reactivate` | 200 institution; `institutions.reactivate` |
+| GET/POST | `/api/admin/institutions/{id}/teams` | 200/201 teams; `teams.read` / `teams.create` |
+| GET/PATCH | `/api/admin/teams/{id}` | 200 team; `teams.read` / `teams.update` |
+| POST   | `/api/admin/teams/{id}/deactivate` | 200 team; `teams.deactivate` |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 
@@ -660,6 +675,9 @@ Every admin route declares the permission it needs with
 | `modalities.read` / `modalities.create` / `modalities.update` / `modalities.deactivate` | `GET/POST /api/admin/disciplines/{id}/modalities`, `GET/PATCH /api/admin/modalities/{id}`, `POST /api/admin/modalities/{id}/deactivate` |
 | `capabilities.read`           | `GET /api/admin/capabilities` |
 | `rulesets.read` / `rulesets.create` / `rulesets.update` / `rulesets.publish` | `GET/POST /api/admin/rulesets`, `GET /api/admin/rulesets/{id}`, `GET/POST /api/admin/rulesets/{id}/versions`, `GET/PATCH /api/admin/ruleset-versions/{id}`, transitions, validate, publish, return-to-draft, supersede |
+| `neighborhoods.read` / `neighborhoods.create` / `neighborhoods.update` | `GET/POST /api/admin/neighborhoods`, `GET/PATCH /api/admin/neighborhoods/{id}` |
+| `institutions.read` / `institutions.create` / `institutions.update` / `institutions.deactivate` / `institutions.reactivate` | `GET/POST /api/admin/institutions`, `GET/PATCH /api/admin/institutions/{id}`, `POST /api/admin/institutions/{id}/deactivate`, `POST /api/admin/institutions/{id}/reactivate` |
+| `teams.read` / `teams.create` / `teams.update` / `teams.deactivate` | `GET/POST /api/admin/institutions/{id}/teams`, `GET/PATCH /api/admin/teams/{id}`, `POST /api/admin/teams/{id}/deactivate` |
 
 All of the above are seeded by the catalog migration and granted to `admin`;
 `rulesets.publish` stays a separate grant from `rulesets.update`.
@@ -860,6 +878,11 @@ internal/
     usecase/         Create, Get, List, UpdateDraft, Validate, Publish, ReturnToDraft, Supersede and ListTransitions + their ports
     adapter/         Bun repositories and JSON:API handlers
     migrations/      rulesets and revision history table migrations
+  organization/      feature slice: neighborhoods, institutions and teams
+    domain/          Neighborhood, Institution and Team entities and validation
+    usecase/         Create, Get, List, Update and Deactivate + their ports
+    adapter/         Bun repositories and JSON:API handlers
+    migrations/      neighborhoods, institutions and teams table migrations
   docs/              OpenAPI document + Scalar reference (GET /api/docs)
 ```
 

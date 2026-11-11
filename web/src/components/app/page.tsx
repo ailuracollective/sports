@@ -75,10 +75,20 @@ export function PageHeader({
 
 type BackLinkProps = { children: React.ReactNode } & (
   | {
-      to: "/" | "/users" | "/roles" | "/permissions" | "/disciplines" | "/settings";
+      to:
+        | "/"
+        | "/users"
+        | "/roles"
+        | "/permissions"
+        | "/disciplines"
+        | "/neighborhoods"
+        | "/institutions"
+        | "/settings";
       params?: never;
     }
   | { to: "/disciplines/$disciplineId"; params: { disciplineId: string } }
+  | { to: "/neighborhoods/$neighborhoodId"; params: { neighborhoodId: string } }
+  | { to: "/institutions/$institutionId"; params: { institutionId: string } }
   | { to: "/rulesets/$rulesetId"; params: { rulesetId: string } }
 );
 

@@ -21,6 +21,10 @@ func Migrations() *migrate.Migrations {
 	registerRepairUsersColumns(m)
 	registerPermissions(m)
 	registerCatalogPermissions(m)
+	registerOrganizationPermissions(m)
+	registerOrganizationReactivatePermissions(m)
+	registerRemoveUnusedOrganizationReactivatePermissions(m)
+	registerRemoveNeighborhoodLifecycle(m)
 	return m
 }
 

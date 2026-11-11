@@ -32,6 +32,12 @@ tags:
     description: Discipline catalog administration — create, rename and retire sports disciplines.
   - name: Admin Modalities
     description: Modality catalog administration — create, rename and retire modalities under a discipline.
+  - name: Admin Neighborhoods
+    description: Neighborhood administration — create and rename the areas institutions belong to. Neighborhoods always exist.
+  - name: Admin Institutions
+    description: Institution administration — create, rename, retire and reactivate the organizations that own teams.
+  - name: Admin Teams
+    description: Team administration — create, rename and retire teams owned by an institution.
   - name: Admin Rulesets
     description: Ruleset authoring — capability definitions, regulation identities, revision lifecycle and audit.
 paths:
@@ -1574,6 +1580,503 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/neighborhoods:
+    get:
+      tags:
+        - Admin Neighborhoods
+      operationId: listNeighborhoods
+      summary: List every neighborhood
+      description: |
+        Requires a Bearer access token whose account holds the
+        `neighborhoods.read` permission. Returns every neighborhood.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+      responses:
+        "200":
+          description: Every neighborhood, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin Neighborhoods
+      operationId: createNeighborhood
+      summary: Create a neighborhood
+      description: |
+        Requires a Bearer access token whose account holds the
+        `neighborhoods.create` permission. The optional `data.id` is a
+        client-generated UUID; when omitted the API generates one.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateNeighborhoodDocument"
+      responses:
+        "201":
+          description: Neighborhood created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/neighborhoods/{id}:
+    get:
+      tags:
+        - Admin Neighborhoods
+      operationId: getNeighborhood
+      summary: Read one neighborhood
+      description: |
+        Requires a Bearer access token whose account holds the
+        `neighborhoods.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The neighborhood.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin Neighborhoods
+      operationId: updateNeighborhood
+      summary: Rename a neighborhood
+      description: |
+        Requires a Bearer access token whose account holds the
+        `neighborhoods.update` permission. Omitted attributes keep their
+        current value.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateNeighborhoodDocument"
+      responses:
+        "200":
+          description: The updated neighborhood.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/NeighborhoodDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/institutions:
+    get:
+      tags:
+        - Admin Institutions
+      operationId: listInstitutions
+      summary: List every institution
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.read` permission. Returns active and deactivated entries.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+      responses:
+        "200":
+          description: Every institution, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin Institutions
+      operationId: createInstitution
+      summary: Create an institution
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.create` permission. The optional `data.id` is a
+        client-generated UUID; when omitted the API generates one. The required
+        `neighborhood_id` references an existing neighborhood.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateInstitutionDocument"
+      responses:
+        "201":
+          description: Institution created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/institutions/{id}:
+    get:
+      tags:
+        - Admin Institutions
+      operationId: getInstitution
+      summary: Read one institution
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.read` permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The institution.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin Institutions
+      operationId: updateInstitution
+      summary: Rename an institution or change its neighborhood
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.update` permission. Omitted attributes keep their current
+        value. An omitted `neighborhood_id` keeps the current neighborhood; a
+        non-empty one must reference an existing neighborhood. The neighborhood
+        cannot be cleared.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateInstitutionDocument"
+      responses:
+        "200":
+          description: The updated institution.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/institutions/{id}/deactivate:
+    post:
+      tags:
+        - Admin Institutions
+      operationId: deactivateInstitution
+      summary: Retire an institution
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.deactivate` permission. Marks the institution inactive
+        without deleting it, so teams that reference it keep resolving. Its
+        teams are not changed; deactivate them separately if needed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The deactivated institution.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/institutions/{id}/reactivate:
+    post:
+      tags:
+        - Admin Institutions
+      operationId: reactivateInstitution
+      summary: Reactivate an institution
+      description: |
+        Requires a Bearer access token whose account holds the
+        `institutions.reactivate` permission. Marks the institution active
+        again. Reactivating an active institution is a no-op.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The reactivated institution.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/InstitutionDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/institutions/{id}/teams:
+    get:
+      tags:
+        - Admin Teams
+      operationId: listTeams
+      summary: List the teams of one institution
+      description: |
+        Requires a Bearer access token whose account holds the `teams.read`
+        permission. An unknown institution is a 404 rather than an empty list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name` or `created_at`.
+        - $ref: "#/components/parameters/FilterName"
+      responses:
+        "200":
+          description: Every team of the institution, oldest first.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Admin Teams
+      operationId: createTeam
+      summary: Create a team under an institution
+      description: |
+        Requires a Bearer access token whose account holds the `teams.create`
+        permission. The owning institution comes from the URL and must be
+        active. Team names are unique within the institution,
+        case-insensitively. A team inherits its neighborhood from the
+        institution.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/CreateTeamDocument"
+      responses:
+        "201":
+          description: Team created.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/teams/{id}:
+    get:
+      tags:
+        - Admin Teams
+      operationId: getTeam
+      summary: Read one team
+      description: |
+        Requires a Bearer access token whose account holds the `teams.read`
+        permission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The team.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Admin Teams
+      operationId: updateTeam
+      summary: Rename a team
+      description: |
+        Requires a Bearer access token whose account holds the `teams.update`
+        permission. Omitted attributes keep their current value. The owning
+        institution never changes, and the team has no direct neighborhood.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      requestBody:
+        required: true
+        content:
+          application/vnd.api+json:
+            schema:
+              $ref: "#/components/schemas/UpdateTeamDocument"
+      responses:
+        "200":
+          description: The updated team.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamDocument"
+        "400":
+          $ref: "#/components/responses/BadDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/teams/{id}/deactivate:
+    post:
+      tags:
+        - Admin Teams
+      operationId: deactivateTeam
+      summary: Retire a team
+      description: |
+        Requires a Bearer access token whose account holds the
+        `teams.deactivate` permission. Marks the team inactive without deleting
+        it, so references keep resolving. Deactivating an already inactive team
+        is a no-op.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PathID"
+      responses:
+        "200":
+          description: The deactivated team.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/admin/capabilities:
     get:
       tags:
@@ -3007,6 +3510,407 @@ components:
             type:
               type: string
               const: modalities
+            id:
+              type: string
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
+    NeighborhoodDocument:
+      type: object
+      description: JSON:API document wrapping one neighborhood.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Neighborhood"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Neighborhood:
+      type: object
+      description: Neighborhood resource. Neighborhoods always exist and have no active state.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: neighborhoods
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - name
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    NeighborhoodsDocument:
+      type: object
+      description: JSON:API document wrapping the neighborhood collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Neighborhood"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateNeighborhoodDocument:
+      type: object
+      description: JSON:API document that creates a neighborhood.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: neighborhoods
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                  example: Centro
+                description:
+                  type: string
+                  maxLength: 255
+    UpdateNeighborhoodDocument:
+      type: object
+      description: JSON:API document that renames a neighborhood.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: neighborhoods
+            id:
+              type: string
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
+    InstitutionDocument:
+      type: object
+      description: JSON:API document wrapping one institution.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Institution"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Institution:
+      type: object
+      description: Institution resource. The neighborhood is required.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: institutions
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - name
+            - active
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          required:
+            - neighborhood
+          properties:
+            neighborhood:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: neighborhoods
+                    id:
+                      type: string
+    InstitutionsDocument:
+      type: object
+      description: JSON:API document wrapping the institution collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Institution"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateInstitutionDocument:
+      type: object
+      description: JSON:API document that creates an institution.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: institutions
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+                - neighborhood_id
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                  example: Club Atlético
+                description:
+                  type: string
+                  maxLength: 255
+                neighborhood_id:
+                  type: string
+                  format: uuid
+                  description: Required neighborhood identity.
+    UpdateInstitutionDocument:
+      type: object
+      description: JSON:API document that updates an institution.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: institutions
+            id:
+              type: string
+            attributes:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 255
+                neighborhood_id:
+                  type: string
+                  description: |
+                    Omit to keep the current neighborhood; send an id to move
+                    the institution. The neighborhood cannot be cleared.
+    TeamDocument:
+      type: object
+      description: JSON:API document wrapping one team.
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Team"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    Team:
+      type: object
+      description: |
+        Team resource. The owning institution is always present; the team has
+        no direct neighborhood and inherits its location from the institution.
+      required:
+        - type
+        - id
+        - attributes
+      properties:
+        type:
+          type: string
+          const: teams
+        id:
+          type: string
+        attributes:
+          type: object
+          required:
+            - name
+            - active
+            - created_at
+            - updated_at
+          properties:
+            name:
+              type: string
+              maxLength: 120
+            description:
+              type: string
+              maxLength: 255
+            active:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+        relationships:
+          type: object
+          required:
+            - institution
+          properties:
+            institution:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: institutions
+                    id:
+                      type: string
+    TeamsDocument:
+      type: object
+      description: JSON:API document wrapping the team collection.
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Team"
+        links:
+          $ref: "#/components/schemas/Links"
+        meta:
+          type: object
+          additionalProperties: true
+    CreateTeamDocument:
+      type: object
+      description: JSON:API document that creates a team under an institution.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - attributes
+          properties:
+            type:
+              type: string
+              const: teams
+            id:
+              type: string
+              format: uuid
+              description: Optional client-generated UUID on create.
+            attributes:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                  example: Sub 14
+                description:
+                  type: string
+                  maxLength: 255
+    UpdateTeamDocument:
+      type: object
+      description: JSON:API document that updates a team.
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          required:
+            - type
+            - id
+          properties:
+            type:
+              type: string
+              const: teams
             id:
               type: string
             attributes:

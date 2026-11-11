@@ -3,6 +3,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { DataTable } from "@/components/app/data-table";
+import { ScrollArea } from "@/components/shadcn/scroll-area";
 import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, PageSkeleton, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
@@ -156,7 +157,7 @@ export function RulesetDetailPage() {
       </section>
 
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100svh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
           <DialogHeader>
             <DialogTitle>Nueva revisión</DialogTitle>
             <DialogDescription>
@@ -164,13 +165,17 @@ export function RulesetDetailPage() {
               hasta que se publique.
             </DialogDescription>
           </DialogHeader>
-          <CapabilityEditor
-            catalog={catalog.data?.data ?? []}
-            value={values}
-            onChange={setValues}
-            loading={catalog.isPending}
-          />
-          {createVersion.error ? <ErrorNotice error={createVersion.error} /> : null}
+          <div className="flex min-h-0 flex-col gap-3">
+            <ScrollArea className="max-h-[calc(100svh-17rem)] min-h-0 flex-1">
+              <CapabilityEditor
+                catalog={catalog.data?.data ?? []}
+                value={values}
+                onChange={setValues}
+                loading={catalog.isPending}
+              />
+            </ScrollArea>
+            {createVersion.error ? <ErrorNotice error={createVersion.error} /> : null}
+          </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setCreating(false)}>
               Cancelar

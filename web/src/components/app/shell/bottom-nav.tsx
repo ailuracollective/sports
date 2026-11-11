@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { currentDestination, destinations } from "./navigation";
 
 /**
- * The phone shell's primary navigation: two thumb-reachable tabs on the bottom
+ * The phone shell's primary navigation: three thumb-reachable tabs on the bottom
  * edge. It is a row of the shell, not an overlay, so the content scroll ends
  * above it and no scrollbar runs behind it. From md up the same destinations
  * live in the top bar pills.
@@ -36,7 +36,7 @@ export function BottomNav() {
                 }
               >
                 <HugeiconsIcon icon={destination.icon} strokeWidth={2} className="size-5" />
-                {destination.label}
+                {destination.shortLabel ?? destination.label}
               </span>
             </Link>
           );
