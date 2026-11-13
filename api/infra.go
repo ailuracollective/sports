@@ -19,6 +19,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/config"
 	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
 	outboxmigrations "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/migrations"
+	mediamigrations "github.com/ailuracollective/sports/api/internal/platform/media/migrations"
 	"github.com/ailuracollective/sports/api/internal/ruleset"
 )
 
@@ -78,7 +79,7 @@ func openDatabase(cfg config.Config) (*bun.DB, error) {
 // applied.
 func allMigrations() (*migrate.Migrations, error) {
 	merged := migrate.NewMigrations()
-	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), athlete.Migrations(), ruleset.Migrations(), competition.Migrations(), outboxmigrations.Migrations()} {
+	for _, set := range []*migrate.Migrations{auth.Migrations(), discipline.Migrations(), organization.Migrations(), athlete.Migrations(), ruleset.Migrations(), competition.Migrations(), mediamigrations.Migrations(), outboxmigrations.Migrations()} {
 		for _, migration := range set.Sorted() {
 			merged.Add(migration)
 		}

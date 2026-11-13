@@ -14,6 +14,9 @@ type CreateAthleteRequest struct {
 	DocumentNumber string `jsonapi:"attribute" json:"document_number" binding:"required,max=30"`
 	Foreigner      bool   `jsonapi:"attribute" json:"foreigner"`
 	BirthDate      string `jsonapi:"attribute" json:"birth_date" binding:"required"`
+	// Optional affiliation created together with the athlete.
+	InstitutionID string `jsonapi:"attribute" json:"institution_id" binding:"omitempty"`
+	StartDate     string `jsonapi:"attribute" json:"start_date" binding:"omitempty"`
 }
 
 // NormalizeRequest trims the fields before validation.
@@ -22,6 +25,8 @@ func (r *CreateAthleteRequest) NormalizeRequest() {
 	r.LastName = domain.NormalizeText(r.LastName)
 	r.DocumentNumber = domain.NormalizeText(r.DocumentNumber)
 	r.BirthDate = domain.NormalizeText(r.BirthDate)
+	r.InstitutionID = domain.NormalizeText(r.InstitutionID)
+	r.StartDate = domain.NormalizeText(r.StartDate)
 }
 
 // UpdateAthleteRequest is the JSON:API document that patches an athlete.

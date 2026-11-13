@@ -4391,6 +4391,43 @@ components:
         meta:
           type: object
           additionalProperties: true
+    Media:
+      type: object
+      description: |
+        One file attached to a record. `collection` is the named slot (photo,
+        crest, or a future document). `url` is a short-lived signed GET and is
+        empty when no object store is configured.
+      required:
+        - id
+        - collection
+        - url
+        - mime_type
+        - size
+        - updated_at
+      properties:
+        id:
+          type: string
+        collection:
+          type: string
+          example: photo
+        url:
+          type: string
+        file_name:
+          type: string
+        mime_type:
+          type: string
+          example: image/webp
+        size:
+          type: integer
+          format: int64
+        width:
+          type: integer
+          description: Image width; absent for files that are not images.
+        height:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
     Team:
       type: object
       description: |
@@ -4422,13 +4459,10 @@ components:
               maxLength: 255
             active:
               type: boolean
-            crest_updated_at:
-              type: string
-              format: date-time
-              description: Version of the confirmed crest; empty when none.
-            crest_url:
-              type: string
-              description: Short-lived signed GET URL, empty when no crest.
+            media:
+              type: array
+              items:
+                $ref: "#/components/schemas/Media"
             institution_name:
               type: string
               description: Present on the global team list.
@@ -4590,13 +4624,10 @@ components:
               type: string
               format: date
               example: "2010-08-15"
-            photo_updated_at:
-              type: string
-              format: date-time
-              description: Version of the confirmed photo; empty when none.
-            photo_url:
-              type: string
-              description: Short-lived signed GET URL, empty when no photo.
+            media:
+              type: array
+              items:
+                $ref: "#/components/schemas/Media"
             created_at:
               type: string
               format: date-time
@@ -4703,6 +4734,13 @@ components:
                   type: string
                   format: date
                   example: "2010-08-15"
+                 institution_id:
+                   type: string
+                   description: Optional active institution to affiliate the athlete to at registration.
+                 start_date:
+                   type: string
+                   format: date
+                   description: Required when institution_id is present.
     UpdateAthleteDocument:
       type: object
       description: JSON:API document that updates an athlete.

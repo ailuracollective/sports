@@ -126,19 +126,3 @@ func (u *UpdateAthlete) Execute(ctx context.Context, id, firstName, lastName str
 	}
 	return u.athletes.Update(ctx, id, firstName, lastName, document, foreign, birth, u.now().UTC())
 }
-
-// SetPhoto records a confirmed photo upload for an athlete.
-type SetPhoto struct {
-	athletes AthleteRepository
-	now      func() time.Time
-}
-
-// NewSetPhoto wires the photo confirmation use case.
-func NewSetPhoto(athletes AthleteRepository) *SetPhoto {
-	return &SetPhoto{athletes: athletes, now: time.Now}
-}
-
-// Execute stores the photo version timestamp and returns the stored athlete.
-func (s *SetPhoto) Execute(ctx context.Context, id string) (domain.Athlete, error) {
-	return s.athletes.SetPhoto(ctx, id, s.now().UTC())
-}

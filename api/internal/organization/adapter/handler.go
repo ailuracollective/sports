@@ -9,6 +9,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/organization/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/organization/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/media"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -34,7 +35,7 @@ type Handler struct {
 	updateTeam     *usecase.UpdateTeam
 	deactivateTeam *usecase.DeactivateTeam
 
-	setCrest      *usecase.SetCrest
+	library       media.Store
 	media         objectstore.Store
 	mediaTTL      time.Duration
 	mediaMaxBytes int64
@@ -61,8 +62,8 @@ type Dependencies struct {
 	UpdateTeam     *usecase.UpdateTeam
 	DeactivateTeam *usecase.DeactivateTeam
 
-	SetCrest      *usecase.SetCrest
 	Media         objectstore.Store
+	Library       media.Store
 	MediaTTL      time.Duration
 	MediaMaxBytes int64
 }
@@ -86,8 +87,8 @@ func NewHandler(deps Dependencies) *Handler {
 		getTeam:               deps.GetTeam,
 		updateTeam:            deps.UpdateTeam,
 		deactivateTeam:        deps.DeactivateTeam,
-		setCrest:              deps.SetCrest,
 		media:                 deps.Media,
+		library:               deps.Library,
 		mediaTTL:              deps.MediaTTL,
 		mediaMaxBytes:         deps.MediaMaxBytes,
 	}

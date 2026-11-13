@@ -15,6 +15,7 @@ import (
 	organizationmigrations "github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
+	mediamigrations "github.com/ailuracollective/sports/api/internal/platform/media/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
@@ -31,6 +32,9 @@ func newTestDB(t *testing.T) *bun.DB {
 	}
 	if err := sqlite.Migrate(ctx, db, athletemigrations.Migrations()); err != nil {
 		t.Fatalf("migrate athletes: %v", err)
+	}
+	if err := sqlite.Migrate(ctx, db, mediamigrations.Migrations()); err != nil {
+		t.Fatalf("migrate media: %v", err)
 	}
 	return db
 }

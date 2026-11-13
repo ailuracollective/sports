@@ -83,11 +83,11 @@ func handle(deps Deps) gin.HandlerFunc {
 			}
 		}
 
-		sentry := StatusDisabled
+		logs := StatusDisabled
 		if deps.Sentry != nil {
-			sentry = StatusDown
+			logs = StatusDown
 			if probe(c.Request.Context(), deps.Sentry) {
-				sentry = StatusUp
+				logs = StatusUp
 			}
 		}
 
@@ -111,7 +111,7 @@ func handle(deps Deps) gin.HandlerFunc {
 				{Name: "cache", Status: cache},
 				{Name: "mail", Status: mail},
 				{Name: "disk", Status: disk},
-				{Name: "sentry", Status: sentry},
+				{Name: "logs", Status: logs},
 			},
 		})
 	}

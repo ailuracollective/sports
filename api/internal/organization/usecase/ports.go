@@ -53,8 +53,6 @@ type TeamRepository interface {
 	// Deactivate marks a team inactive. Deactivating an inactive team is a
 	// no-op that returns the stored row.
 	Deactivate(ctx context.Context, id string, at time.Time) (domain.Team, error)
-	// SetCrest records that a new crest object was confirmed for the team.
-	SetCrest(ctx context.Context, id string, at time.Time) (domain.Team, error)
 }
 
 // TeamSummaryRepository reads teams across institutions. The count is the

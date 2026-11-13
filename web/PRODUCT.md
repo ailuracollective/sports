@@ -86,10 +86,18 @@ Confirmed functionality:
   across seasons (with a competition count) and athletes (current institution
   and team, plus filters by institution, team and open affiliation).
 - Athlete identity stores first name, last name, document number, foreigner
-  flag, birth date and an optional photo. Team records store an optional crest.
-- Photos and crests live in a private GCS bucket. The API signs short-lived
-  upload/download URLs and the browser talks to the bucket directly; the API
-  never proxies image bytes.
+  flag, birth date and any files attached to the record. Team records store
+  their crest in the same media table.
+- Files live in a private GCS bucket and the metadata lives in a generic `media`
+  table (polymorphic owner, collection, path, MIME, size, dimensions). The API
+  signs short-lived upload/download URLs and the browser talks to the bucket
+  directly; the API never proxies image bytes.
+- Before uploading, the browser normalizes an image to a WebP: a 384×512
+  portrait crop for player photos and a 512×512 transparent fit for crests. This
+  strips EXIF (including GPS), cuts a phone photo from megabytes to tens of
+  kilobytes and keeps the upload deterministic. The API verifies the stored
+  header and rejects anything that is not a 3:4 portrait (photo) or a square
+  (crest) JPEG, PNG or WebP between 128 and 2048 pixels.
 - Each season can define a maximum juvenile age. The player profile computes
   age on that season's reference date and shows whether the player is juvenile;
   the value is not stored on the athlete.

@@ -343,16 +343,19 @@ is the only green surface and the only place where a count may be large.
 A square record image, 32px in lists, 72–96px in a detail header, with a 1px
 hairline and a 2px radius. Athlete photos and team crests come from a signed URL;
 when there is no image or it fails, the same square shows initials (player) or
-the shirt icon (team) on the fill ground. The image is never a circle: people are
-identified by their record tag, not an avatar bubble.
+the shirt icon (team) on the fill ground. Photos use `object-cover`; crests use
+`object-contain` so the whole shield survives. The image is never a circle:
+people are identified by their record tag, not an avatar bubble.
 
 ### Media Upload Sheet (new)
 
 The same right sheet as every form. A 208px square preview sits above a native
 file picker styled as an outline button; the footer is Cancelar + Subir foto or
-Subir escudo. JPEG, PNG and WebP up to 2 MB, validated with zod before the API
-signs the direct upload. The body explains that the file goes straight to
-private storage and never through the API.
+Subir escudo. JPEG, PNG and WebP up to 10 MB, validated with zod before the API
+signs the direct upload. The browser then crops (photo, 384×512) or fits (crest, 512×512) to a WebP, so
+the stored file is tens of kilobytes instead of megabytes. The body explains the
+normalization and that the file goes straight to private storage, never through
+the API.
 
 ### Page Header (signature)
 

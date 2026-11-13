@@ -475,16 +475,3 @@ func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string
 	}
 	return q
 }
-
-// SetPhoto records that a new photo object was confirmed for the athlete.
-func (r *AthleteRepository) SetPhoto(ctx context.Context, id string, at time.Time) (domain.Athlete, error) {
-	if _, err := r.db.NewUpdate().
-		Model((*athleteModel)(nil)).
-		Set("photo_updated_at = ?", at.UTC()).
-		Set("updated_at = ?", at.UTC()).
-		Where("ath.id = ?", id).
-		Exec(ctx); err != nil {
-		return domain.Athlete{}, fmt.Errorf("set athlete photo: %w", err)
-	}
-	return r.ByID(ctx, id)
-}

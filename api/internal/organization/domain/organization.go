@@ -44,14 +44,13 @@ type Institution struct {
 // Team is a team owned by exactly one institution. Its location comes from the
 // institution's neighborhood, never from a direct team association.
 type Team struct {
-	ID             string
-	InstitutionID  string
-	Name           string
-	Description    string
-	Active         bool
-	CrestUpdatedAt *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID            string
+	InstitutionID string
+	Name          string
+	Description   string
+	Active        bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // TeamSummary is a team read together with its owning institution's name and

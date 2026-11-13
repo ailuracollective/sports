@@ -86,11 +86,15 @@
   reviewed from code and the built output, not from screenshots. The mock files
   under `web/.impeccable/mocks/` are the approved design reference; they are not
   shipped.
-- **L6** — Player profile: first/last name replacement, optional photo with a
-  signed GET URL, and a juvenile tag computed from the active season's reference
-  date and configurable `juvenile_max_age`. Team detail and list show the crest.
-  Uploads use a private GCS bucket, signed PUT URLs and a confirm step that
-  validates object type/size; the API never proxies bytes.
+- **L6** — Player profile: first/last name replacement, optional photo, and a
+  juvenile tag computed from the active season's reference date and configurable
+  `juvenile_max_age`. Team detail and list show the crest. Files live in a
+  private GCS bucket and a generic `media` table (owner, collection, disk, path,
+  MIME, size, dimensions, version); every resource exposes a `media` array
+  instead of photo/crest columns. Uploads use signed PUT URLs, a browser-side
+  512×512 WebP normalization (center crop for photos, transparent fit for
+  crests) and a confirm step that reads the object header and validates type,
+  square shape and 128–2048 px.
 - **L7** — The existing local athletes lost their single `name` value by
   decision; the profile shows "Sin nombre" until staff re-enter names. The API
   media feature is disabled until `MEDIA_BUCKET` and its credentials are set.

@@ -21,6 +21,8 @@ Setup, endpoints and configuration: see `README.md` in this folder.
     contract, in-memory test adapter and `disk/gcp` Compute REST adapter),
     `objectstore` (private media contract, signed URL validation and in-memory
     test adapter) and `objectstore/gcs` (signed URL and metadata adapter),
+    `media` (generic file metadata: polymorphic owner, collection, signed URL
+    resources and SQLite store) and `imageinfo` (header-only image checks),
     `logger` (provider-neutral application logger: terminal, Sentry and
     in-memory adapters), `statemachine` (provider-neutral FSM contract) and
     `web` (Gin middleware, CORS, JSON:API and structured logging).

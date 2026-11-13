@@ -19,8 +19,6 @@ type AthleteRepository interface {
 	// of athletes before paging.
 	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Athlete, int, error)
 	Update(ctx context.Context, id, firstName, lastName, documentNumber string, foreigner bool, birthDate string, at time.Time) (domain.Athlete, error)
-	// SetPhoto records that a new photo object was confirmed for the athlete.
-	SetPhoto(ctx context.Context, id string, at time.Time) (domain.Athlete, error)
 }
 
 // AffiliationRepository stores affiliation periods. Implementations return

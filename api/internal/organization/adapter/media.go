@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -13,8 +14,15 @@ import (
 	"github.com/ailuracollective/sports/api/internal/organization/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/organization/domain"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
+	"github.com/ailuracollective/sports/api/internal/platform/imageinfo"
+	"github.com/ailuracollective/sports/api/internal/platform/media"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
+)
+
+const (
+	// imageHeaderBytes bounds the header read used to confirm an upload.
+	imageHeaderBytes = 64 << 10
 )
 
 type mediaUploadResource struct {
@@ -30,42 +38,89 @@ func teamCrestKey(id string) string {
 }
 
 func (h *Handler) toTeamResource(ctx context.Context, team domain.Team) *teamResource {
+	var items []media.Media
+	if h.library != nil {
+		loaded, err := h.library.ByOwner(ctx, media.OwnerTeam, team.ID)
+		if err != nil {
+			log.Warn().Err(err).Str("team_id", team.ID).Msg("api: could not load team media")
+		} else {
+			items = loaded
+		}
+	}
+	return h.toTeamResourceWithMedia(ctx, team, items)
+}
+
+func (h *Handler) toTeamResourceWithMedia(ctx context.Context, team domain.Team, items []media.Media) *teamResource {
 	resource := toTeamResource(team)
-	h.attachCrestURL(ctx, team.ID, team.CrestUpdatedAt, &resource.CrestURL)
+	resource.Media = h.mediaResources(ctx, items)
 	return resource
 }
 
 func (h *Handler) toTeamResources(ctx context.Context, teams []domain.Team) []*teamResource {
+	grouped := h.mediaByOwners(ctx, media.OwnerTeam, teamIDs(teams))
 	resources := make([]*teamResource, 0, len(teams))
 	for _, team := range teams {
-		resources = append(resources, h.toTeamResource(ctx, team))
+		resources = append(resources, h.toTeamResourceWithMedia(ctx, team, grouped[team.ID]))
 	}
 	return resources
 }
 
 func (h *Handler) toTeamSummaryResources(ctx context.Context, teams []domain.TeamSummary) []*teamSummaryResource {
+	grouped := h.mediaByOwners(ctx, media.OwnerTeam, teamSummaryIDs(teams))
 	resources := make([]*teamSummaryResource, 0, len(teams))
 	for _, team := range teams {
 		resource := toTeamSummaryResource(team)
-		h.attachCrestURL(ctx, team.ID, team.CrestUpdatedAt, &resource.CrestURL)
+		resource.Media = h.mediaResources(ctx, grouped[team.ID])
 		resources = append(resources, resource)
 	}
 	return resources
 }
 
-func (h *Handler) attachCrestURL(ctx context.Context, id string, updatedAt *time.Time, target *string) {
-	if h.media == nil || updatedAt == nil {
-		return
+func teamIDs(teams []domain.Team) []string {
+	ids := make([]string, 0, len(teams))
+	for _, team := range teams {
+		ids = append(ids, team.ID)
 	}
-	signed, err := h.media.SignedDownloadURL(ctx, teamCrestKey(id), fmt.Sprintf("%d", updatedAt.Unix()), h.mediaTTL)
-	if err != nil {
-		log.Warn().Err(err).Str("team_id", id).Msg("api: could not sign team crest URL")
-		return
-	}
-	*target = signed.URL
+	return ids
 }
 
-// CreateCrestUploadURL signs a direct PUT for the team crest.
+func teamSummaryIDs(teams []domain.TeamSummary) []string {
+	ids := make([]string, 0, len(teams))
+	for _, team := range teams {
+		ids = append(ids, team.ID)
+	}
+	return ids
+}
+
+func (h *Handler) mediaByOwners(ctx context.Context, ownerType media.OwnerType, ownerIDs []string) map[string][]media.Media {
+	if h.library == nil || len(ownerIDs) == 0 {
+		return nil
+	}
+	grouped, err := h.library.ByOwners(ctx, ownerType, ownerIDs)
+	if err != nil {
+		log.Warn().Err(err).Str("owner_type", string(ownerType)).Msg("api: could not load media")
+		return nil
+	}
+	return grouped
+}
+
+func (h *Handler) mediaResources(ctx context.Context, items []media.Media) []media.Resource {
+	return media.Resources(items, func(item media.Media) (string, error) {
+		if h.media == nil {
+			return "", nil
+		}
+		signed, err := h.media.SignedDownloadURL(ctx, item.Path,
+			strconv.FormatInt(item.UpdatedAt.UnixNano(), 10), h.mediaTTL)
+		if err != nil {
+			log.Warn().Err(err).Str("media_id", item.ID).Msg("api: could not sign media URL")
+			return "", err
+		}
+		return signed.URL, nil
+	})
+}
+
+// CreateCrestUploadURL signs a direct PUT for the team crest. The API never
+// receives the image bytes.
 func (h *Handler) CreateCrestUploadURL(c *gin.Context) {
 	id, ok := pathID(c)
 	if !ok {
@@ -101,17 +156,19 @@ func (h *Handler) CreateCrestUploadURL(c *gin.Context) {
 	})
 }
 
-// ConfirmCrest checks the uploaded object and records its version.
+// ConfirmCrest checks the uploaded image header and records its media row.
 func (h *Handler) ConfirmCrest(c *gin.Context) {
 	id, ok := pathID(c)
 	if !ok {
 		return
 	}
-	if h.media == nil {
+	if h.media == nil || h.library == nil {
 		web.Error(c, http.StatusServiceUnavailable, "Media storage is not configured.", "media_unavailable")
 		return
 	}
-	object, err := h.media.Stat(c.Request.Context(), teamCrestKey(id))
+	ctx := c.Request.Context()
+	key := teamCrestKey(id)
+	object, err := h.media.Stat(ctx, key)
 	if errors.Is(err, objectstore.ErrNotFound) {
 		web.ServiceError(c, apperr.Validation(apperr.FieldError{Field: "crest", Detail: "uploaded object was not found"}), nil)
 		return
@@ -120,12 +177,42 @@ func (h *Handler) ConfirmCrest(c *gin.Context) {
 		web.Error(c, http.StatusServiceUnavailable, "Media storage is unavailable.", "media_unavailable")
 		return
 	}
-	if err := objectstore.ValidateImage(object.ContentType, object.Size, h.mediaMaxBytes); err != nil {
-		_ = h.media.Delete(c.Request.Context(), teamCrestKey(id))
+	header, err := h.media.ReadRange(ctx, key, 0, imageHeaderBytes)
+	if err != nil {
+		web.Error(c, http.StatusServiceUnavailable, "Media storage is unavailable.", "media_unavailable")
+		return
+	}
+	info, err := imageinfo.Decode(header)
+	if err != nil {
+		_ = h.media.Delete(ctx, key)
+		web.ServiceError(c, apperr.Validation(apperr.FieldError{Field: "crest", Detail: "must be a JPEG, PNG or WebP image"}), nil)
+		return
+	}
+	if err := media.ImageShape(media.CollectionCrest, info.Width, info.Height); err != nil {
+		_ = h.media.Delete(ctx, key)
+		web.ServiceError(c, apperr.Validation(apperr.FieldError{
+			Field:  "crest",
+			Detail: "must be square between 128 and 2048 pixels",
+		}), nil)
+		return
+	}
+	if err := objectstore.ValidateImage(info.MIME, object.Size, h.mediaMaxBytes); err != nil {
+		_ = h.media.Delete(ctx, key)
 		web.ServiceError(c, apperr.Validation(apperr.FieldError{Field: "crest", Detail: err.Error()}), nil)
 		return
 	}
-	if _, err := h.setCrest.Execute(c.Request.Context(), id); err != nil {
+	if _, err := h.library.Put(ctx, media.Media{
+		OwnerType:  media.OwnerTeam,
+		OwnerID:    id,
+		Collection: media.CollectionCrest,
+		Disk:       media.DiskGCS,
+		Path:       key,
+		FileName:   "crest." + info.Extension(),
+		MIMEType:   info.MIME,
+		Size:       object.Size,
+		Width:      info.Width,
+		Height:     info.Height,
+	}); err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}

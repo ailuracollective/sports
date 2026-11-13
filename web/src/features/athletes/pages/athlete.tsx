@@ -16,6 +16,7 @@ import { RecordImage } from "@/components/app/record-image";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/shadcn/button";
 import { lastPage, totalOf } from "@/lib/api/list";
+import { mediaOf } from "@/lib/api/media";
 import { ageAt, displayName, formatCalendarDate } from "@/lib/format";
 import { institutions } from "@/features/organization/api";
 import { relationshipId } from "@/lib/api/jsonapi";
@@ -150,9 +151,10 @@ export function AthleteDetailPage() {
         back={<BackLink to="/athletes">Jugadores</BackLink>}
         leading={
           <RecordImage
-            src={attributes.photo_url}
+            src={mediaOf(attributes.media, "photo")?.url}
             alt={fullName}
             size={96}
+            aspect="portrait"
             fallback={
               <span className="page-title text-2xl font-semibold">{initials(fullName)}</span>
             }
@@ -414,7 +416,8 @@ export function AthleteDetailPage() {
         title="Cambiar foto del jugador"
         description="La foto se muestra en el perfil."
         submitLabel="Subir foto"
-        currentUrl={attributes.photo_url}
+        currentUrl={mediaOf(attributes.media, "photo")?.url}
+        aspect="portrait"
         onRequestUpload={(file) => athletes.requestPhotoUpload(athleteId, file.type, file.size)}
         onConfirm={() => athletes.confirmPhoto(athleteId)}
         onUploaded={() => {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"strings"
@@ -145,6 +146,27 @@ func (s *Store) Stat(ctx context.Context, key string) (objectstore.Object, error
 		return objectstore.Object{}, fmt.Errorf("stat object: %w", err)
 	}
 	return objectstore.Object{Key: key, ContentType: attrs.ContentType, Size: attrs.Size}, nil
+}
+
+// ReadRange returns the first bytes of an object, used to inspect an image
+// header without downloading the file.
+func (s *Store) ReadRange(ctx context.Context, key string, offset, length int64) ([]byte, error) {
+	if err := objectstore.ValidateKey(key); err != nil {
+		return nil, err
+	}
+	reader, err := s.client.Bucket(s.bucket).Object(key).NewRangeReader(ctx, offset, length)
+	if err != nil {
+		if errors.Is(err, storage.ErrObjectNotExist) {
+			return nil, objectstore.ErrNotFound
+		}
+		return nil, fmt.Errorf("read object range: %w", err)
+	}
+	defer reader.Close()
+	data, err := io.ReadAll(io.LimitReader(reader, length))
+	if err != nil {
+		return nil, fmt.Errorf("read object range: %w", err)
+	}
+	return data, nil
 }
 
 // Delete removes one object.

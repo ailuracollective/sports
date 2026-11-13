@@ -9,6 +9,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/athlete/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/media"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -26,7 +27,7 @@ type Handler struct {
 	endAffiliation    *usecase.EndAffiliation
 	listTeamAthletes  *usecase.ListTeamAthletes
 
-	setPhoto      *usecase.SetPhoto
+	library       media.Store
 	media         objectstore.Store
 	mediaTTL      time.Duration
 	mediaMaxBytes int64
@@ -45,8 +46,8 @@ type Dependencies struct {
 	EndAffiliation    *usecase.EndAffiliation
 	ListTeamAthletes  *usecase.ListTeamAthletes
 
-	SetPhoto      *usecase.SetPhoto
 	Media         objectstore.Store
+	Library       media.Store
 	MediaTTL      time.Duration
 	MediaMaxBytes int64
 }
@@ -63,8 +64,8 @@ func NewHandler(deps Dependencies) *Handler {
 		listAffiliations:  deps.ListAffiliations,
 		endAffiliation:    deps.EndAffiliation,
 		listTeamAthletes:  deps.ListTeamAthletes,
-		setPhoto:          deps.SetPhoto,
 		media:             deps.Media,
+		library:           deps.Library,
 		mediaTTL:          deps.MediaTTL,
 		mediaMaxBytes:     deps.MediaMaxBytes,
 	}
@@ -108,6 +109,14 @@ func (h *Handler) CreateAthlete(c *gin.Context) {
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
+	}
+	// An institution is optional at registration; when present the athlete is
+	// affiliated in the same request so the two steps do not have to be repeated.
+	if document.InstitutionID != "" {
+		if _, err := h.assignAffiliation.Execute(c.Request.Context(), athlete.ID, "", document.InstitutionID, document.StartDate); err != nil {
+			web.ServiceError(c, err, nil)
+			return
+		}
 	}
 	web.JSONAPI(c, http.StatusCreated, h.toAthleteResource(c.Request.Context(), athlete))
 }

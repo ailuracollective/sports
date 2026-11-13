@@ -82,3 +82,27 @@ func TestValidateKeyRejectsTraversal(t *testing.T) {
 		t.Errorf("ValidateKey(valid) error = %v", err)
 	}
 }
+
+func TestMemoryStoreReadsRanges(t *testing.T) {
+	store := memory.New("bucket")
+	ctx := context.Background()
+	store.PutBytes("key", "text/plain", []byte("0123456789"))
+
+	got, err := store.ReadRange(ctx, "key", 2, 3)
+	if err != nil {
+		t.Fatalf("ReadRange() error = %v", err)
+	}
+	if string(got) != "234" {
+		t.Errorf("ReadRange() = %q, want %q", got, "234")
+	}
+	got, err = store.ReadRange(ctx, "key", 8, 100)
+	if err != nil {
+		t.Fatalf("ReadRange(past end) error = %v", err)
+	}
+	if string(got) != "89" {
+		t.Errorf("ReadRange(past end) = %q, want %q", got, "89")
+	}
+	if _, err := store.ReadRange(ctx, "missing", 0, 1); !errors.Is(err, objectstore.ErrNotFound) {
+		t.Errorf("ReadRange(missing) error = %v, want ErrNotFound", err)
+	}
+}

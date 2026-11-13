@@ -42,6 +42,9 @@ type Store interface {
 	SignedUploadURL(ctx context.Context, key, contentType string, expires time.Duration) (SignedURL, error)
 	SignedDownloadURL(ctx context.Context, key, version string, expires time.Duration) (SignedURL, error)
 	Stat(ctx context.Context, key string) (Object, error)
+	// ReadRange returns up to length bytes starting at offset. Callers use it
+	// to inspect a header without downloading the whole object.
+	ReadRange(ctx context.Context, key string, offset, length int64) ([]byte, error)
 	Delete(ctx context.Context, key string) error
 }
 

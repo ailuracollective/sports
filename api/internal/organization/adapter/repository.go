@@ -390,16 +390,3 @@ func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string
 	}
 	return q
 }
-
-// SetCrest records that a new crest object was confirmed for the team.
-func (r *TeamRepository) SetCrest(ctx context.Context, id string, at time.Time) (domain.Team, error) {
-	if _, err := r.db.NewUpdate().
-		Model((*teamModel)(nil)).
-		Set("crest_updated_at = ?", at.UTC()).
-		Set("updated_at = ?", at.UTC()).
-		Where("tea.id = ?", id).
-		Exec(ctx); err != nil {
-		return domain.Team{}, fmt.Errorf("set team crest: %w", err)
-	}
-	return r.ByID(ctx, id)
-}

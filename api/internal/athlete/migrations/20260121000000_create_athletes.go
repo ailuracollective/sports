@@ -17,6 +17,7 @@ func Migrations() *migrate.Migrations {
 	registerAddAthleteDocument(m)
 	registerTeamAthletes(m)
 	registerAthleteProfile(m)
+	registerDropAthletePhotoVersion(m)
 	return m
 }
 

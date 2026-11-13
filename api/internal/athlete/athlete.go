@@ -13,6 +13,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/athlete/migrations"
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/authz"
+	"github.com/ailuracollective/sports/api/internal/platform/media"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -28,6 +29,7 @@ type Deps struct {
 	Authenticator web.Authenticator
 	Checker       web.PermissionChecker
 	Media         objectstore.Store
+	Library       media.Store
 	MediaTTL      time.Duration
 	MediaMaxBytes int64
 }
@@ -54,8 +56,8 @@ func Register(r *gin.Engine, deps Deps) {
 		ListAffiliations:  usecase.NewListAffiliations(athletes, affiliations),
 		EndAffiliation:    usecase.NewEndAffiliation(affiliations),
 		ListTeamAthletes:  usecase.NewListTeamAthletes(roster),
-		SetPhoto:          usecase.NewSetPhoto(athletes),
 		Media:             deps.Media,
+		Library:           deps.Library,
 		MediaTTL:          deps.MediaTTL,
 		MediaMaxBytes:     deps.MediaMaxBytes,
 	})

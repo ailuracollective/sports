@@ -21,6 +21,7 @@ import { Button } from "@/components/shadcn/button";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Shirt01Icon } from "@hugeicons/core-free-icons";
 import { lastPage, totalOf } from "@/lib/api/list";
+import { mediaOf } from "@/lib/api/media";
 import { displayName, formatCalendarDate } from "@/lib/format";
 import { athletes, type AthleteAttributes } from "@/features/athletes/api";
 import {
@@ -129,9 +130,10 @@ export function TeamDetailPage() {
         }
         leading={
           <RecordImage
-            src={attributes.crest_url}
+            src={mediaOf(attributes.media, "crest")?.url}
             alt={attributes.name}
             size={72}
+            fit="contain"
             fallback={
               <HugeiconsIcon icon={Shirt01Icon} strokeWidth={2} className="text-brand size-6" />
             }
@@ -320,7 +322,8 @@ export function TeamDetailPage() {
         title="Cambiar escudo del equipo"
         description="El escudo se muestra en la ficha y en el listado."
         submitLabel="Subir escudo"
-        currentUrl={attributes.crest_url}
+        currentUrl={mediaOf(attributes.media, "crest")?.url}
+        fit="contain"
         onRequestUpload={(file) => teams.requestCrestUpload(teamId, file.type, file.size)}
         onConfirm={() => teams.confirmCrest(teamId)}
         onUploaded={() => {

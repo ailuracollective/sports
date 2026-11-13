@@ -114,11 +114,14 @@ Create and edit forms open in `FormSheet` (a right-side shadcn Sheet) with
 react-hook-form and zod, inline errors, focus on the first invalid field and a
 toast on success. `src/lib/notify.ts` is the only toast entry point.
 
-Athlete photos and team crests use a private object bucket. The API signs a
-short-lived PUT URL, `src/lib/api/media.ts` sends the file directly to that URL,
-and the API confirms the object metadata afterwards. The app never proxies image
-bytes; `photo_url` and `crest_url` are signed GET URLs. A blank value means the
-record has no image or the API has no `MEDIA_BUCKET` configured.
+Athlete photos and team crests use a private object bucket. `src/lib/image.ts`
+normalizes the picture in the browser (EXIF orientation, 512×512, WebP) before
+the API signs a short-lived PUT URL; `src/lib/api/media.ts` sends the file
+directly to that URL and the API confirms the object header afterwards. The app
+never proxies image bytes. Every record exposes a `media` array of signed files
+(`collection`, `url`, `mime_type`, `size`, `width`, `height`, `updated_at`); an
+empty `url` means the API has no `MEDIA_BUCKET` configured. The array is
+generic, so a future document collection reuses the same shape.
 
 Every page is mobile-first: the page header drops to 24px and wraps, the list
 toolbar becomes a two-column grid, and secondary table columns collapse below

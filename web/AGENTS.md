@@ -92,8 +92,11 @@ Setup, scripts and structure: see `README.md` in this folder.
   glass, capsule controls or a second accent.
 - Athlete photos and team crests use signed bucket URLs through
   `src/lib/api/media.ts` and `MediaUploadSheet`; never proxy image bytes through
-  `apiRequest`. The player's juvenile tag is computed from the active season, not
-  stored on the athlete.
+  `apiRequest`. `src/lib/image.ts` normalizes every image to a 512×512 WebP in
+  the browser (center crop for photos, transparent fit for crests); the API
+  verifies the stored header. Records expose a generic `media` array, not
+  photo/crest columns. The player's juvenile tag is computed from the active
+  season, not stored on the athlete.
 - API URL comes from `VITE_API_URL` (build-time, default
   `http://localhost:8080`); do not hardcode URLs in components.
 

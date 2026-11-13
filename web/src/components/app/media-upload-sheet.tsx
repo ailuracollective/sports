@@ -8,10 +8,11 @@ import { FormMessage } from "@/components/app/form-message";
 import { FormSheet } from "@/components/app/form-sheet";
 import { ErrorNotice } from "@/components/app/page";
 import { uploadToSignedURL, type MediaUploadAttributes } from "@/lib/api/media";
+import { normalizeImage, type NormalizeAspect, type NormalizeFit } from "@/lib/image";
 import { notifySuccess } from "@/lib/notify";
 import type { Document } from "@/lib/api/jsonapi";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const fileSchema = z
@@ -25,7 +26,7 @@ const fileSchema = z
   )
   .refine(
     (file) => Boolean(file) && file.size > 0 && file.size <= MAX_BYTES,
-    "La imagen debe pesar menos de 2 MB.",
+    "La imagen debe pesar menos de 10 MB.",
   );
 
 export function MediaUploadSheet({
@@ -35,6 +36,8 @@ export function MediaUploadSheet({
   description,
   submitLabel,
   currentUrl,
+  fit = "cover",
+  aspect = "square",
   onRequestUpload,
   onConfirm,
   onUploaded,
@@ -45,6 +48,8 @@ export function MediaUploadSheet({
   description?: string;
   submitLabel: string;
   currentUrl?: string;
+  fit?: NormalizeFit;
+  aspect?: NormalizeAspect;
   onRequestUpload: (file: File) => Promise<Document<MediaUploadAttributes>>;
   onConfirm: () => Promise<void>;
   onUploaded: () => void;
@@ -71,8 +76,9 @@ export function MediaUploadSheet({
 
   const upload = useMutation({
     mutationFn: async (next: File) => {
-      const document = await onRequestUpload(next);
-      await uploadToSignedURL(document.data.attributes, next);
+      const normalized = await normalizeImage(next, { fit, aspect });
+      const document = await onRequestUpload(normalized);
+      await uploadToSignedURL(document.data.attributes, normalized);
       await onConfirm();
     },
     onSuccess: () => {
@@ -105,9 +111,16 @@ export function MediaUploadSheet({
       }}
     >
       <div className="grid justify-items-center gap-3">
-        <div className="border-border bg-muted/30 grid size-52 place-items-center overflow-hidden border">
+        <div
+          className="border-border bg-muted/30 grid place-items-center overflow-hidden border"
+          style={{ width: 208, height: aspect === "portrait" ? 277 : 208 }}
+        >
           {shown ? (
-            <img src={shown} alt="" className="size-full object-cover" />
+            <img
+              src={shown}
+              alt=""
+              className={`size-full ${fit === "contain" ? "object-contain" : "object-cover"}`}
+            />
           ) : (
             <HugeiconsIcon
               icon={Image01Icon}
@@ -134,7 +147,15 @@ export function MediaUploadSheet({
         ) : null}
       </div>
 
-      <FormMessage>Formatos JPEG, PNG o WebP; máximo 2 MB.</FormMessage>
+      <FormMessage>
+        {fit === "contain"
+          ? "La imagen se ajusta a 512×512 con fondo transparente antes de subir."
+          : aspect === "portrait"
+            ? "La imagen se recorta al centro y se convierte a WebP 384×512 antes de subir."
+            : "La imagen se recorta al centro y se convierte a WebP 512×512 antes de subir."}{" "}
+        Formatos JPEG, PNG o WebP; máximo 10 MB. El archivo va directo al almacenamiento privado con
+        una URL firmada, nunca a través de la API.
+      </FormMessage>
 
       {localError ? <ErrorNotice error={new Error(localError)} /> : null}
       {!file && !currentUrl ? (

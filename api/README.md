@@ -524,13 +524,22 @@ directly:
    The response contains `url`, `method` (`PUT`), `headers` and `expires_at`.
 2. The browser sends the file to `url` with the returned headers. No API
    Authorization header is needed; the signed URL is the capability.
-3. `POST .../photo/confirm` or `.../crest/confirm` checks the object's metadata
-   (type and size) and records its version. A disallowed object is deleted.
+3. `POST .../photo/confirm` or `.../crest/confirm` reads the object header,
+   checks that it is a 3:4 portrait (photo) or a square (crest) JPEG, PNG or
+   WebP between 128 and 2048 pixels, and records its media row. A disallowed
+   object is deleted.
 
-Resources return `photo_updated_at`/`photo_url` and
-`crest_updated_at`/`crest_url`. The URL is a signed GET with a version query
-parameter, so a new upload invalidates the old URL. Empty values mean no image
-or no storage configured.
+Every owner resource returns a `media` array instead of per-file columns. Each
+item carries `collection` (`photo`, `crest`, or a future slot), `mime_type`,
+`size`, `width`, `height`, `updated_at` and a signed `url`. The URL is a GET
+with a version query parameter, so a new upload invalidates the old one. An
+empty `url` means no object store is configured; an empty array means the
+record has no files.
+
+The metadata lives in the generic `media` table (`internal/platform/media`):
+polymorphic owner, collection, disk, path, MIME, size, dimensions and the
+version timestamp. It is not photo-specific, so a document collection reuses
+the same table and the same signed-URL flow.
 
 Configuration:
 

@@ -1,7 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
 import { listPath, type ListQuery } from "@/lib/api/list";
 import { writeDocument, type Collection, type Document } from "@/lib/api/jsonapi";
-import type { MediaUploadAttributes } from "@/lib/api/media";
+import type { MediaAttributes, MediaUploadAttributes } from "@/lib/api/media";
 
 export type AthleteAttributes = {
   first_name: string;
@@ -10,8 +10,7 @@ export type AthleteAttributes = {
   document_number: string;
   foreigner: boolean;
   birth_date: string;
-  photo_updated_at?: string;
-  photo_url?: string;
+  media?: MediaAttributes[];
   created_at: string;
   updated_at: string;
 };
@@ -36,6 +35,8 @@ export type AthleteInput = {
   document_number: string;
   foreigner: boolean;
   birth_date: string;
+  institution_id?: string;
+  start_date?: string;
 };
 type AffiliationInput = { institution_id: string; start_date: string };
 

@@ -15,7 +15,6 @@ func toAthleteModel(athlete domain.Athlete) athleteModel {
 		DocumentNumber: athlete.DocumentNumber,
 		Foreigner:      athlete.Foreigner,
 		BirthDate:      athlete.BirthDate,
-		PhotoUpdatedAt: athlete.PhotoUpdatedAt,
 		CreatedAt:      athlete.CreatedAt,
 		UpdatedAt:      athlete.UpdatedAt,
 	}
@@ -29,7 +28,6 @@ func toAthleteDomain(model athleteModel) domain.Athlete {
 		DocumentNumber: model.DocumentNumber,
 		Foreigner:      model.Foreigner,
 		BirthDate:      model.BirthDate,
-		PhotoUpdatedAt: model.PhotoUpdatedAt,
 		CreatedAt:      model.CreatedAt,
 		UpdatedAt:      model.UpdatedAt,
 	}
@@ -44,7 +42,6 @@ func toAthleteSummaryDomain(model athleteSummaryModel) domain.AthleteSummary {
 			DocumentNumber: model.DocumentNumber,
 			Foreigner:      model.Foreigner,
 			BirthDate:      model.BirthDate,
-			PhotoUpdatedAt: model.PhotoUpdatedAt,
 			CreatedAt:      model.CreatedAt,
 			UpdatedAt:      model.UpdatedAt,
 		},
@@ -88,7 +85,6 @@ func toAthleteResource(athlete domain.Athlete) *athleteResource {
 		DocumentNumber: athlete.DocumentNumber,
 		Foreigner:      athlete.Foreigner,
 		BirthDate:      athlete.BirthDate,
-		PhotoUpdatedAt: formatOptionalTime(athlete.PhotoUpdatedAt),
 		CreatedAt:      athlete.CreatedAt.UTC().Format(time.RFC3339),
 		UpdatedAt:      athlete.UpdatedAt.UTC().Format(time.RFC3339),
 	}
@@ -111,7 +107,6 @@ func toAthleteSummaryResource(athlete domain.AthleteSummary) *athleteSummaryReso
 		DocumentNumber:  athlete.DocumentNumber,
 		Foreigner:       athlete.Foreigner,
 		BirthDate:       athlete.BirthDate,
-		PhotoUpdatedAt:  formatOptionalTime(athlete.PhotoUpdatedAt),
 		InstitutionID:   athlete.InstitutionID,
 		InstitutionName: athlete.InstitutionName,
 		TeamID:          athlete.TeamID,
@@ -154,11 +149,4 @@ func toAffiliationResources(affiliations []domain.Affiliation) []*affiliationRes
 		resources = append(resources, toAffiliationResource(affiliation))
 	}
 	return resources
-}
-
-func formatOptionalTime(value *time.Time) string {
-	if value == nil {
-		return ""
-	}
-	return value.UTC().Format(time.RFC3339)
 }

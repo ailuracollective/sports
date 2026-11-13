@@ -14,7 +14,7 @@ import (
 )
 
 func main() {
-	n := flag.Int("n", 5, "number of neighborhoods to seed")
+	n := flag.Int("n", 20, "number of neighborhoods to seed")
 	teams := flag.Int("teams", 0, "number of teams to seed (each with its own institution/neighborhood)")
 	minPlayers := flag.Int("players-min", 18, "minimum players per team when -teams is set")
 	maxPlayers := flag.Int("players-max", 25, "maximum players per team when -teams is set")

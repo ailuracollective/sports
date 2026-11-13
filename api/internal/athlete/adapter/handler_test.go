@@ -1,8 +1,11 @@
 package adapter
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +17,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
+	mediasqlite "github.com/ailuracollective/sports/api/internal/platform/media/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore/memory"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -49,7 +53,8 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 	teams := NewTeamCatalog(db)
 	affiliations := NewAffiliationRepository(db)
 	roster := NewTeamRosterRepository(db)
-	media := memory.New("test-bucket")
+	objects := memory.New("test-bucket")
+	library := mediasqlite.New(db)
 	createAthlete := usecase.NewCreateAthlete(athletes)
 	assignAffiliation := usecase.NewAssignAffiliation(athletes, institutions, affiliations)
 	handler := NewHandler(Dependencies{
@@ -62,8 +67,8 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 		ListAffiliations:  usecase.NewListAffiliations(athletes, affiliations),
 		EndAffiliation:    usecase.NewEndAffiliation(affiliations),
 		ListTeamAthletes:  usecase.NewListTeamAthletes(roster),
-		SetPhoto:          usecase.NewSetPhoto(athletes),
-		Media:             media,
+		Media:             objects,
+		Library:           library,
 		MediaTTL:          15 * time.Minute,
 		MediaMaxBytes:     2 * 1024 * 1024,
 	})
@@ -84,7 +89,7 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 	admin.POST("/athletes/:id/affiliations", web.RequirePermission(checker, "athletes.affiliations.manage"), handler.AssignAffiliation)
 	admin.POST("/athletes/:id/affiliations/:affiliationId/end", web.RequirePermission(checker, "athletes.affiliations.manage"), handler.EndAffiliation)
 	admin.GET("/teams/:id/athletes", web.RequirePermission(checker, "teams.read"), handler.ListTeamAthletes)
-	return &testServer{Engine: r, db: db, media: media}
+	return &testServer{Engine: r, db: db, media: objects}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -313,7 +318,7 @@ func TestAthletePhotoUploadFlow(t *testing.T) {
 		t.Errorf("upload document = %+v, want a signed PUT URL and headers", upload.Data.Attributes)
 	}
 
-	server.media.Put("athletes/"+athlete.Data.ID+"/photo", "image/png", 100)
+	server.media.PutBytes("athletes/"+athlete.Data.ID+"/photo", "image/png", portraitPNG(t, 384, 512))
 	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes/"+athlete.Data.ID+"/photo/confirm", "")
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("photo confirm status = %d, want %d: %s", rec.Code, http.StatusNoContent, rec.Body.String())
@@ -324,7 +329,24 @@ func TestAthletePhotoUploadFlow(t *testing.T) {
 		t.Fatalf("get athlete status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 	got := decodeResource(t, rec)
-	if got.Data.Attributes["photo_url"] == "" || got.Data.Attributes["photo_updated_at"] == "" {
-		t.Errorf("athlete after photo = %+v, want photo_url and photo_updated_at", got.Data.Attributes)
+	items, ok := got.Data.Attributes["media"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("athlete media = %#v, want one item", got.Data.Attributes["media"])
 	}
+	first, ok := items[0].(map[string]any)
+	if !ok || first["collection"] != "photo" || first["url"] == "" || first["updated_at"] == "" {
+		t.Errorf("athlete media item = %#v, want a signable photo", items[0])
+	}
+	if _, exists := got.Data.Attributes["photo_url"]; exists {
+		t.Errorf("athlete still exposes photo_url; media is the only shape")
+	}
+}
+
+func portraitPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, image.NewRGBA(image.Rect(0, 0, width, height))); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buffer.Bytes()
 }

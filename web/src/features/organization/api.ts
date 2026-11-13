@@ -1,7 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
 import { allPages, listPath, type ListQuery } from "@/lib/api/list";
 import { writeDocument, type Collection, type Document } from "@/lib/api/jsonapi";
-import type { MediaUploadAttributes } from "@/lib/api/media";
+import type { MediaAttributes, MediaUploadAttributes } from "@/lib/api/media";
 
 export type NeighborhoodAttributes = {
   name: string;
@@ -14,8 +14,7 @@ export type InstitutionAttributes = NeighborhoodAttributes & { active: boolean }
 export type TeamAttributes = InstitutionAttributes & {
   institution_name?: string;
   athletes_count?: number;
-  crest_updated_at?: string;
-  crest_url?: string;
+  media?: MediaAttributes[];
 };
 
 type NamedInput = { name: string; description?: string };

@@ -30,7 +30,6 @@ type Athlete struct {
 	DocumentNumber string
 	Foreigner      bool
 	BirthDate      string
-	PhotoUpdatedAt *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }

@@ -1,40 +1,40 @@
 package adapter
 
+import "github.com/ailuracollective/sports/api/internal/platform/media"
+
 // athleteResource is the JSON:API representation of an athlete.
 type athleteResource struct {
-	ID             string `jsonapi:"primary,athletes"`
-	FirstName      string `jsonapi:"attribute" json:"first_name"`
-	LastName       string `jsonapi:"attribute" json:"last_name"`
-	Name           string `jsonapi:"attribute" json:"name"`
-	DocumentNumber string `jsonapi:"attribute" json:"document_number"`
-	Foreigner      bool   `jsonapi:"attribute" json:"foreigner"`
-	BirthDate      string `jsonapi:"attribute" json:"birth_date"`
-	PhotoUpdatedAt string `jsonapi:"attribute" json:"photo_updated_at"`
-	PhotoURL       string `jsonapi:"attribute" json:"photo_url"`
-	CreatedAt      string `jsonapi:"attribute" json:"created_at"`
-	UpdatedAt      string `jsonapi:"attribute" json:"updated_at"`
+	ID             string           `jsonapi:"primary,athletes"`
+	FirstName      string           `jsonapi:"attribute" json:"first_name"`
+	LastName       string           `jsonapi:"attribute" json:"last_name"`
+	Name           string           `jsonapi:"attribute" json:"name"`
+	DocumentNumber string           `jsonapi:"attribute" json:"document_number"`
+	Foreigner      bool             `jsonapi:"attribute" json:"foreigner"`
+	BirthDate      string           `jsonapi:"attribute" json:"birth_date"`
+	Media          []media.Resource `jsonapi:"attribute" json:"media"`
+	CreatedAt      string           `jsonapi:"attribute" json:"created_at"`
+	UpdatedAt      string           `jsonapi:"attribute" json:"updated_at"`
 }
 
 // athleteSummaryResource adds the names of the current institution and team
 // for the global athlete list. The relationships keep the ids addressable.
 type athleteSummaryResource struct {
-	ID              string          `jsonapi:"primary,athletes"`
-	FirstName       string          `jsonapi:"attribute" json:"first_name"`
-	LastName        string          `jsonapi:"attribute" json:"last_name"`
-	Name            string          `jsonapi:"attribute" json:"name"`
-	DocumentNumber  string          `jsonapi:"attribute" json:"document_number"`
-	Foreigner       bool            `jsonapi:"attribute" json:"foreigner"`
-	BirthDate       string          `jsonapi:"attribute" json:"birth_date"`
-	PhotoUpdatedAt  string          `jsonapi:"attribute" json:"photo_updated_at"`
-	PhotoURL        string          `jsonapi:"attribute" json:"photo_url"`
-	InstitutionID   string          `jsonapi:"attribute" json:"institution_id"`
-	InstitutionName string          `jsonapi:"attribute" json:"institution_name"`
-	TeamID          string          `jsonapi:"attribute" json:"team_id"`
-	TeamName        string          `jsonapi:"attribute" json:"team_name"`
-	CreatedAt       string          `jsonapi:"attribute" json:"created_at"`
-	UpdatedAt       string          `jsonapi:"attribute" json:"updated_at"`
-	Institution     *institutionRef `jsonapi:"relationship" json:"institution"`
-	Team            *teamRef        `jsonapi:"relationship" json:"team"`
+	ID              string           `jsonapi:"primary,athletes"`
+	FirstName       string           `jsonapi:"attribute" json:"first_name"`
+	LastName        string           `jsonapi:"attribute" json:"last_name"`
+	Name            string           `jsonapi:"attribute" json:"name"`
+	DocumentNumber  string           `jsonapi:"attribute" json:"document_number"`
+	Foreigner       bool             `jsonapi:"attribute" json:"foreigner"`
+	BirthDate       string           `jsonapi:"attribute" json:"birth_date"`
+	Media           []media.Resource `jsonapi:"attribute" json:"media"`
+	InstitutionID   string           `jsonapi:"attribute" json:"institution_id"`
+	InstitutionName string           `jsonapi:"attribute" json:"institution_name"`
+	TeamID          string           `jsonapi:"attribute" json:"team_id"`
+	TeamName        string           `jsonapi:"attribute" json:"team_name"`
+	CreatedAt       string           `jsonapi:"attribute" json:"created_at"`
+	UpdatedAt       string           `jsonapi:"attribute" json:"updated_at"`
+	Institution     *institutionRef  `jsonapi:"relationship" json:"institution"`
+	Team            *teamRef         `jsonapi:"relationship" json:"team"`
 }
 
 // affiliationResource is the JSON:API representation of an affiliation

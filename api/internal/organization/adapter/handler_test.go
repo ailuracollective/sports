@@ -1,8 +1,11 @@
 package adapter
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,6 +18,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/organization/usecase"
 	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
+	mediamigrations "github.com/ailuracollective/sports/api/internal/platform/media/migrations"
+	mediasqlite "github.com/ailuracollective/sports/api/internal/platform/media/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore/memory"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
@@ -50,11 +55,15 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 	if err := sqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
+	if err := sqlite.Migrate(context.Background(), db, mediamigrations.Migrations()); err != nil {
+		t.Fatalf("migrate media: %v", err)
+	}
 
 	neighborhoods := NewNeighborhoodRepository(db)
 	institutions := NewInstitutionRepository(db)
 	teams := NewTeamRepository(db)
-	media := memory.New("test-bucket")
+	objects := memory.New("test-bucket")
+	library := mediasqlite.New(db)
 	handler := NewHandler(Dependencies{
 		CreateNeighborhood:    usecase.NewCreateNeighborhood(neighborhoods),
 		ListNeighborhoods:     usecase.NewListNeighborhoods(neighborhoods),
@@ -72,8 +81,8 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 		GetTeam:               usecase.NewGetTeam(teams),
 		UpdateTeam:            usecase.NewUpdateTeam(teams),
 		DeactivateTeam:        usecase.NewDeactivateTeam(teams),
-		SetCrest:              usecase.NewSetCrest(teams),
-		Media:                 media,
+		Media:                 objects,
+		Library:               library,
 		MediaTTL:              15 * time.Minute,
 		MediaMaxBytes:         2 * 1024 * 1024,
 	})
@@ -101,7 +110,7 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 	admin.POST("/teams/:id/deactivate", web.RequirePermission(checker, "teams.deactivate"), handler.DeactivateTeam)
 	admin.POST("/teams/:id/crest/upload-url", web.RequirePermission(checker, "teams.update"), handler.CreateCrestUploadURL)
 	admin.POST("/teams/:id/crest/confirm", web.RequirePermission(checker, "teams.update"), handler.ConfirmCrest)
-	return &testServer{Engine: r, media: media}
+	return &testServer{Engine: r, media: objects}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -338,7 +347,7 @@ func TestTeamCrestUploadFlow(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("crest upload URL status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
-	server.media.Put("teams/"+teamID+"/crest", "image/png", 100)
+	server.media.PutBytes("teams/"+teamID+"/crest", "image/png", squarePNG(t, 512))
 	rec = doRequest(t, server, http.MethodPost, "/api/admin/teams/"+teamID+"/crest/confirm", "")
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("crest confirm status = %d, want %d: %s", rec.Code, http.StatusNoContent, rec.Body.String())
@@ -348,7 +357,24 @@ func TestTeamCrestUploadFlow(t *testing.T) {
 		t.Fatalf("get team status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 	got := decodeResource(t, rec)
-	if got.Data.Attributes["crest_url"] == "" || got.Data.Attributes["crest_updated_at"] == "" {
-		t.Errorf("team after crest = %+v, want crest_url and crest_updated_at", got.Data.Attributes)
+	items, ok := got.Data.Attributes["media"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("team media = %#v, want one item", got.Data.Attributes["media"])
 	}
+	first, ok := items[0].(map[string]any)
+	if !ok || first["collection"] != "crest" || first["url"] == "" || first["updated_at"] == "" {
+		t.Errorf("team media item = %#v, want a signable crest", items[0])
+	}
+	if _, exists := got.Data.Attributes["crest_url"]; exists {
+		t.Errorf("team still exposes crest_url; media is the only shape")
+	}
+}
+
+func squarePNG(t *testing.T, side int) []byte {
+	t.Helper()
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, image.NewRGBA(image.Rect(0, 0, side, side))); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buffer.Bytes()
 }

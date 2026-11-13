@@ -10,6 +10,7 @@ import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-co
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { lastPage, totalOf } from "@/lib/api/list";
+import { mediaOf } from "@/lib/api/media";
 import { relationshipId } from "@/lib/api/jsonapi";
 import { ageAt, displayName, formatCalendarDate } from "@/lib/format";
 import { useActiveSeason } from "@/features/seasons/queries";
@@ -179,9 +180,10 @@ export function AthletesPage() {
                 cell: (row) => (
                   <div className="flex items-center gap-3">
                     <RecordImage
-                      src={row.photo_url}
+                      src={mediaOf(row.media, "photo")?.url}
                       alt={displayName(row.name, row.first_name, row.last_name)}
                       size={32}
+                      aspect="portrait"
                       fallback={
                         <span className="font-mono text-[10px] font-semibold">
                           {initials(displayName(row.name, row.first_name, row.last_name))}

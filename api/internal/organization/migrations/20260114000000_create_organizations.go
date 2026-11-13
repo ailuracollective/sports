@@ -17,6 +17,7 @@ func Migrations() *migrate.Migrations {
 	registerRepairOrganizationNeighborhood(m)
 	registerRequireInstitutionNeighborhood(m)
 	registerTeamCrest(m)
+	registerDropTeamCrestVersion(m)
 	return m
 }
 

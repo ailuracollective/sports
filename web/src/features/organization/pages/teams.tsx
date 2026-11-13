@@ -10,6 +10,7 @@ import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-co
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { lastPage, totalOf } from "@/lib/api/list";
+import { mediaOf } from "@/lib/api/media";
 import { formatDate } from "@/lib/format";
 import { institutions, teams, type TeamAttributes } from "../api";
 import { TeamSheet } from "../components/team-sheet";
@@ -129,9 +130,10 @@ export function TeamsPage() {
                 cell: (row) => (
                   <div className="flex items-center gap-3">
                     <RecordImage
-                      src={row.crest_url}
+                      src={mediaOf(row.media, "crest")?.url}
                       alt={row.name}
                       size={32}
+                      fit="contain"
                       fallback={
                         <HugeiconsIcon
                           icon={Shirt01Icon}

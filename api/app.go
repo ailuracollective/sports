@@ -32,6 +32,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox/processor"
 	outboxsqlite "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
+	mediasqlite "github.com/ailuracollective/sports/api/internal/platform/media/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	objectgcs "github.com/ailuracollective/sports/api/internal/platform/objectstore/gcs"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
@@ -120,11 +121,13 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	if err != nil {
 		return nil, err
 	}
+	library := mediasqlite.New(db)
 	organization.Register(r, organization.Deps{
 		DB:            db,
 		Authenticator: tokens,
 		Checker:       checker,
 		Media:         media,
+		Library:       library,
 		MediaTTL:      cfg.MediaSignedURLTTL,
 		MediaMaxBytes: cfg.MediaMaxBytes,
 	})
@@ -133,6 +136,7 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 		Authenticator: tokens,
 		Checker:       checker,
 		Media:         media,
+		Library:       library,
 		MediaTTL:      cfg.MediaSignedURLTTL,
 		MediaMaxBytes: cfg.MediaMaxBytes,
 	})

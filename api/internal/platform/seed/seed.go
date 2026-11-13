@@ -32,6 +32,82 @@ import (
 	"github.com/ailuracollective/sports/api/internal/ruleset"
 )
 
+// clearedTables are the data tables emptied by Reset. Users, their sessions and
+// the migration tracking (plus the system catalogs seeded by migrations) are
+// preserved so the application keeps working.
+var clearedTables = []string{
+	"mail_outbox",
+	"team_athletes",
+	"athlete_affiliations",
+	"athletes",
+	"players",
+	"teams",
+	"teams_legacy",
+	"institutions",
+	"neighborhoods",
+	"competitions",
+	"championships",
+	"seasons",
+}
+
+// Reset removes all test data from db while preserving users, their sessions
+// (refresh/revoked/password-reset tokens) and the migration tracking. System
+// catalogs (disciplines, modalities, rulesets, permissions, roles) are kept.
+func Reset(ctx context.Context, db *bun.DB) error {
+	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys = OFF`); err != nil {
+		return fmt.Errorf("disable foreign keys: %w", err)
+	}
+	for _, table := range clearedTables {
+		if _, err := db.ExecContext(ctx, `DELETE FROM `+table); err != nil {
+			if !isMissingTable(err) {
+				_, _ = db.ExecContext(ctx, `PRAGMA foreign_keys = ON`)
+				return fmt.Errorf("reset %s: %w", table, err)
+			}
+		}
+	}
+	if _, err := db.ExecContext(ctx, `DELETE FROM sqlite_sequence WHERE name IN (`+placeholders(len(clearedTables))+`)`, tableArgs(clearedTables)...); err != nil && !isMissingTable(err) {
+		return fmt.Errorf("reset sqlite_sequence: %w", err)
+	}
+	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys = ON`); err != nil {
+		return fmt.Errorf("enable foreign keys: %w", err)
+	}
+	return nil
+}
+
+func isMissingTable(err error) bool {
+	return err != nil && contains(err.Error(), "no such table")
+}
+
+func contains(s, sub string) bool {
+	return len(s) >= len(sub) && (func() bool {
+		for i := 0; i+len(sub) <= len(s); i++ {
+			if s[i:i+len(sub)] == sub {
+				return true
+			}
+		}
+		return false
+	})()
+}
+
+func placeholders(n int) string {
+	out := ""
+	for i := 0; i < n; i++ {
+		if i > 0 {
+			out += ", "
+		}
+		out += "?"
+	}
+	return out
+}
+
+func tableArgs(tables []string) []any {
+	out := make([]any, 0, len(tables))
+	for _, t := range tables {
+		out = append(out, t)
+	}
+	return out
+}
+
 // Seed applies the migrations and fills the database with random data.
 func Seed(ctx context.Context, db *bun.DB) error { return Populate(ctx, db, 5) }
 
@@ -39,6 +115,9 @@ func Seed(ctx context.Context, db *bun.DB) error { return Populate(ctx, db, 5) }
 func Populate(ctx context.Context, db *bun.DB, n int) error {
 	if n < 1 {
 		n = 1
+	}
+	if err := Reset(ctx, db); err != nil {
+		return err
 	}
 	if err := prepare(ctx, db); err != nil {
 		return err
@@ -58,6 +137,9 @@ func PopulateTeams(ctx context.Context, db *bun.DB, teams, minPlayers, maxPlayer
 	}
 	if maxPlayers < minPlayers {
 		maxPlayers = minPlayers
+	}
+	if err := Reset(ctx, db); err != nil {
+		return err
 	}
 	if err := prepare(ctx, db); err != nil {
 		return err
@@ -130,65 +212,65 @@ func seed(ctx context.Context, db *bun.DB, n int) error {
 	now := time.Now().UTC()
 	r := newRepos(db)
 
-	institutions := make([]string, 0, n*2)
+	institutions := make([]string, 0)
+	teams := make([]string, 0)
 	for i := 0; i < n; i++ {
 		nbhID := "seed-nbh-" + uuid.NewString()
 		if err := r.neighborhoods.Create(ctx, organizationdomain.Neighborhood{
-			ID: nbhID, Name: fmt.Sprintf("%s %d", gofakeit.City(), i+1), Description: gofakeit.Sentence(6), CreatedAt: now, UpdatedAt: now,
+			ID: nbhID, Name: fmt.Sprintf("Barrio %d - %s", i+1, gofakeit.City()), Description: gofakeit.Sentence(6), CreatedAt: now, UpdatedAt: now,
 		}); err != nil {
 			return fmt.Errorf("seed neighborhood: %w", err)
 		}
-		for j := 0; j < 2; j++ {
+		// 3 to 8 institutions per neighborhood.
+		instCount := gofakeit.Number(3, 8)
+		for j := 0; j < instCount; j++ {
 			insID := "seed-ins-" + uuid.NewString()
 			if err := r.institutions.Create(ctx, organizationdomain.Institution{
-				ID: insID, NeighborhoodID: nbhID, Name: fmt.Sprintf("%s %s-%d", gofakeit.Company(), nbhID[:8], j+1),
+				ID: insID, NeighborhoodID: nbhID, Name: fmt.Sprintf("%s %d", gofakeit.Company(), j+1),
 				Description: gofakeit.Sentence(4), Active: true, CreatedAt: now, UpdatedAt: now,
 			}); err != nil {
 				return fmt.Errorf("seed institution: %w", err)
 			}
 			institutions = append(institutions, insID)
-		}
-	}
 
-	teams := make([]string, 0, len(institutions))
-	for _, insID := range institutions {
-		for j := 0; j < gofakeit.Number(1, 2); j++ {
-			teamID := "seed-team-" + uuid.NewString()
-			if err := r.teams.Create(ctx, organizationdomain.Team{
-				ID: teamID, InstitutionID: insID, Name: fmt.Sprintf("Equipo %s %d", gofakeit.Word(), j+1),
-				Description: gofakeit.Sentence(3), Active: true, CreatedAt: now, UpdatedAt: now,
-			}); err != nil {
-				return fmt.Errorf("seed team: %w", err)
+			// 2 to 3 teams per institution.
+			teamCount := gofakeit.Number(2, 3)
+			for k := 0; k < teamCount; k++ {
+				teamID := "seed-team-" + uuid.NewString()
+				if err := r.teams.Create(ctx, organizationdomain.Team{
+					ID: teamID, InstitutionID: insID, Name: fmt.Sprintf("Equipo %d", k+1),
+					Description: gofakeit.Sentence(3), Active: true, CreatedAt: now, UpdatedAt: now,
+				}); err != nil {
+					return fmt.Errorf("seed team: %w", err)
+				}
+				teams = append(teams, teamID)
+
+				// Seed a realistic roster: 15 to 22 athletes.
+				players := gofakeit.Number(15, 22)
+				ids := make([]string, 0, players)
+				for p := 0; p < players; p++ {
+					athleteID := "seed-athlete-" + uuid.NewString()
+					if err := createAthlete(ctx, r, athleteID, len(teams)*100+p, now); err != nil {
+						return err
+					}
+					if err := r.affiliations.Assign(ctx, athletedomain.Affiliation{
+						ID: "seed-aff-" + uuid.NewString(), AthleteID: athleteID, InstitutionID: insID, StartDate: "2026-01-01", CreatedAt: now, UpdatedAt: now,
+					}); err != nil {
+						return fmt.Errorf("seed affiliation: %w", err)
+					}
+					ids = append(ids, athleteID)
+				}
+				if err := r.roster.Add(ctx, teamID, ids, now); err != nil {
+					return fmt.Errorf("seed roster: %w", err)
+				}
 			}
-			teams = append(teams, teamID)
 		}
 	}
 
-	if err := seedUsers(ctx, r, n, now); err != nil {
+	if err := seedUsers(ctx, r, 5, now); err != nil {
 		return err
 	}
 
-	for i := 0; i < n*4; i++ {
-		athleteID := "seed-athlete-" + uuid.NewString()
-		if err := createAthlete(ctx, r, athleteID, i, now); err != nil {
-			return err
-		}
-		if len(institutions) == 0 {
-			continue
-		}
-		inst := institutions[gofakeit.Number(0, len(institutions)-1)]
-		if err := r.affiliations.Assign(ctx, athletedomain.Affiliation{
-			ID: "seed-aff-" + uuid.NewString(), AthleteID: athleteID, InstitutionID: inst, StartDate: "2026-01-01", CreatedAt: now, UpdatedAt: now,
-		}); err != nil {
-			return fmt.Errorf("seed affiliation: %w", err)
-		}
-		if len(teams) > 0 {
-			team := teams[gofakeit.Number(0, len(teams)-1)]
-			if err := r.roster.Add(ctx, team, []string{athleteID}, now); err != nil {
-				return fmt.Errorf("seed roster: %w", err)
-			}
-		}
-	}
 	return nil
 }
 

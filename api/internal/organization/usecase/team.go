@@ -163,19 +163,3 @@ func activeInstitution(ctx context.Context, institutions InstitutionRepository, 
 	}
 	return nil
 }
-
-// SetCrest records a confirmed crest upload for a team.
-type SetCrest struct {
-	teams TeamRepository
-	now   func() time.Time
-}
-
-// NewSetCrest wires the crest confirmation use case.
-func NewSetCrest(teams TeamRepository) *SetCrest {
-	return &SetCrest{teams: teams, now: time.Now}
-}
-
-// Execute stores the crest version timestamp and returns the stored team.
-func (s *SetCrest) Execute(ctx context.Context, id string) (domain.Team, error) {
-	return s.teams.SetCrest(ctx, id, s.now().UTC())
-}
