@@ -58,6 +58,7 @@ func Register(r *gin.Engine, deps Deps) {
 	admin.GET("/seasons/:id/championships", web.RequirePermission(deps.Checker, authz.PermissionChampionshipsRead), handler.ListChampionships)
 	admin.POST("/seasons/:id/championships", web.RequirePermission(deps.Checker, authz.PermissionChampionshipsCreate), handler.CreateChampionship)
 
+	admin.GET("/championships", web.RequirePermission(deps.Checker, authz.PermissionChampionshipsRead), handler.ListAllChampionships)
 	admin.GET("/championships/:id", web.RequirePermission(deps.Checker, authz.PermissionChampionshipsRead), handler.GetChampionship)
 	admin.PATCH("/championships/:id", web.RequirePermission(deps.Checker, authz.PermissionChampionshipsUpdate), handler.UpdateChampionship)
 

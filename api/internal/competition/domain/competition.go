@@ -24,18 +24,23 @@ type Season struct {
 	AgeReferenceDate string
 	StartDate        string
 	EndDate          string
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	// JuvenileMaxAge is the inclusive maximum age that makes an athlete
+	// juvenile in this season. Nil means the rule is not configured.
+	JuvenileMaxAge *int
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // Championship groups competitions inside one season. Competitions inside the
 // same championship do not share sporting state.
 type Championship struct {
-	ID        string
-	SeasonID  string
-	Name      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID       string
+	SeasonID string
+	Name     string
+	// CompetitionsCount is a read-model count filled by list queries.
+	CompetitionsCount int
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 // Competition is one sporting contest pinned to a modality and an immutable
@@ -47,9 +52,14 @@ type Competition struct {
 	ModalityID       string
 	RulesetVersionID string
 	Name             string
-	Policy           string // JSON object with typed, validated competition policy
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	Policy           string
+	// Read-model labels filled by list and read queries.
+	ModalityName    string
+	RulesetCode     string
+	RulesetRevision int
+	RulesetState    string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
 }
 
 // NormalizeText trims surrounding space.
@@ -77,7 +87,7 @@ func ValidateSeasonDates(startDate, endDate string) error {
 }
 
 // ValidateSeason returns every invalid field of a season.
-func ValidateSeason(name, ageReferenceDate string) error {
+func ValidateSeason(name, ageReferenceDate string, juvenileMaxAge *int) error {
 	var fields []apperr.FieldError
 	switch {
 	case name == "":
@@ -87,6 +97,9 @@ func ValidateSeason(name, ageReferenceDate string) error {
 	}
 	if _, err := time.Parse(DateLayout, ageReferenceDate); err != nil {
 		fields = append(fields, apperr.FieldError{Field: "age_reference_date", Detail: "must be a date in YYYY-MM-DD format"})
+	}
+	if juvenileMaxAge != nil && (*juvenileMaxAge < 1 || *juvenileMaxAge > 100) {
+		fields = append(fields, apperr.FieldError{Field: "juvenile_max_age", Detail: "must be between 1 and 100"})
 	}
 	return apperr.Validation(fields...)
 }

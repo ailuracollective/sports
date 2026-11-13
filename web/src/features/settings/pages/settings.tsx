@@ -4,6 +4,7 @@ import {
   Analytics01Icon,
   ArrowRight01Icon,
   Book02Icon,
+  Building03Icon,
   Calendar01Icon,
   Folder01Icon,
   Home09Icon,
@@ -14,23 +15,64 @@ import {
 } from "@hugeicons/core-free-icons";
 
 import { PageHeader, surfaceClass } from "@/components/app/page";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/components/shadcn/item";
 
 const groups = [
   {
-    label: "Gestión de usuarios",
+    label: "Competición y organización",
+    description: "Lo que define quién compite, dónde y cuándo.",
+    entries: [
+      {
+        to: "/seasons",
+        title: "Temporadas",
+        description: "El periodo, la fecha de referencia de edad y los campeonatos que agrupa.",
+        icon: Calendar01Icon,
+      },
+      {
+        to: "/institutions",
+        title: "Instituciones",
+        description: "Clubes, ligas y escuelas afiliadas, con sus equipos y su barrio.",
+        icon: Building03Icon,
+      },
+      {
+        to: "/neighborhoods",
+        title: "Barrios",
+        description: "El territorio al que pertenece cada institución.",
+        icon: Home09Icon,
+      },
+    ],
+  },
+  {
+    label: "Catálogo deportivo",
+    description: "Lo que un reglamento puede declarar y cómo se valida.",
+    entries: [
+      {
+        to: "/disciplines",
+        title: "Disciplinas y modalidades",
+        description: "El catálogo base; los códigos son inmutables.",
+        icon: Folder01Icon,
+      },
+      {
+        to: "/capabilities",
+        title: "Capacidades",
+        description: "Las definiciones que cada revisión de reglamento declara.",
+        icon: Analytics01Icon,
+      },
+      {
+        to: "/rulesets",
+        title: "Reglamentos",
+        description: "Revisiones inmutables con su ciclo de validación y publicación.",
+        icon: Book02Icon,
+      },
+    ],
+  },
+  {
+    label: "Acceso y sistema",
+    description: "Quién puede hacer qué, y si el servicio responde.",
     entries: [
       {
         to: "/users",
         title: "Cuentas",
-        description: "Las personas que pueden entrar, sus roles y sus permisos directos.",
+        description: "Las personas que entran, sus roles y sus permisos directos.",
         icon: UserGroupIcon,
       },
       {
@@ -45,55 +87,10 @@ const groups = [
         description: "Las acciones con nombre que la API comprueba en cada petición.",
         icon: Key01Icon,
       },
-    ],
-  },
-  {
-    label: "Organización",
-    entries: [
-      {
-        to: "/neighborhoods",
-        title: "Barrios",
-        description: "Las zonas a las que pertenecen las instituciones; siempre están disponibles.",
-        icon: Home09Icon,
-      },
-      {
-        to: "/seasons",
-        title: "Temporadas",
-        description: "Temporadas, campeonatos y competiciones con su configuración deportiva.",
-        icon: Calendar01Icon,
-      },
-    ],
-  },
-  {
-    label: "Catálogo",
-    entries: [
-      {
-        to: "/disciplines",
-        title: "Disciplinas",
-        description: "Las disciplinas y sus modalidades; el código es inmutable.",
-        icon: Folder01Icon,
-      },
-      {
-        to: "/capabilities",
-        title: "Capacidades",
-        description: "Las definiciones del código que cada revisión de reglamento declara.",
-        icon: Analytics01Icon,
-      },
-      {
-        to: "/rulesets",
-        title: "Reglamentos",
-        description: "Cada reglamento con sus versiones y su ciclo de publicación.",
-        icon: Book02Icon,
-      },
-    ],
-  },
-  {
-    label: "Sistema",
-    entries: [
       {
         to: "/settings/api",
-        title: "API",
-        description: "Su estado, su dirección y la referencia que leen los integradores.",
+        title: "Estado de la API",
+        description: "Disponibilidad, dirección y referencia para integradores.",
         icon: ServerStack01Icon,
       },
     ],
@@ -102,48 +99,60 @@ const groups = [
 
 export function SettingsPage() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
-        title="Configuración"
-        description="Empieza por Organización (barrios e instituciones) y Temporadas; luego el Catálogo (disciplinas, modalidades, reglamentos). Cada entrada explica qué hace."
+        title="Registro"
+        meta="HUB"
+        description="El resto del sistema, ordenado por lo que cambia. El trabajo diario vive en Campeonatos, Equipos y Jugadores; aquí se sostiene."
       />
 
-      {groups.map((group) => (
-        <section key={group.label} className="space-y-3">
-          <h2 className="text-sm font-medium">{group.label}</h2>
+      {groups.map((group, groupIndex) => (
+        <section key={group.label} className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="page-title text-xl">{group.label}</h2>
+            <p className="text-muted-foreground text-[11px]">{group.description}</p>
+          </div>
 
-          <ItemGroup className={`${surfaceClass} divide-y gap-0`}>
-            {group.entries.map((entry) => (
-              <Item
+          <div className={`${surfaceClass} divide-y`}>
+            {group.entries.map((entry, index) => (
+              <Link
                 key={entry.to}
-                render={<Link to={entry.to} />}
-                className="hover:bg-muted/50 rounded-none"
+                to={entry.to}
+                className="group hover:bg-muted/40 grid grid-cols-[28px_28px_1fr_16px] items-center gap-3 px-4 py-3 transition-colors"
               >
-                <ItemContent>
-                  <ItemTitle className="flex items-center gap-2">
-                    <HugeiconsIcon
-                      icon={entry.icon}
-                      strokeWidth={2}
-                      className="text-muted-foreground size-4"
-                      aria-hidden="true"
-                    />
-                    {entry.title}
-                  </ItemTitle>
-                  <ItemDescription>{entry.description}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
+                <span className="text-muted-foreground font-mono text-[10px] tracking-[0.04em]">
+                  {String(groupIndex * 3 + index + 1).padStart(2, "0")}
+                </span>
+                <span className="border-border bg-muted/40 grid size-7 place-items-center border">
                   <HugeiconsIcon
-                    icon={ArrowRight01Icon}
+                    icon={entry.icon}
                     strokeWidth={2}
                     className="text-muted-foreground size-4"
                     aria-hidden="true"
                   />
-                </ItemActions>
-              </Item>
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold">{entry.title}</span>
+                  <span className="text-muted-foreground block text-[11px] text-pretty">
+                    {entry.description}
+                  </span>
+                </span>
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  strokeWidth={2}
+                  className="text-muted-foreground group-hover:text-foreground size-4"
+                  aria-hidden="true"
+                />
+              </Link>
             ))}
-          </ItemGroup>
+          </div>
         </section>
       ))}
+
+      <footer className="text-muted-foreground flex flex-wrap justify-between gap-3 border-t pt-3 text-[10px]">
+        <span>Configuración no es el trabajo diario: es el lugar donde se sostiene.</span>
+        <span className="font-mono">REGISTRO · HUB</span>
+      </footer>
     </div>
   );
 }

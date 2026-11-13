@@ -3,6 +3,8 @@
 package athlete
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -11,6 +13,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/athlete/migrations"
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/authz"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -24,6 +27,9 @@ type Deps struct {
 	DB            *bun.DB
 	Authenticator web.Authenticator
 	Checker       web.PermissionChecker
+	Media         objectstore.Store
+	MediaTTL      time.Duration
+	MediaMaxBytes int64
 }
 
 // Register mounts the athlete routes on r, every route behind its named
@@ -48,6 +54,10 @@ func Register(r *gin.Engine, deps Deps) {
 		ListAffiliations:  usecase.NewListAffiliations(athletes, affiliations),
 		EndAffiliation:    usecase.NewEndAffiliation(affiliations),
 		ListTeamAthletes:  usecase.NewListTeamAthletes(roster),
+		SetPhoto:          usecase.NewSetPhoto(athletes),
+		Media:             deps.Media,
+		MediaTTL:          deps.MediaTTL,
+		MediaMaxBytes:     deps.MediaMaxBytes,
 	})
 
 	admin := r.Group("/api/admin", web.RequireAuth(deps.Authenticator))
@@ -56,6 +66,9 @@ func Register(r *gin.Engine, deps Deps) {
 	admin.POST("/athletes/batch", web.RequirePermission(deps.Checker, authz.PermissionAthletesCreate), handler.BatchCreateAthletes)
 	admin.GET("/athletes/:id", web.RequirePermission(deps.Checker, authz.PermissionAthletesRead), handler.GetAthlete)
 	admin.PATCH("/athletes/:id", web.RequirePermission(deps.Checker, authz.PermissionAthletesUpdate), handler.UpdateAthlete)
+
+	admin.POST("/athletes/:id/photo/upload-url", web.RequirePermission(deps.Checker, authz.PermissionAthletesUpdate), handler.CreatePhotoUploadURL)
+	admin.POST("/athletes/:id/photo/confirm", web.RequirePermission(deps.Checker, authz.PermissionAthletesUpdate), handler.ConfirmPhoto)
 
 	admin.GET("/athletes/:id/affiliations", web.RequirePermission(deps.Checker, authz.PermissionAthletesRead), handler.ListAffiliations)
 	admin.POST("/athletes/:id/affiliations", web.RequirePermission(deps.Checker, authz.PermissionAthletesAffiliationsManage), handler.AssignAffiliation)

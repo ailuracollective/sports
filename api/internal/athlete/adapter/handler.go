@@ -2,12 +2,14 @@ package adapter
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/athlete/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -23,6 +25,11 @@ type Handler struct {
 	listAffiliations  *usecase.ListAffiliations
 	endAffiliation    *usecase.EndAffiliation
 	listTeamAthletes  *usecase.ListTeamAthletes
+
+	setPhoto      *usecase.SetPhoto
+	media         objectstore.Store
+	mediaTTL      time.Duration
+	mediaMaxBytes int64
 }
 
 // Dependencies are the use cases behind the HTTP handlers.
@@ -37,6 +44,11 @@ type Dependencies struct {
 	ListAffiliations  *usecase.ListAffiliations
 	EndAffiliation    *usecase.EndAffiliation
 	ListTeamAthletes  *usecase.ListTeamAthletes
+
+	SetPhoto      *usecase.SetPhoto
+	Media         objectstore.Store
+	MediaTTL      time.Duration
+	MediaMaxBytes int64
 }
 
 // NewHandler wires the HTTP handlers with their use cases.
@@ -51,15 +63,26 @@ func NewHandler(deps Dependencies) *Handler {
 		listAffiliations:  deps.ListAffiliations,
 		endAffiliation:    deps.EndAffiliation,
 		listTeamAthletes:  deps.ListTeamAthletes,
+		setPhoto:          deps.SetPhoto,
+		media:             deps.Media,
+		mediaTTL:          deps.MediaTTL,
+		mediaMaxBytes:     deps.MediaMaxBytes,
 	}
 }
 
 // ListAthletes handles GET /api/admin/athletes.
 func (h *Handler) ListAthletes(c *gin.Context) {
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params:  []string{"page[number]", "page[size]", "sort"},
-		Sort:    map[string]bool{"name": true, "document_number": true, "birth_date": true, "created_at": true},
-		Filters: map[string]bool{"name": true, "document_number": true},
+		Params: []string{"page[number]", "page[size]", "sort"},
+		Sort:   map[string]bool{"name": true, "document_number": true, "birth_date": true, "created_at": true},
+		Filters: map[string]bool{
+			"name":            true,
+			"document_number": true,
+			"search":          true,
+			"institution_id":  true,
+			"team_id":         true,
+			"affiliation":     true,
+		},
 	})
 	if err != nil {
 		web.WriteQueryError(c, err)
@@ -70,7 +93,7 @@ func (h *Handler) ListAthletes(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toAthleteResources(athletes),
+	web.JSONAPI(c, http.StatusOK, h.toAthleteSummaryResources(c.Request.Context(), athletes),
 		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
 		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
@@ -81,12 +104,12 @@ func (h *Handler) CreateAthlete(c *gin.Context) {
 	if !web.BindJSONAPI(c, &document) {
 		return
 	}
-	athlete, err := h.createAthlete.Execute(c.Request.Context(), document.ID, document.Name, document.DocumentNumber, document.BirthDate, document.Foreigner)
+	athlete, err := h.createAthlete.Execute(c.Request.Context(), document.ID, document.FirstName, document.LastName, document.DocumentNumber, document.BirthDate, document.Foreigner)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusCreated, toAthleteResource(athlete))
+	web.JSONAPI(c, http.StatusCreated, h.toAthleteResource(c.Request.Context(), athlete))
 }
 
 // BatchCreateAthletes handles POST /api/admin/athletes/batch.
@@ -98,7 +121,8 @@ func (h *Handler) BatchCreateAthletes(c *gin.Context) {
 	inputs := make([]usecase.BulkAthlete, 0, len(document.Athletes))
 	for _, item := range document.Athletes {
 		inputs = append(inputs, usecase.BulkAthlete{
-			Name:           item.Name,
+			FirstName:      item.FirstName,
+			LastName:       item.LastName,
 			DocumentNumber: item.DocumentNumber,
 			Foreigner:      item.Foreigner,
 			BirthDate:      item.BirthDate,
@@ -109,7 +133,7 @@ func (h *Handler) BatchCreateAthletes(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusCreated, toAthleteResources(created))
+	web.JSONAPI(c, http.StatusCreated, h.toAthleteResources(c.Request.Context(), created))
 }
 
 // GetAthlete handles GET /api/admin/athletes/:id.
@@ -123,7 +147,7 @@ func (h *Handler) GetAthlete(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toAthleteResource(athlete))
+	web.JSONAPI(c, http.StatusOK, h.toAthleteResource(c.Request.Context(), athlete))
 }
 
 // UpdateAthlete handles PATCH /api/admin/athletes/:id.
@@ -142,12 +166,12 @@ func (h *Handler) UpdateAthlete(c *gin.Context) {
 	if !web.ValidateJSONAPI(c, &document) {
 		return
 	}
-	athlete, err := h.updateAthlete.Execute(c.Request.Context(), id, document.Name, document.DocumentNumber, document.Foreigner, document.BirthDate)
+	athlete, err := h.updateAthlete.Execute(c.Request.Context(), id, document.FirstName, document.LastName, document.DocumentNumber, document.Foreigner, document.BirthDate)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toAthleteResource(athlete))
+	web.JSONAPI(c, http.StatusOK, h.toAthleteResource(c.Request.Context(), athlete))
 }
 
 // ListAffiliations handles GET /api/admin/athletes/:id/affiliations.
@@ -212,7 +236,7 @@ func (h *Handler) ListTeamAthletes(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toAthleteResources(athletes),
+	web.JSONAPI(c, http.StatusOK, h.toAthleteResources(c.Request.Context(), athletes),
 		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
 		jsonapi.MarshalMeta(web.PageMeta(total)))
 }

@@ -9,7 +9,7 @@ const tabs = [
 /** Accounts, roles and permissions are one system-access section; each tab keeps its URL. */
 export function AccessTabs({ active }: { active: "users" | "roles" | "permissions" }) {
   return (
-    <div className="bg-muted inline-flex items-center gap-1 rounded-full p-1" role="tablist">
+    <div className="border-border flex gap-1 border-b" role="tablist">
       {tabs.map((tab) => {
         const current = tab.value === active;
         return (
@@ -20,8 +20,8 @@ export function AccessTabs({ active }: { active: "users" | "roles" | "permission
             aria-selected={current}
             className={
               current
-                ? "bg-card text-foreground ring-border rounded-full px-3.5 py-1.5 text-sm font-medium ring-1"
-                : "text-muted-foreground hover:text-foreground rounded-full px-3.5 py-1.5 text-sm transition-colors"
+                ? "border-foreground text-foreground -mb-px border-b-2 px-3 py-2 text-xs font-semibold"
+                : "text-muted-foreground hover:text-foreground px-3 py-2 text-xs font-medium transition-colors"
             }
           >
             {tab.label}

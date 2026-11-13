@@ -7,6 +7,7 @@ export type SeasonAttributes = {
   age_reference_date: string;
   start_date: string;
   end_date: string;
+  juvenile_max_age?: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -14,6 +15,7 @@ export type SeasonAttributes = {
 export type ChampionshipAttributes = {
   name: string;
   season_id?: string;
+  competitions_count?: number;
   created_at: string;
   updated_at: string;
 };
@@ -21,17 +23,22 @@ export type ChampionshipAttributes = {
 export type CompetitionAttributes = {
   name: string;
   modality_id: string;
+  modality_name?: string;
   ruleset_version_id: string;
+  ruleset_code?: string;
+  ruleset_revision?: number;
+  ruleset_state?: string;
   policy: string;
   created_at: string;
   updated_at: string;
 };
 
-type SeasonInput = {
+export type SeasonInput = {
   name: string;
   age_reference_date: string;
   start_date?: string;
   end_date?: string;
+  juvenile_max_age?: number | null;
 };
 
 export const seasons = {
@@ -58,6 +65,12 @@ export const championships = {
   list: (seasonId: string, query?: ListQuery) =>
     apiRequest<Collection<ChampionshipAttributes>>(
       listPath(`/api/admin/seasons/${seasonId}/championships`, query),
+    ),
+  listAll: (query?: ListQuery) =>
+    apiRequest<Collection<ChampionshipAttributes>>(listPath("/api/admin/championships", query)),
+  allGlobal: () =>
+    allPages((query) =>
+      apiRequest<Collection<ChampionshipAttributes>>(listPath("/api/admin/championships", query)),
     ),
   get: (id: string) =>
     apiRequest<Document<ChampionshipAttributes>>(`/api/admin/championships/${id}`),

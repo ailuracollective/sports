@@ -264,7 +264,7 @@ func seedUsers(ctx context.Context, r repos, n int, now time.Time) error {
 func createAthlete(ctx context.Context, r repos, athleteID string, docSeq int, now time.Time) error {
 	birth := gofakeit.DateRange(time.Date(2005, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(2015, 12, 31, 0, 0, 0, 0, time.UTC)).Format(athletedomain.DateLayout)
 	return wrapAthleteErr(r.athletes.Create(ctx, athletedomain.Athlete{
-		ID: athleteID, Name: gofakeit.Name(), DocumentNumber: fmt.Sprintf("%010d", 1000000000+docSeq),
+		ID: athleteID, FirstName: gofakeit.FirstName(), LastName: gofakeit.LastName(), DocumentNumber: fmt.Sprintf("%010d", 1000000000+docSeq),
 		Foreigner: gofakeit.Bool(), BirthDate: birth, CreatedAt: now, UpdatedAt: now,
 	}))
 }

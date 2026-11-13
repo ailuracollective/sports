@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Retícula · Sports</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chivo:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #fbfbf8;
+        --ink: #111311;
+        --muted: #6b6f69;
+        --line: #d9dbd3;
+        --line-strong: #111311;
+        --blue: #1f45ff;
+        --blue-bg: #e8ecff;
+        --warn: #a96812;
+        --warn-bg: #f6ead2;
+        --ok: #20694b;
+        --ok-bg: #dcecdf;
+        --sans: "Chivo", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      .mono {
+        font-family: var(--mono);
+      }
+      .upper {
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        font-size: 9.5px;
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      header {
+        border-bottom: 1px solid var(--ink);
+        background: var(--paper);
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 22px;
+        position: relative;
+        z-index: 2;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .mark {
+        width: 26px;
+        height: 26px;
+        background: var(--ink);
+        color: var(--paper);
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+      nav {
+        display: flex;
+        gap: 0;
+        height: 56px;
+        margin-left: 14px;
+      }
+      nav a {
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      nav a.on {
+        color: var(--ink);
+        box-shadow: inset 0 -2px 0 var(--blue);
+      }
+      .right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .grid-toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        height: 28px;
+        padding: 0 8px;
+        background: none;
+        font-size: 10px;
+      }
+      .grid-toggle.on {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .avatar {
+        width: 27px;
+        height: 27px;
+        border: 1px solid var(--ink);
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 9px;
+      }
+
+      .canvas {
+        position: relative;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 22px 38px;
+      }
+      .construction {
+        position: absolute;
+        inset: 0 22px;
+        pointer-events: none;
+        z-index: 0;
+        background-image: repeating-linear-gradient(
+          90deg,
+          transparent 0 calc(100% / 12 - 1px),
+          var(--line) calc(100% / 12 - 1px) calc(100% / 12)
+        );
+        opacity: 0.55;
+      }
+      .construction::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0 71px,
+          color-mix(in oklab, var(--line) 55%, transparent) 71px 72px
+        );
+        opacity: 0.5;
+      }
+      .wrap {
+        position: relative;
+        z-index: 1;
+      }
+      .masthead {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        border-bottom: 1px solid var(--ink);
+        min-height: 120px;
+      }
+      .mast-left {
+        grid-column: 1/9;
+        padding: 22px 0 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .mast-left h1 {
+        font-size: clamp(38px, 6vw, 68px);
+        line-height: 0.9;
+        letter-spacing: -0.055em;
+        font-weight: 600;
+        margin: 0;
+        text-transform: uppercase;
+      }
+      .mast-left .sub {
+        max-width: 52ch;
+        color: var(--muted);
+        font-size: 12.5px;
+        margin-top: 14px;
+      }
+      .mast-right {
+        grid-column: 9/13;
+        border-left: 1px solid var(--line);
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+      }
+      .mast-cell {
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .mast-cell:last-child {
+        border-bottom: 0;
+      }
+      .mast-cell b {
+        font-size: 26px;
+        letter-spacing: -0.05em;
+        font-weight: 500;
+        line-height: 1;
+      }
+      .mast-cell .upper {
+        color: var(--muted);
+      }
+      .mast-cell.blue {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .mast-cell.blue .upper {
+        color: #c9d1ff;
+      }
+      .mast-cell.blue b {
+        font-size: 52px;
+        font-weight: 400;
+      }
+
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        border-bottom: 1px solid var(--ink);
+      }
+      .cell {
+        border-right: 1px solid var(--line);
+        padding: 12px 14px;
+        min-height: 68px;
+      }
+      .cell:last-child {
+        border-right: 0;
+      }
+      .cell .upper {
+        color: var(--muted);
+        display: block;
+        margin-bottom: 5px;
+      }
+      .cell b {
+        font-size: 26px;
+        font-weight: 400;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .cell small {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .c3 {
+        grid-column: span 3;
+      }
+      .c4 {
+        grid-column: span 4;
+      }
+      .c6 {
+        grid-column: span 6;
+      }
+      .c8 {
+        grid-column: span 8;
+      }
+      .c12 {
+        grid-column: span 12;
+      }
+
+      .body {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        margin-top: 0;
+      }
+      .main {
+        grid-column: 1/9;
+        border-right: 1px solid var(--line);
+        padding: 16px 0 0;
+      }
+      .side {
+        grid-column: 9/13;
+        padding: 16px 0 0 16px;
+      }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 0 10px;
+        border-bottom: 1px solid var(--ink);
+        margin-bottom: 0;
+      }
+      .sec-head h2 {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+        margin: 0;
+      }
+      .sec-head .mono {
+        font-size: 9px;
+        color: var(--muted);
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 50px minmax(0, 1fr) 75px 75px 90px;
+        border-bottom: 1px solid var(--line);
+        align-items: stretch;
+        background: none;
+        width: 100%;
+        text-align: left;
+        padding: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+      }
+      .row:hover {
+        background: var(--blue-bg);
+      }
+      .row .idx {
+        border-right: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+        padding: 12px 0;
+      }
+      .row .name {
+        padding: 11px 12px;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .row .name span {
+        display: block;
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 3px;
+        font-weight: 400;
+      }
+      .row .n {
+        border-left: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-family: var(--mono);
+        font-size: 13px;
+      }
+      .row .n span {
+        display: block;
+        font-family: var(--sans);
+        font-size: 8px;
+        color: var(--muted);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-top: 2px;
+      }
+      .row .st {
+        border-left: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tag {
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border: 1px solid;
+        padding: 2px 5px;
+        white-space: nowrap;
+      }
+      .tag.ok {
+        color: var(--ok);
+        background: var(--ok-bg);
+        border-color: #b9d8c6;
+      }
+      .tag.warn {
+        color: var(--warn);
+        background: var(--warn-bg);
+        border-color: #e3cda6;
+      }
+      .tag.mut {
+        color: var(--muted);
+        border-color: var(--line);
+      }
+      .side h3 {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 0 0 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--ink);
+        display: flex;
+        justify-content: space-between;
+      }
+      .side h3 span {
+        font-family: var(--mono);
+        font-size: 9px;
+        color: var(--muted);
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .list {
+        border-top: 1px solid var(--line);
+      }
+      .item {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 11.5px;
+      }
+      .item span:last-child {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .item.alert span:first-child {
+        color: var(--warn);
+      }
+      .note {
+        border: 1px solid var(--line);
+        background: var(--paper);
+        padding: 11px 12px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 14px;
+      }
+      .note b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .filters {
+        display: flex;
+        gap: 6px;
+        margin: 10px 0 14px;
+        flex-wrap: wrap;
+      }
+      .filters button {
+        border: 1px solid var(--line);
+        background: none;
+        font-size: 10px;
+        padding: 5px 8px;
+        color: var(--muted);
+      }
+      .filters button.on {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--ink);
+        margin-top: 22px;
+        padding-top: 8px;
+        font-size: 9px;
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        header {
+          padding: 0 12px;
+          height: 52px;
+          gap: 8px;
+        }
+        nav {
+          display: none;
+        }
+        .right {
+          gap: 6px;
+        }
+        .canvas {
+          padding: 0 12px 28px;
+        }
+        .construction {
+          inset: 0 12px;
+        }
+        .masthead {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+        .mast-left {
+          grid-column: 1;
+          padding: 18px 0 14px;
+        }
+        .mast-left h1 {
+          font-size: 42px;
+        }
+        .mast-right {
+          grid-column: 1;
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: 1fr;
+        }
+        .mast-cell {
+          border-bottom: 0;
+          border-right: 1px solid var(--line);
+        }
+        .mast-cell:last-child {
+          border-right: 0;
+        }
+        .mast-cell.blue b {
+          font-size: 36px;
+        }
+        .strip .cell {
+          grid-column: span 6;
+        }
+        .strip .cell:nth-child(2n) {
+          border-right: 0;
+        }
+        .body {
+          display: block;
+        }
+        .main {
+          border-right: 0;
+          padding-top: 12px;
+        }
+        .side {
+          padding: 18px 0 0;
+        }
+        .row {
+          grid-template-columns: 38px minmax(0, 1fr) 68px;
+        }
+        .row .n:nth-child(3),
+        .row .n:nth-child(4),
+        .row .st {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="mark">S</span>Sports</div>
+      <nav>
+        <a class="on" href="#">Registro</a><a href="#">Campeonatos</a><a href="#">Equipos</a
+        ><a href="#">Jugadores</a><a href="#">Configuración</a>
+      </nav>
+      <div class="right">
+        <button class="grid-toggle on" aria-pressed="true">▦ Retícula</button
+        ><span class="mono" style="font-size: 10px">2026</span><span class="avatar">MV</span>
+      </div>
+    </header>
+
+    <div class="canvas">
+      <div class="construction" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="masthead">
+          <div class="mast-left">
+            <div>
+              <div class="upper muted" style="margin-bottom: 12px">
+                Federación · Registro general
+              </div>
+              <h1>Registro<br />2026</h1>
+            </div>
+            <p class="sub">
+              Campeonatos, equipos y jugadores. Una retícula común para leer el estado de la
+              temporada y encontrar cualquier ficha.
+            </p>
+          </div>
+          <div class="mast-right">
+            <div class="mast-cell blue"><span class="upper">Campeonatos</span><b>04</b></div>
+            <div class="mast-cell"><span class="upper">Competiciones</span><b>06</b></div>
+          </div>
+        </div>
+
+        <div class="strip">
+          <div class="cell c3">
+            <span class="upper">Equipos</span><b>38</b><small>35 activos</small>
+          </div>
+          <div class="cell c3">
+            <span class="upper">Jugadores</span><b>420</b><small>408 afiliados</small>
+          </div>
+          <div class="cell c3">
+            <span class="upper">Instituciones</span><b>29</b><small>27 activas</small>
+          </div>
+          <div class="cell c3">
+            <span class="upper">Sin plantilla</span><b>03</b><small>requieren revisión</small>
+          </div>
+        </div>
+
+        <div class="body">
+          <div class="main">
+            <div class="sec-head">
+              <h2>Campeonatos de la temporada</h2>
+              <span class="mono">04 / 04 · TABLA</span>
+            </div>
+            <div class="filters">
+              <button class="on">Todos</button><button>Con competiciones</button
+              ><button>Sin competiciones</button><button style="margin-left: auto">＋ Nuevo</button>
+            </div>
+            <div class="row">
+              <div class="idx">01</div>
+              <div class="name">
+                Campeonato Provincial de Fútbol<span>CAM-26-01 · Creado 12 OCT</span>
+              </div>
+              <div class="n">03<span>Comps.</span></div>
+              <div class="n">03<span>Mods.</span></div>
+              <div class="st"><span class="tag ok">con comps.</span></div>
+            </div>
+            <div class="row">
+              <div class="idx">02</div>
+              <div class="name">
+                Copa Federación de Baloncesto<span>CAM-26-02 · Creado 10 OCT</span>
+              </div>
+              <div class="n">02<span>Comps.</span></div>
+              <div class="n">02<span>Mods.</span></div>
+              <div class="st"><span class="tag ok">con comps.</span></div>
+            </div>
+            <div class="row">
+              <div class="idx">03</div>
+              <div class="name">
+                Torneo de Atletismo de Pista<span>CAM-26-03 · Creado 28 OCT</span>
+              </div>
+              <div class="n">00<span>Comps.</span></div>
+              <div class="n">00<span>Mods.</span></div>
+              <div class="st"><span class="tag warn">vacío</span></div>
+            </div>
+            <div class="row">
+              <div class="idx">04</div>
+              <div class="name">Copa Máster de Natación<span>CAM-26-04 · Creado 21 OCT</span></div>
+              <div class="n">01<span>Comps.</span></div>
+              <div class="n">01<span>Mods.</span></div>
+              <div class="st"><span class="tag ok">con comps.</span></div>
+            </div>
+            <div class="note">
+              <b>La retícula no es decoración.</b> Cada cifra ocupa una celda con el mismo ancho que
+              su columna de tabla, así el ojo compara cantidades sin leer etiquetas. El botón
+              «Retícula» la oculta cuando estorba.
+            </div>
+          </div>
+
+          <aside class="side">
+            <h3>Últimos ingresos <span>HOY</span></h3>
+            <div class="item">
+              <span>Mateo Vinueza<br /><span class="muted">Club La Florida</span></span
+              ><span>09:42</span>
+            </div>
+            <div class="item">
+              <span>Camila Andrade<br /><span class="muted">Liga Cevallos</span></span
+              ><span>08:15</span>
+            </div>
+            <div class="item">
+              <span>Sebastián Vergara<br /><span class="muted">Club Andino</span></span
+              ><span>AYER</span>
+            </div>
+
+            <h3 style="margin-top: 20px">Necesita atención <span>03</span></h3>
+            <div class="item alert"><span>Campeonato sin competiciones</span><span>01</span></div>
+            <div class="item alert"><span>Equipos sin plantilla</span><span>03</span></div>
+            <div class="item alert"><span>Jugadores sin afiliación</span><span>12</span></div>
+
+            <h3 style="margin-top: 20px">Ficha de temporada <span>2026</span></h3>
+            <div class="item"><span>Referencia de edad</span><span>01 ENE</span></div>
+            <div class="item"><span>Periodo</span><span>ENE — DIC</span></div>
+            <div class="item"><span>Estado</span><span style="color: var(--ok)">ABIERTA</span></div>
+          </aside>
+        </div>
+
+        <div class="foot">
+          <span>Prototipo de dirección · datos de demostración</span
+          ><span class="mono">RETÍCULA / REGISTRO 2026</span>
+        </div>
+      </div>
+    </div>
+    <script>
+      document.querySelector(".grid-toggle").addEventListener("click", function () {
+        this.classList.toggle("on");
+        const on = this.classList.contains("on");
+        this.setAttribute("aria-pressed", String(on));
+        document.querySelector(".construction").style.display = on ? "block" : "none";
+      });
+    </script>
+  </body>
+</html>

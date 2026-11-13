@@ -22,15 +22,32 @@ const MaxNameLength = 120
 const MaxDocumentNumberLength = 30
 
 // Athlete is a person who competes across seasons. The id is the stable
-// identity; the name, document and birth date are mutable.
+// identity; the names, document and birth date are mutable.
 type Athlete struct {
 	ID             string
-	Name           string
+	FirstName      string
+	LastName       string
 	DocumentNumber string
 	Foreigner      bool
 	BirthDate      string
+	PhotoUpdatedAt *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+// FullName is the display name built from the two stored name parts.
+func (a Athlete) FullName() string {
+	return NormalizeText(a.FirstName + " " + a.LastName)
+}
+
+// AthleteSummary is an athlete read together with the names of the current
+// institution and team. It is a read model: writes still use Athlete.
+type AthleteSummary struct {
+	Athlete
+	InstitutionID   string
+	InstitutionName string
+	TeamID          string
+	TeamName        string
 }
 
 // Affiliation is one institutional period of an athlete. The periods of one
@@ -96,13 +113,21 @@ func AgeAt(birthDate, referenceDate string) (int, error) {
 
 // ValidateAthlete returns every invalid field of an athlete as a 422
 // validation error. Values are expected to be normalized.
-func ValidateAthlete(name, documentNumber, birthDate string) error {
+func ValidateAthlete(firstName, lastName, documentNumber, birthDate string) error {
 	var fields []apperr.FieldError
-	switch {
-	case name == "":
-		fields = append(fields, apperr.FieldError{Field: "name", Detail: "is required"})
-	case utf8.RuneCountInString(name) > MaxNameLength:
-		fields = append(fields, apperr.FieldError{Field: "name", Detail: "must be at most 120 characters"})
+	for _, part := range []struct {
+		field string
+		value string
+	}{
+		{"first_name", firstName},
+		{"last_name", lastName},
+	} {
+		switch {
+		case part.value == "":
+			fields = append(fields, apperr.FieldError{Field: part.field, Detail: "is required"})
+		case utf8.RuneCountInString(part.value) > MaxNameLength:
+			fields = append(fields, apperr.FieldError{Field: part.field, Detail: "must be at most 120 characters"})
+		}
 	}
 	switch {
 	case documentNumber == "":

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { DataTable } from "@/components/app/data-table";
 import { FormField } from "@/components/app/form-field";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -42,7 +42,7 @@ type CreateInput = z.infer<typeof schema>;
 export function DisciplinesPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
-  const state = useListState({ sort: "name" });
+  const state = useListSearch({ sort: "name", filterFields: { code: "code" } });
   const list = useQuery({
     queryKey: disciplineKeys.list(state.query),
     queryFn: () => disciplines.list(state.query),

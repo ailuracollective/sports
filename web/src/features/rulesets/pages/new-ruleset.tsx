@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -22,6 +22,7 @@ import { Textarea } from "@/components/shadcn/textarea";
 import { disciplines } from "@/features/disciplines/api";
 import { disciplineKeys } from "@/features/disciplines/queries";
 import { rulesets } from "../api";
+import { rulesetKeys } from "../queries";
 
 const schema = z.object({
   code: z
@@ -37,6 +38,7 @@ type CreateInput = z.infer<typeof schema>;
 
 export function NewRulesetPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [disciplineId, setDisciplineId] = useState("");
   const [modalityId, setModalityId] = useState("");
 
@@ -58,6 +60,7 @@ export function NewRulesetPage() {
   const create = useMutation({
     mutationFn: (values: CreateInput) => rulesets.create({ ...values, modalityId }),
     onSuccess: async (document) => {
+      await queryClient.invalidateQueries({ queryKey: rulesetKeys.all });
       await navigate({
         to: "/rulesets/$rulesetId",
         params: { rulesetId: document.data.id },

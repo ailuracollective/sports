@@ -69,12 +69,13 @@ func (r *SeasonRepository) List(ctx context.Context, page query.Page, sorts []qu
 }
 
 // Update is part of the competition adapter.
-func (r *SeasonRepository) Update(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string, at time.Time) (domain.Season, error) {
+func (r *SeasonRepository) Update(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string, juvenileMaxAge *int, at time.Time) (domain.Season, error) {
 	if _, err := r.db.NewUpdate().Model((*seasonModel)(nil)).
 		Set("name = ?", name).
 		Set("age_reference_date = ?", ageReferenceDate).
 		Set("start_date = ?", startDate).
 		Set("end_date = ?", endDate).
+		Set("juvenile_max_age = ?", juvenileMaxAge).
 		Set("updated_at = ?", at.UTC()).
 		Where("sea.id = ?", id).Exec(ctx); err != nil {
 		return domain.Season{}, fmt.Errorf("update season: %w", err)
@@ -104,7 +105,10 @@ func (r *ChampionshipRepository) Create(ctx context.Context, c domain.Championsh
 // ByID is part of the competition adapter.
 func (r *ChampionshipRepository) ByID(ctx context.Context, id string) (domain.Championship, error) {
 	var m championshipModel
-	if err := r.db.NewSelect().Model(&m).Where("cha.id = ?", id).Scan(ctx); err != nil {
+	if err := r.db.NewSelect().Model(&m).
+		ColumnExpr("cha.*").
+		ColumnExpr("(SELECT COUNT(*) FROM competitions AS com WHERE com.championship_id = cha.id) AS competitions_count").
+		Where("cha.id = ?", id).Scan(ctx); err != nil {
 		if database.IsNotFound(err) {
 			return domain.Championship{}, fmt.Errorf("find championship: %w", apperr.ErrNotFound)
 		}
@@ -116,20 +120,26 @@ func (r *ChampionshipRepository) ByID(ctx context.Context, id string) (domain.Ch
 var championshipSortColumns = map[string]string{"name": "LOWER(cha.name)", "created_at": "cha.created_at"}
 var championshipFilterColumns = map[string]string{"name": "LOWER(cha.name)"}
 
-// List is part of the competition adapter.
+// List is part of the competition adapter. An empty seasonID lists every
+// season.
 func (r *ChampionshipRepository) List(ctx context.Context, seasonID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Championship, int, error) {
-	q := r.db.NewSelect().Model((*championshipModel)(nil))
+	countQuery := r.db.NewSelect().Model((*championshipModel)(nil))
 	if seasonID != "" {
-		q = q.Where("cha.season_id = ?", seasonID)
+		countQuery = countQuery.Where("cha.season_id = ?", seasonID)
 	}
-	total, err := applyFilters(q, filters, championshipFilterColumns).Count(ctx)
+	total, err := applyChampionshipFilters(countQuery, filters).Count(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count championships: %w", err)
 	}
 	var models []championshipModel
-	if err := applyFilters(r.db.NewSelect().Model(&models), filters, championshipFilterColumns).
-		Where("cha.season_id = ?", seasonID).
-		OrderExpr(database.OrderBy(sorts, championshipSortColumns, "cha.created_at ASC, cha.name ASC", "cha.id ASC")).
+	dataQuery := r.db.NewSelect().Model(&models).
+		ColumnExpr("cha.*").
+		ColumnExpr("(SELECT COUNT(*) FROM competitions AS com WHERE com.championship_id = cha.id) AS competitions_count")
+	if seasonID != "" {
+		dataQuery = dataQuery.Where("cha.season_id = ?", seasonID)
+	}
+	if err := applyChampionshipFilters(dataQuery, filters).
+		OrderExpr(database.OrderBy(sorts, championshipSortColumns, "cha.created_at DESC, cha.name ASC", "cha.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list championships: %w", err)
@@ -139,6 +149,25 @@ func (r *ChampionshipRepository) List(ctx context.Context, seasonID string, page
 		out = append(out, toChampionshipDomain(m))
 	}
 	return out, int(total), nil
+}
+
+// applyChampionshipFilters applies the name contains filter and the derived
+// has_competitions filter. Unknown fields are ignored because ParseList rejects
+// them before this point.
+func applyChampionshipFilters(q *bun.SelectQuery, filters []query.Filter) *bun.SelectQuery {
+	q = applyFilters(q, filters, championshipFilterColumns)
+	for _, filter := range filters {
+		if filter.Field != "has_competitions" {
+			continue
+		}
+		expression := `EXISTS (SELECT 1 FROM competitions AS com WHERE com.championship_id = cha.id)`
+		if filter.Value == "false" || filter.Value == "no" {
+			q = q.Where("NOT " + expression)
+		} else if filter.Value == "true" || filter.Value == "yes" {
+			q = q.Where(expression)
+		}
+	}
+	return q
 }
 
 // Update is part of the competition adapter.
@@ -174,13 +203,29 @@ func (r *CompetitionRepository) Create(ctx context.Context, c domain.Competition
 // ByID is part of the competition adapter.
 func (r *CompetitionRepository) ByID(ctx context.Context, id string) (domain.Competition, error) {
 	var m competitionModel
-	if err := r.db.NewSelect().Model(&m).Where("com.id = ?", id).Scan(ctx); err != nil {
+	if err := competitionSelect(r.db, &m).
+		Where("com.id = ?", id).
+		Scan(ctx); err != nil {
 		if database.IsNotFound(err) {
 			return domain.Competition{}, fmt.Errorf("find competition: %w", apperr.ErrNotFound)
 		}
 		return domain.Competition{}, fmt.Errorf("find competition: %w", err)
 	}
 	return toCompetitionDomain(m), nil
+}
+
+// competitionSelect adds the read-model labels the competition screens show.
+func competitionSelect(db bun.IDB, model any) *bun.SelectQuery {
+	return db.NewSelect().
+		Model(model).
+		ColumnExpr("com.*").
+		ColumnExpr("mod.name AS modality_name").
+		ColumnExpr("rs.code AS ruleset_code").
+		ColumnExpr("rv.revision AS ruleset_revision").
+		ColumnExpr("rv.state AS ruleset_state").
+		Join("JOIN modalities AS mod ON mod.id = com.modality_id").
+		Join("JOIN ruleset_versions AS rv ON rv.id = com.ruleset_version_id").
+		Join("JOIN rulesets AS rs ON rs.id = rv.ruleset_id")
 }
 
 var competitionSortColumns = map[string]string{"name": "LOWER(com.name)", "created_at": "com.created_at"}
@@ -197,7 +242,7 @@ func (r *CompetitionRepository) List(ctx context.Context, championshipID string,
 		return nil, 0, fmt.Errorf("count competitions: %w", err)
 	}
 	var models []competitionModel
-	sel := r.db.NewSelect().Model(&models)
+	sel := competitionSelect(r.db, &models)
 	if championshipID != "" {
 		sel = sel.Where("com.championship_id = ?", championshipID)
 	}

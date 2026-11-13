@@ -12,6 +12,7 @@ type CreateSeasonRequest struct {
 	AgeReferenceDate string `jsonapi:"attribute" json:"age_reference_date" binding:"required"`
 	StartDate        string `jsonapi:"attribute" json:"start_date" binding:"omitempty"`
 	EndDate          string `jsonapi:"attribute" json:"end_date" binding:"omitempty"`
+	JuvenileMaxAge   *int   `jsonapi:"attribute" json:"juvenile_max_age" binding:"omitempty,min=1,max=100"`
 }
 
 // NormalizeRequest is part of the competition adapter.
@@ -29,6 +30,7 @@ type UpdateSeasonRequest struct {
 	AgeReferenceDate string `jsonapi:"attribute" json:"age_reference_date" binding:"omitempty"`
 	StartDate        string `jsonapi:"attribute" json:"start_date" binding:"omitempty"`
 	EndDate          string `jsonapi:"attribute" json:"end_date" binding:"omitempty"`
+	JuvenileMaxAge   *int   `jsonapi:"attribute" json:"juvenile_max_age" binding:"omitempty,min=1,max=100"`
 }
 
 // NormalizeRequest is part of the competition adapter.

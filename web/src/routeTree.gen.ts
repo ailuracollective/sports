@@ -21,6 +21,8 @@ import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-pass
 import { Route as AppAthletesIndexRouteImport } from './routes/_app/athletes.index'
 import { Route as AppAthletesAthleteIdRouteImport } from './routes/_app/athletes.$athleteId'
 import { Route as AppCapabilitiesIndexRouteImport } from './routes/_app/capabilities.index'
+import { Route as AppChampionshipsIndexRouteImport } from './routes/_app/championships.index'
+import { Route as AppChampionshipsChampionshipIdRouteImport } from './routes/_app/championships.$championshipId'
 import { Route as AppDisciplinesIndexRouteImport } from './routes/_app/disciplines.index'
 import { Route as AppDisciplinesDisciplineIdRouteImport } from './routes/_app/disciplines.$disciplineId'
 import { Route as AppInstitutionsIndexRouteImport } from './routes/_app/institutions.index'
@@ -38,6 +40,7 @@ import { Route as AppSeasonsIndexRouteImport } from './routes/_app/seasons.index
 import { Route as AppSeasonsSeasonIdRouteImport } from './routes/_app/seasons.$seasonId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsApiRouteImport } from './routes/_app/settings.api'
+import { Route as AppTeamsIndexRouteImport } from './routes/_app/teams.index'
 import { Route as AppTeamsTeamIdRouteImport } from './routes/_app/teams.$teamId'
 import { Route as AppUsersIndexRouteImport } from './routes/_app/users.index'
 import { Route as AppUsersUserIdRouteImport } from './routes/_app/users.$userId'
@@ -101,6 +104,17 @@ const AppCapabilitiesIndexRoute = AppCapabilitiesIndexRouteImport.update({
   path: '/capabilities/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChampionshipsIndexRoute = AppChampionshipsIndexRouteImport.update({
+  id: '/championships/',
+  path: '/championships/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChampionshipsChampionshipIdRoute =
+  AppChampionshipsChampionshipIdRouteImport.update({
+    id: '/championships/$championshipId',
+    path: '/championships/$championshipId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppDisciplinesIndexRoute = AppDisciplinesIndexRouteImport.update({
   id: '/disciplines/',
   path: '/disciplines/',
@@ -189,6 +203,11 @@ const AppSettingsApiRoute = AppSettingsApiRouteImport.update({
   path: '/api',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppTeamsIndexRoute = AppTeamsIndexRouteImport.update({
+  id: '/teams/',
+  path: '/teams/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTeamsTeamIdRoute = AppTeamsTeamIdRouteImport.update({
   id: '/teams/$teamId',
   path: '/teams/$teamId',
@@ -220,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
+  '/championships/$championshipId': typeof AppChampionshipsChampionshipIdRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -233,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/users/$userId': typeof AppUsersUserIdRoute
   '/athletes/': typeof AppAthletesIndexRoute
   '/capabilities/': typeof AppCapabilitiesIndexRoute
+  '/championships/': typeof AppChampionshipsIndexRoute
   '/disciplines/': typeof AppDisciplinesIndexRoute
   '/institutions/': typeof AppInstitutionsIndexRoute
   '/neighborhoods/': typeof AppNeighborhoodsIndexRoute
@@ -241,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/rulesets/': typeof AppRulesetsIndexRoute
   '/seasons/': typeof AppSeasonsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/teams/': typeof AppTeamsIndexRoute
   '/users/': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -252,6 +274,7 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
+  '/championships/$championshipId': typeof AppChampionshipsChampionshipIdRoute
   '/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -265,6 +288,7 @@ export interface FileRoutesByTo {
   '/users/$userId': typeof AppUsersUserIdRoute
   '/athletes': typeof AppAthletesIndexRoute
   '/capabilities': typeof AppCapabilitiesIndexRoute
+  '/championships': typeof AppChampionshipsIndexRoute
   '/disciplines': typeof AppDisciplinesIndexRoute
   '/institutions': typeof AppInstitutionsIndexRoute
   '/neighborhoods': typeof AppNeighborhoodsIndexRoute
@@ -273,6 +297,7 @@ export interface FileRoutesByTo {
   '/rulesets': typeof AppRulesetsIndexRoute
   '/seasons': typeof AppSeasonsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/teams': typeof AppTeamsIndexRoute
   '/users': typeof AppUsersIndexRoute
   '/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -288,6 +313,7 @@ export interface FileRoutesById {
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_app/': typeof AppIndexRoute
   '/_app/athletes/$athleteId': typeof AppAthletesAthleteIdRoute
+  '/_app/championships/$championshipId': typeof AppChampionshipsChampionshipIdRoute
   '/_app/disciplines/$disciplineId': typeof AppDisciplinesDisciplineIdRoute
   '/_app/institutions/$institutionId': typeof AppInstitutionsInstitutionIdRoute
   '/_app/modalities/$modalityId': typeof AppModalitiesModalityIdRoute
@@ -301,6 +327,7 @@ export interface FileRoutesById {
   '/_app/users/$userId': typeof AppUsersUserIdRoute
   '/_app/athletes/': typeof AppAthletesIndexRoute
   '/_app/capabilities/': typeof AppCapabilitiesIndexRoute
+  '/_app/championships/': typeof AppChampionshipsIndexRoute
   '/_app/disciplines/': typeof AppDisciplinesIndexRoute
   '/_app/institutions/': typeof AppInstitutionsIndexRoute
   '/_app/neighborhoods/': typeof AppNeighborhoodsIndexRoute
@@ -309,6 +336,7 @@ export interface FileRoutesById {
   '/_app/rulesets/': typeof AppRulesetsIndexRoute
   '/_app/seasons/': typeof AppSeasonsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/teams/': typeof AppTeamsIndexRoute
   '/_app/users/': typeof AppUsersIndexRoute
   '/_app/rulesets/$rulesetId/versions/$versionId': typeof AppRulesetsRulesetIdVersionsVersionIdRoute
 }
@@ -323,6 +351,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/athletes/$athleteId'
+    | '/championships/$championshipId'
     | '/disciplines/$disciplineId'
     | '/institutions/$institutionId'
     | '/modalities/$modalityId'
@@ -336,6 +365,7 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/athletes/'
     | '/capabilities/'
+    | '/championships/'
     | '/disciplines/'
     | '/institutions/'
     | '/neighborhoods/'
@@ -344,6 +374,7 @@ export interface FileRouteTypes {
     | '/rulesets/'
     | '/seasons/'
     | '/settings/'
+    | '/teams/'
     | '/users/'
     | '/rulesets/$rulesetId/versions/$versionId'
   fileRoutesByTo: FileRoutesByTo
@@ -355,6 +386,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/athletes/$athleteId'
+    | '/championships/$championshipId'
     | '/disciplines/$disciplineId'
     | '/institutions/$institutionId'
     | '/modalities/$modalityId'
@@ -368,6 +400,7 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/athletes'
     | '/capabilities'
+    | '/championships'
     | '/disciplines'
     | '/institutions'
     | '/neighborhoods'
@@ -376,6 +409,7 @@ export interface FileRouteTypes {
     | '/rulesets'
     | '/seasons'
     | '/settings'
+    | '/teams'
     | '/users'
     | '/rulesets/$rulesetId/versions/$versionId'
   id:
@@ -390,6 +424,7 @@ export interface FileRouteTypes {
     | '/_auth/reset-password'
     | '/_app/'
     | '/_app/athletes/$athleteId'
+    | '/_app/championships/$championshipId'
     | '/_app/disciplines/$disciplineId'
     | '/_app/institutions/$institutionId'
     | '/_app/modalities/$modalityId'
@@ -403,6 +438,7 @@ export interface FileRouteTypes {
     | '/_app/users/$userId'
     | '/_app/athletes/'
     | '/_app/capabilities/'
+    | '/_app/championships/'
     | '/_app/disciplines/'
     | '/_app/institutions/'
     | '/_app/neighborhoods/'
@@ -411,6 +447,7 @@ export interface FileRouteTypes {
     | '/_app/rulesets/'
     | '/_app/seasons/'
     | '/_app/settings/'
+    | '/_app/teams/'
     | '/_app/users/'
     | '/_app/rulesets/$rulesetId/versions/$versionId'
   fileRoutesById: FileRoutesById
@@ -504,6 +541,20 @@ declare module '@tanstack/react-router' {
       path: '/capabilities'
       fullPath: '/capabilities/'
       preLoaderRoute: typeof AppCapabilitiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/championships/': {
+      id: '/_app/championships/'
+      path: '/championships'
+      fullPath: '/championships/'
+      preLoaderRoute: typeof AppChampionshipsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/championships/$championshipId': {
+      id: '/_app/championships/$championshipId'
+      path: '/championships/$championshipId'
+      fullPath: '/championships/$championshipId'
+      preLoaderRoute: typeof AppChampionshipsChampionshipIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/disciplines/': {
@@ -625,6 +676,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsApiRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/teams/': {
+      id: '/_app/teams/'
+      path: '/teams'
+      fullPath: '/teams/'
+      preLoaderRoute: typeof AppTeamsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/teams/$teamId': {
       id: '/_app/teams/$teamId'
       path: '/teams/$teamId'
@@ -687,6 +745,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAthletesAthleteIdRoute: typeof AppAthletesAthleteIdRoute
+  AppChampionshipsChampionshipIdRoute: typeof AppChampionshipsChampionshipIdRoute
   AppDisciplinesDisciplineIdRoute: typeof AppDisciplinesDisciplineIdRoute
   AppInstitutionsInstitutionIdRoute: typeof AppInstitutionsInstitutionIdRoute
   AppModalitiesModalityIdRoute: typeof AppModalitiesModalityIdRoute
@@ -699,6 +758,7 @@ interface AppRouteChildren {
   AppUsersUserIdRoute: typeof AppUsersUserIdRoute
   AppAthletesIndexRoute: typeof AppAthletesIndexRoute
   AppCapabilitiesIndexRoute: typeof AppCapabilitiesIndexRoute
+  AppChampionshipsIndexRoute: typeof AppChampionshipsIndexRoute
   AppDisciplinesIndexRoute: typeof AppDisciplinesIndexRoute
   AppInstitutionsIndexRoute: typeof AppInstitutionsIndexRoute
   AppNeighborhoodsIndexRoute: typeof AppNeighborhoodsIndexRoute
@@ -706,6 +766,7 @@ interface AppRouteChildren {
   AppRolesIndexRoute: typeof AppRolesIndexRoute
   AppRulesetsIndexRoute: typeof AppRulesetsIndexRoute
   AppSeasonsIndexRoute: typeof AppSeasonsIndexRoute
+  AppTeamsIndexRoute: typeof AppTeamsIndexRoute
   AppUsersIndexRoute: typeof AppUsersIndexRoute
 }
 
@@ -714,6 +775,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAthletesAthleteIdRoute: AppAthletesAthleteIdRoute,
+  AppChampionshipsChampionshipIdRoute: AppChampionshipsChampionshipIdRoute,
   AppDisciplinesDisciplineIdRoute: AppDisciplinesDisciplineIdRoute,
   AppInstitutionsInstitutionIdRoute: AppInstitutionsInstitutionIdRoute,
   AppModalitiesModalityIdRoute: AppModalitiesModalityIdRoute,
@@ -726,6 +788,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppUsersUserIdRoute: AppUsersUserIdRoute,
   AppAthletesIndexRoute: AppAthletesIndexRoute,
   AppCapabilitiesIndexRoute: AppCapabilitiesIndexRoute,
+  AppChampionshipsIndexRoute: AppChampionshipsIndexRoute,
   AppDisciplinesIndexRoute: AppDisciplinesIndexRoute,
   AppInstitutionsIndexRoute: AppInstitutionsIndexRoute,
   AppNeighborhoodsIndexRoute: AppNeighborhoodsIndexRoute,
@@ -733,6 +796,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRolesIndexRoute: AppRolesIndexRoute,
   AppRulesetsIndexRoute: AppRulesetsIndexRoute,
   AppSeasonsIndexRoute: AppSeasonsIndexRoute,
+  AppTeamsIndexRoute: AppTeamsIndexRoute,
   AppUsersIndexRoute: AppUsersIndexRoute,
 }
 

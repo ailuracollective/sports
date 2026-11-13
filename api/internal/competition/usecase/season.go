@@ -23,12 +23,12 @@ func NewCreateSeason(seasons SeasonRepository) *CreateSeason {
 }
 
 // Execute validates and stores a new season.
-func (c *CreateSeason) Execute(ctx context.Context, clientID, name, ageReferenceDate, startDate, endDate string) (domain.Season, error) {
+func (c *CreateSeason) Execute(ctx context.Context, clientID, name, ageReferenceDate, startDate, endDate string, juvenileMaxAge *int) (domain.Season, error) {
 	name = domain.NormalizeText(name)
 	ageReferenceDate = domain.NormalizeText(ageReferenceDate)
 	startDate = domain.NormalizeText(startDate)
 	endDate = domain.NormalizeText(endDate)
-	if err := domain.ValidateSeason(name, ageReferenceDate); err != nil {
+	if err := domain.ValidateSeason(name, ageReferenceDate, juvenileMaxAge); err != nil {
 		return domain.Season{}, err
 	}
 	if err := domain.ValidateSeasonDates(startDate, endDate); err != nil {
@@ -44,6 +44,7 @@ func (c *CreateSeason) Execute(ctx context.Context, clientID, name, ageReference
 		AgeReferenceDate: ageReferenceDate,
 		StartDate:        startDate,
 		EndDate:          endDate,
+		JuvenileMaxAge:   juvenileMaxAge,
 		CreatedAt:        now,
 		UpdatedAt:        now,
 	}
@@ -95,7 +96,7 @@ func NewUpdateSeason(seasons SeasonRepository) *UpdateSeason {
 }
 
 // Execute validates and updates a season.
-func (u *UpdateSeason) Execute(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string) (domain.Season, error) {
+func (u *UpdateSeason) Execute(ctx context.Context, id, name, ageReferenceDate, startDate, endDate string, juvenileMaxAge *int) (domain.Season, error) {
 	current, err := u.seasons.ByID(ctx, id)
 	if err != nil {
 		return domain.Season{}, err
@@ -116,11 +117,11 @@ func (u *UpdateSeason) Execute(ctx context.Context, id, name, ageReferenceDate, 
 	if endDate == "" {
 		endDate = current.EndDate
 	}
-	if err := domain.ValidateSeason(name, ageReferenceDate); err != nil {
+	if err := domain.ValidateSeason(name, ageReferenceDate, juvenileMaxAge); err != nil {
 		return domain.Season{}, err
 	}
 	if err := domain.ValidateSeasonDates(startDate, endDate); err != nil {
 		return domain.Season{}, err
 	}
-	return u.seasons.Update(ctx, id, name, ageReferenceDate, startDate, endDate, u.now().UTC())
+	return u.seasons.Update(ctx, id, name, ageReferenceDate, startDate, endDate, juvenileMaxAge, u.now().UTC())
 }

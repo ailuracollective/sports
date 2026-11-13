@@ -202,7 +202,11 @@ adds `athletes` and `athlete_affiliations` with the named
 open primary institutional period, and closed periods are retained as history.
 Identity document numbers are unique, `foreigner` marks a foreign document, and
 birth dates are stored as calendar dates, so age classification always takes a
-season reference date instead of assuming today. The batch registration route
+season reference date instead of assuming today. The display name is built from
+`first_name` + `last_name`; the legacy single `name` column was replaced without
+splitting old values. A season carries an optional `juvenile_max_age`; the web
+client computes the juvenile tag from the athlete's age at that season's
+reference date. The batch registration route
 creates several identities, affiliates each one and adds them to the `team_athletes`
 roster of the team. The roster is add-only today; effective periods are a later
 feature.
@@ -507,6 +511,65 @@ See [Mail delivery](docs/mail.md) for dispatch examples, transaction
 boundaries, the retry and lease rules, the worker report, failure recovery,
 retention, security and the deployment recipe.
 
+## Media objects (GCS signed URLs)
+
+Athlete photos and team crests live in a **private** Google Cloud Storage
+bucket. The API never receives or returns the image bytes. It authenticates the
+staff account, signs a short-lived URL, and the browser talks to the bucket
+directly:
+
+1. `POST /api/admin/athletes/{id}/photo/upload-url` or
+   `POST /api/admin/teams/{id}/crest/upload-url` with
+   `{"data":{"type":"media-uploads","attributes":{"content_type":"image/png","size":1234}}}`.
+   The response contains `url`, `method` (`PUT`), `headers` and `expires_at`.
+2. The browser sends the file to `url` with the returned headers. No API
+   Authorization header is needed; the signed URL is the capability.
+3. `POST .../photo/confirm` or `.../crest/confirm` checks the object's metadata
+   (type and size) and records its version. A disallowed object is deleted.
+
+Resources return `photo_updated_at`/`photo_url` and
+`crest_updated_at`/`crest_url`. The URL is a signed GET with a version query
+parameter, so a new upload invalidates the old URL. Empty values mean no image
+or no storage configured.
+
+Configuration:
+
+| Variable | Meaning |
+|---|---|
+| `MEDIA_BUCKET` | private bucket name; empty disables uploads |
+| `MEDIA_CREDENTIALS_FILE` | service-account JSON with `client_email` and `private_key`, used to sign URLs |
+| `MEDIA_ENDPOINT` | optional GCS-compatible emulator endpoint |
+| `MEDIA_SIGNED_URL_TTL` | signed URL lifetime (default `1h`) |
+| `MEDIA_MAX_BYTES` | maximum image size (default 2 MiB) |
+
+The bucket must allow `PUT` and `GET` from the web origin (CORS), and the service
+account needs object read/write access. Uploads accept JPEG, PNG and WebP up to
+`MEDIA_MAX_BYTES`; the check is repeated against the stored object at confirm
+time. The API does not resize or crop images.
+
+### Local media with floci-gcp
+
+The local `floci-gcp` container also exposes the GCS JSON API. Create a bucket
+once, generate an RSA key, and put the service-account fields in a JSON file:
+
+```bash
+curl -X POST "http://localhost:4588/storage/v1/b?project=floci-local" \
+  -H 'Content-Type: application/json' -d '{"name":"sports-media"}'
+openssl genrsa 2048 > /tmp/media-key.pem
+# Write /tmp/media-sa.json with type, project_id, client_email and private_key
+# (the PEM contents), then:
+MEDIA_BUCKET=sports-media \
+MEDIA_CREDENTIALS_FILE=/tmp/media-sa.json \
+MEDIA_ENDPOINT=http://localhost:4588 \
+make dev
+```
+
+The signed URL points at the emulator host; the browser still talks to the bucket
+directly. floci-gcp does not always answer CORS preflights for browser PUTs; if
+it does not, use a local proxy for the browser or test against a real bucket.
+In production, leave `MEDIA_ENDPOINT` empty and use a real service account with
+bucket object permissions and a CORS rule for the web origin.
+
 ## Persistent disks (GCP)
 
 The API exposes a provider-neutral persistent disk contract in
@@ -595,14 +658,26 @@ or a network. `FailWith` simulates a provider failure.
 | POST   | `/api/admin/institutions/{id}/deactivate` | 200 institution; `institutions.deactivate` |
 | POST   | `/api/admin/institutions/{id}/reactivate` | 200 institution; `institutions.reactivate` |
 | GET/POST | `/api/admin/institutions/{id}/teams` | 200/201 teams; `teams.read` / `teams.create` |
+| GET    | `/api/admin/teams` | 200 teams across institutions with institution name and roster size; `teams.read`. Filters: `institution_id`, `active`, `has_roster` |
 | GET/PATCH | `/api/admin/teams/{id}` | 200 team; `teams.read` / `teams.update` |
 | GET    | `/api/admin/teams/{id}/athletes` | 200 current team roster; `teams.read` |
 | POST   | `/api/admin/teams/{id}/deactivate` | 200 team; `teams.deactivate` |
-| GET/POST | `/api/admin/athletes` | 200/201 athletes; `athletes.read` / `athletes.create` |
+| POST   | `/api/admin/teams/{id}/crest/upload-url` | 200 signed PUT URL; `teams.update` |
+| POST   | `/api/admin/teams/{id}/crest/confirm` | 204 after metadata validation; `teams.update` |
+| GET/POST | `/api/admin/athletes` | 200/201 athletes; `athletes.read` / `athletes.create`. The list includes the current institution and team names; filters: `search`, `institution_id`, `team_id`, `affiliation` |
 | POST   | `/api/admin/athletes/batch` | 201 athletes created and affiliated; `athletes.create` |
 | GET/PATCH | `/api/admin/athletes/{id}` | 200 athlete; `athletes.read` / `athletes.update` |
+| POST   | `/api/admin/athletes/{id}/photo/upload-url` | 200 signed PUT URL; `athletes.update` |
+| POST   | `/api/admin/athletes/{id}/photo/confirm` | 204 after metadata validation; `athletes.update` |
 | GET/POST | `/api/admin/athletes/{id}/affiliations` | 200/201 affiliation periods; `athletes.read` / `athletes.affiliations.manage` |
 | POST   | `/api/admin/athletes/{id}/affiliations/{affiliationId}/end` | 200 affiliation period; `athletes.affiliations.manage` |
+| GET/POST | `/api/admin/seasons` | 200/201 seasons; `seasons.read` / `seasons.create` |
+| GET/PATCH | `/api/admin/seasons/{id}` | 200 season; `seasons.read` / `seasons.update` |
+| GET/POST | `/api/admin/seasons/{id}/championships` | 200/201 championships of one season; `championships.read` / `championships.create` |
+| GET    | `/api/admin/championships` | 200 championships across seasons with `competitions_count`; `championships.read`. Filters: `season_id`, `has_competitions` |
+| GET/PATCH | `/api/admin/championships/{id}` | 200 championship; `championships.read` / `championships.update` |
+| GET/POST | `/api/admin/championships/{id}/competitions` | 200/201 competitions; `competitions.read` / `competitions.create` |
+| GET/PATCH | `/api/admin/competitions/{id}` | 200 competition; `competitions.read` / `competitions.update` |
 | GET    | `/api/docs`         | Scalar API reference (HTML)               |
 | GET    | `/api/openapi.yaml` | OpenAPI 3.1 contract (YAML)               |
 

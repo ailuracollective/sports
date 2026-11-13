@@ -10,6 +10,7 @@ import { PermissionChecklist } from "../components/permission-checklist";
 import { permissions, roles, users } from "../api";
 import { permissionKeys, roleKeys, userKeys } from "../queries";
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 export function UserDetailPage() {
   const { userId } = useParams({ from: "/_app/users/$userId" });
   const queryClient = useQueryClient();

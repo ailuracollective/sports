@@ -36,11 +36,28 @@ type institutionModel struct {
 type teamModel struct {
 	bun.BaseModel `bun:"table:teams,alias:tea"`
 
-	ID            string    `bun:",pk,type:text"`
-	InstitutionID string    `bun:",notnull,type:text"`
-	Name          string    `bun:",notnull,type:text"`
-	Description   string    `bun:",notnull,type:text"`
-	Active        bool      `bun:",notnull"`
-	CreatedAt     time.Time `bun:",notnull"`
-	UpdatedAt     time.Time `bun:",notnull"`
+	ID             string     `bun:",pk,type:text"`
+	InstitutionID  string     `bun:",notnull,type:text"`
+	Name           string     `bun:",notnull,type:text"`
+	Description    string     `bun:",notnull,type:text"`
+	Active         bool       `bun:",notnull"`
+	CrestUpdatedAt *time.Time `bun:",nullzero"`
+	CreatedAt      time.Time  `bun:",notnull"`
+	UpdatedAt      time.Time  `bun:",notnull"`
+}
+
+// teamSummaryModel reads a team with its institution name and roster size.
+type teamSummaryModel struct {
+	bun.BaseModel `bun:"table:teams,alias:tea"`
+
+	ID              string     `bun:",pk,type:text"`
+	InstitutionID   string     `bun:",notnull,type:text"`
+	Name            string     `bun:",notnull,type:text"`
+	Description     string     `bun:",notnull,type:text"`
+	Active          bool       `bun:",notnull"`
+	CrestUpdatedAt  *time.Time `bun:",nullzero"`
+	CreatedAt       time.Time  `bun:",notnull"`
+	UpdatedAt       time.Time  `bun:",notnull"`
+	InstitutionName string     `bun:",scanonly"`
+	AthletesCount   int        `bun:",scanonly"`
 }

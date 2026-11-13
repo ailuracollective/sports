@@ -58,3 +58,30 @@ export function formatEvent(value: string): string {
 export function formatParameterType(value: string): string {
   return parameterTypeLabels[value] ?? value;
 }
+
+/** Age on a calendar reference date, never assuming today. */
+export function ageAt(birthDate: string, referenceDate: string): number | undefined {
+  const birth = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate);
+  const reference = /^(\d{4})-(\d{2})-(\d{2})$/.exec(referenceDate);
+  if (!birth || !reference) return undefined;
+  const birthTime = Date.UTC(Number(birth[1]), Number(birth[2]) - 1, Number(birth[3]));
+  const referenceTime = Date.UTC(
+    Number(reference[1]),
+    Number(reference[2]) - 1,
+    Number(reference[3]),
+  );
+  if (referenceTime < birthTime) return undefined;
+  const birthDateValue = new Date(birthTime);
+  const referenceDateValue = new Date(referenceTime);
+  let age = referenceDateValue.getUTCFullYear() - birthDateValue.getUTCFullYear();
+  const month = referenceDateValue.getUTCMonth() - birthDateValue.getUTCMonth();
+  if (month < 0 || (month === 0 && referenceDateValue.getUTCDate() < birthDateValue.getUTCDate())) {
+    age--;
+  }
+  return age;
+}
+
+/** Display name with a safe fallback for records still missing name parts. */
+export function displayName(name?: string, first?: string, last?: string): string {
+  return name?.trim() || `${first ?? ""} ${last ?? ""}`.trim() || "Sin nombre";
+}

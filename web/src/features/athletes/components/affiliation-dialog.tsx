@@ -63,10 +63,13 @@ export function AssignAffiliationDialog({
     defaultValues: { start_date: todayISO() },
   });
 
+  // react-doctor-disable-next-line react-doctor/no-reset-all-state-on-prop-change
   useEffect(() => {
     if (!open) return;
     form.reset({ start_date: todayISO() });
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setInstitutionId(NONE);
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setInstitutionError(undefined);
   }, [form, open]);
 
@@ -96,7 +99,7 @@ export function AssignAffiliationDialog({
         >
           <FormField
             label="Institución"
-            hint="Solo las instituciones activas pueden recibir deportistas."
+            hint="Solo las instituciones activas pueden recibir jugadores."
             error={institutionError}
           >
             {(control) => (
@@ -187,7 +190,7 @@ export function EndAffiliationDialog({
           <DialogTitle>Finalizar afiliación</DialogTitle>
           <DialogDescription>
             El periodo se conserva como historial y la institución deja de estar activa para este
-            deportista.
+            jugador.
           </DialogDescription>
         </DialogHeader>
 

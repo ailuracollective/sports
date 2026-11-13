@@ -9,11 +9,8 @@ import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
 import { FormField } from "@/components/app/form-field";
 import { Hint } from "@/components/app/hint";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import {
   BackLink,
   ErrorNotice,
@@ -56,7 +53,7 @@ export function DisciplineDetailPage() {
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [creatingModality, setCreatingModality] = useState(false);
-  const modalityState = useListState({ sort: "name" });
+  const modalityState = useListSearch({ sort: "name", filterFields: { code: "code" } });
 
   const discipline = useQuery({
     queryKey: disciplineKeys.detail(disciplineId),
@@ -208,7 +205,7 @@ export function DisciplineDetailPage() {
         ) : null}
       </section>
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={editing}
         onOpenChange={setEditing}
         title="Editar disciplina"

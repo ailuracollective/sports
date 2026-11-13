@@ -46,7 +46,7 @@ export function LoginPage() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1 className="text-base font-medium">Iniciar sesión</h1>
+          <h1 className="page-title text-3xl">Iniciar sesión</h1>
         </CardTitle>
         <CardDescription>Entra con tu cuenta de Sports.</CardDescription>
       </CardHeader>

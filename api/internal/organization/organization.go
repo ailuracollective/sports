@@ -3,6 +3,8 @@
 package organization
 
 import (
+	"time"
+
 	"github.com/gin-gonic/gin"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -11,6 +13,7 @@ import (
 	"github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/organization/usecase"
 	"github.com/ailuracollective/sports/api/internal/platform/authz"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -27,6 +30,9 @@ type Deps struct {
 	DB            *bun.DB
 	Authenticator web.Authenticator
 	Checker       web.PermissionChecker
+	Media         objectstore.Store
+	MediaTTL      time.Duration
+	MediaMaxBytes int64
 }
 
 // Register mounts the organization routes on r, every route behind its named
@@ -49,9 +55,14 @@ func Register(r *gin.Engine, deps Deps) {
 		ReactivateInstitution: usecase.NewReactivateInstitution(institutions),
 		CreateTeam:            usecase.NewCreateTeam(institutions, teams),
 		ListTeams:             usecase.NewListTeams(teams),
+		ListAllTeams:          usecase.NewListAllTeams(teams),
 		GetTeam:               usecase.NewGetTeam(teams),
 		UpdateTeam:            usecase.NewUpdateTeam(teams),
 		DeactivateTeam:        usecase.NewDeactivateTeam(teams),
+		SetCrest:              usecase.NewSetCrest(teams),
+		Media:                 deps.Media,
+		MediaTTL:              deps.MediaTTL,
+		MediaMaxBytes:         deps.MediaMaxBytes,
 	})
 
 	admin := r.Group("/api/admin", web.RequireAuth(deps.Authenticator))
@@ -69,7 +80,10 @@ func Register(r *gin.Engine, deps Deps) {
 
 	admin.GET("/institutions/:id/teams", web.RequirePermission(deps.Checker, authz.PermissionTeamsRead), handler.ListTeams)
 	admin.POST("/institutions/:id/teams", web.RequirePermission(deps.Checker, authz.PermissionTeamsCreate), handler.CreateTeam)
+	admin.GET("/teams", web.RequirePermission(deps.Checker, authz.PermissionTeamsRead), handler.ListAllTeams)
 	admin.GET("/teams/:id", web.RequirePermission(deps.Checker, authz.PermissionTeamsRead), handler.GetTeam)
 	admin.PATCH("/teams/:id", web.RequirePermission(deps.Checker, authz.PermissionTeamsUpdate), handler.UpdateTeam)
 	admin.POST("/teams/:id/deactivate", web.RequirePermission(deps.Checker, authz.PermissionTeamsDeactivate), handler.DeactivateTeam)
+	admin.POST("/teams/:id/crest/upload-url", web.RequirePermission(deps.Checker, authz.PermissionTeamsUpdate), handler.CreateCrestUploadURL)
+	admin.POST("/teams/:id/crest/confirm", web.RequirePermission(deps.Checker, authz.PermissionTeamsUpdate), handler.ConfirmCrest)
 }

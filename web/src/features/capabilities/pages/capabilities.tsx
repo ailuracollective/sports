@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { lastPage, totalOf } from "@/lib/api/list";
@@ -11,7 +11,7 @@ import { capabilities, type CapabilityAttributes } from "../api";
 import { capabilityKeys } from "../queries";
 
 export function CapabilitiesPage() {
-  const state = useListState();
+  const state = useListSearch({ filterFields: { code: "code" } });
   const list = useQuery({
     queryKey: capabilityKeys.list(state.query),
     queryFn: () => capabilities.list(state.query),

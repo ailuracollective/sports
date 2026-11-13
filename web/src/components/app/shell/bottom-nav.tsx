@@ -4,10 +4,10 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { currentDestination, destinations } from "./navigation";
 
 /**
- * The phone shell's primary navigation: four thumb-reachable tabs on the bottom
- * edge. It is a row of the shell, not an overlay, so the content scroll ends
- * above it and no scrollbar runs behind it. From md up the same destinations
- * live in the top bar pills.
+ * The phone shell's primary navigation: five thumb-reachable tabs on the
+ * bottom edge. It is a row of the shell, not an overlay, so the content scroll
+ * ends above it and no scrollbar runs behind it. From md up the same
+ * destinations live in the top bar.
  */
 export function BottomNav() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -16,9 +16,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Principal"
-      className="shrink-0 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="bg-bar text-bar-foreground border-brand shrink-0 border-t-2 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <div className="flex items-stretch gap-1 px-2 py-1.5">
+      <div className="flex items-stretch">
         {destinations.map((destination) => {
           const current = destination === active;
           return (
@@ -26,22 +26,17 @@ export function BottomNav() {
               key={destination.label}
               to={destination.to}
               aria-current={current ? "page" : undefined}
-              className="flex min-h-12 flex-1 items-center justify-center"
+              className={
+                current
+                  ? "text-lane relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-semibold"
+                  : "text-bar-foreground/55 hover:text-bar-foreground flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+              }
             >
-              <span
-                className={
-                  current
-                    ? "bg-primary text-primary-foreground flex h-10 items-center gap-1.5 rounded-full px-2 text-xs font-medium sm:gap-2 sm:px-4 sm:text-sm"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground flex h-10 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors sm:gap-2 sm:px-4 sm:text-sm"
-                }
-              >
-                <HugeiconsIcon
-                  icon={destination.icon}
-                  strokeWidth={2}
-                  className="hidden size-5 sm:block"
-                />
-                {destination.shortLabel ?? destination.label}
-              </span>
+              <HugeiconsIcon icon={destination.icon} strokeWidth={2} className="size-[18px]" />
+              {destination.shortLabel ?? destination.label}
+              {current ? (
+                <span aria-hidden="true" className="bg-lane absolute inset-x-4 top-0 h-0.5" />
+              ) : null}
             </Link>
           );
         })}

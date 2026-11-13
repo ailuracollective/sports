@@ -53,25 +53,44 @@ func toInstitutionDomain(model institutionModel) domain.Institution {
 
 func toTeamModel(team domain.Team) teamModel {
 	return teamModel{
-		ID:            team.ID,
-		InstitutionID: team.InstitutionID,
-		Name:          team.Name,
-		Description:   team.Description,
-		Active:        team.Active,
-		CreatedAt:     team.CreatedAt,
-		UpdatedAt:     team.UpdatedAt,
+		ID:             team.ID,
+		InstitutionID:  team.InstitutionID,
+		Name:           team.Name,
+		Description:    team.Description,
+		Active:         team.Active,
+		CrestUpdatedAt: team.CrestUpdatedAt,
+		CreatedAt:      team.CreatedAt,
+		UpdatedAt:      team.UpdatedAt,
 	}
 }
 
 func toTeamDomain(model teamModel) domain.Team {
 	return domain.Team{
-		ID:            model.ID,
-		InstitutionID: model.InstitutionID,
-		Name:          model.Name,
-		Description:   model.Description,
-		Active:        model.Active,
-		CreatedAt:     model.CreatedAt,
-		UpdatedAt:     model.UpdatedAt,
+		ID:             model.ID,
+		InstitutionID:  model.InstitutionID,
+		Name:           model.Name,
+		Description:    model.Description,
+		Active:         model.Active,
+		CrestUpdatedAt: model.CrestUpdatedAt,
+		CreatedAt:      model.CreatedAt,
+		UpdatedAt:      model.UpdatedAt,
+	}
+}
+
+func toTeamSummaryDomain(model teamSummaryModel) domain.TeamSummary {
+	return domain.TeamSummary{
+		Team: domain.Team{
+			ID:             model.ID,
+			InstitutionID:  model.InstitutionID,
+			Name:           model.Name,
+			Description:    model.Description,
+			Active:         model.Active,
+			CrestUpdatedAt: model.CrestUpdatedAt,
+			CreatedAt:      model.CreatedAt,
+			UpdatedAt:      model.UpdatedAt,
+		},
+		InstitutionName: model.InstitutionName,
+		AthletesCount:   model.AthletesCount,
 	}
 }
 
@@ -118,14 +137,38 @@ func toInstitutionResources(institutions []domain.Institution) []*institutionRes
 
 func toTeamResource(team domain.Team) *teamResource {
 	return &teamResource{
-		ID:          team.ID,
-		Name:        team.Name,
-		Description: team.Description,
-		Active:      team.Active,
-		CreatedAt:   team.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:   team.UpdatedAt.UTC().Format(time.RFC3339),
-		Institution: &institutionRef{ID: team.InstitutionID},
+		ID:             team.ID,
+		Name:           team.Name,
+		Description:    team.Description,
+		Active:         team.Active,
+		CrestUpdatedAt: formatOptionalTime(team.CrestUpdatedAt),
+		CreatedAt:      team.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:      team.UpdatedAt.UTC().Format(time.RFC3339),
+		Institution:    &institutionRef{ID: team.InstitutionID},
 	}
+}
+
+func toTeamSummaryResource(team domain.TeamSummary) *teamSummaryResource {
+	return &teamSummaryResource{
+		ID:              team.ID,
+		Name:            team.Name,
+		Description:     team.Description,
+		Active:          team.Active,
+		CrestUpdatedAt:  formatOptionalTime(team.CrestUpdatedAt),
+		InstitutionName: team.InstitutionName,
+		AthletesCount:   team.AthletesCount,
+		CreatedAt:       team.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:       team.UpdatedAt.UTC().Format(time.RFC3339),
+		Institution:     &institutionRef{ID: team.InstitutionID},
+	}
+}
+
+func toTeamSummaryResources(teams []domain.TeamSummary) []*teamSummaryResource {
+	resources := make([]*teamSummaryResource, 0, len(teams))
+	for _, team := range teams {
+		resources = append(resources, toTeamSummaryResource(team))
+	}
+	return resources
 }
 
 func toTeamResources(teams []domain.Team) []*teamResource {
@@ -134,4 +177,11 @@ func toTeamResources(teams []domain.Team) []*teamResource {
 		resources = append(resources, toTeamResource(team))
 	}
 	return resources
+}
+
+func formatOptionalTime(value *time.Time) string {
+	if value == nil {
+		return ""
+	}
+	return value.UTC().Format(time.RFC3339)
 }

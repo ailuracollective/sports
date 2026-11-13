@@ -3,6 +3,7 @@ package adapter
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -302,6 +303,68 @@ func (r *TeamRepository) Update(ctx context.Context, id, name, description strin
 	return r.ByID(ctx, id)
 }
 
+var teamSummarySortColumns = map[string]string{
+	"name":       "LOWER(tea.name)",
+	"created_at": "tea.created_at",
+	"roster":     "athletes_count",
+}
+
+// ListSummaries returns one page of teams across institutions, with the owning
+// institution's name and the current roster size. Filters match name,
+// institution_id and active; name is a case-insensitive contains match.
+func (r *TeamRepository) ListSummaries(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.TeamSummary, int, error) {
+	base := func() *bun.SelectQuery {
+		return r.db.NewSelect().
+			Model((*teamSummaryModel)(nil)).
+			ColumnExpr("tea.*").
+			ColumnExpr("ins.name AS institution_name").
+			ColumnExpr(`(SELECT COUNT(*) FROM team_athletes AS ta WHERE ta.team_id = tea.id) AS athletes_count`).
+			Join("JOIN institutions AS ins ON ins.id = tea.institution_id")
+	}
+	total, err := applyTeamSummaryFilters(base(), filters).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count teams: %w", err)
+	}
+	var models []teamSummaryModel
+	if err := applyTeamSummaryFilters(base().Model(&models), filters).
+		OrderExpr(database.OrderBy(sorts, teamSummarySortColumns, "LOWER(tea.name) ASC", "tea.id ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
+		Scan(ctx); err != nil {
+		return nil, 0, fmt.Errorf("list teams: %w", err)
+	}
+	teams := make([]domain.TeamSummary, 0, len(models))
+	for _, model := range models {
+		teams = append(teams, toTeamSummaryDomain(model))
+	}
+	return teams, int(total), nil
+}
+
+// applyTeamSummaryFilters applies equality to institution_id and active and a
+// contains match to name. Unknown fields are ignored because ParseList rejects
+// them before this point.
+func applyTeamSummaryFilters(q *bun.SelectQuery, filters []query.Filter) *bun.SelectQuery {
+	for _, filter := range filters {
+		switch filter.Field {
+		case "name":
+			q = q.Where("LOWER(tea.name) LIKE ?"+database.LikeEscape, database.LikeContains(filter.Value))
+		case "institution_id":
+			q = q.Where("tea.institution_id = ?", filter.Value)
+		case "active":
+			if value, err := strconv.ParseBool(filter.Value); err == nil {
+				q = q.Where("tea.active = ?", value)
+			}
+		case "has_roster":
+			expression := `EXISTS (SELECT 1 FROM team_athletes AS ta WHERE ta.team_id = tea.id)`
+			if filter.Value == "false" || filter.Value == "no" {
+				q = q.Where("NOT " + expression)
+			} else if filter.Value == "true" || filter.Value == "yes" {
+				q = q.Where(expression)
+			}
+		}
+	}
+	return q
+}
+
 // Deactivate marks a team inactive, preserving the row. Deactivating an
 // inactive team is a no-op that returns the stored row.
 func (r *TeamRepository) Deactivate(ctx context.Context, id string, at time.Time) (domain.Team, error) {
@@ -326,4 +389,17 @@ func applyFilters(q *bun.SelectQuery, filters []query.Filter, columns map[string
 		}
 	}
 	return q
+}
+
+// SetCrest records that a new crest object was confirmed for the team.
+func (r *TeamRepository) SetCrest(ctx context.Context, id string, at time.Time) (domain.Team, error) {
+	if _, err := r.db.NewUpdate().
+		Model((*teamModel)(nil)).
+		Set("crest_updated_at = ?", at.UTC()).
+		Set("updated_at = ?", at.UTC()).
+		Where("tea.id = ?", id).
+		Exec(ctx); err != nil {
+		return domain.Team{}, fmt.Errorf("set team crest: %w", err)
+	}
+	return r.ByID(ctx, id)
 }

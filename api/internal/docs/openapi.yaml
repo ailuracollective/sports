@@ -1981,6 +1981,56 @@ paths:
           $ref: "#/components/responses/Validation"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/teams:
+    get:
+      tags:
+        - Admin Teams
+      operationId: listAllTeams
+      summary: List teams across every institution
+      description: |
+        Requires a Bearer access token whose account holds the `teams.read`
+        permission. Returns every team with the owning institution's name and
+        the current roster size. Filters combine: `institution_id` and `active`
+        are equality matches, `name` is a case-insensitive contains match.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageNumber"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Sort"
+          description: Sort by `name`, `created_at` or `roster`.
+        - $ref: "#/components/parameters/FilterName"
+        - name: filter[institution_id]
+          in: query
+          required: false
+          description: Only teams owned by this institution.
+          schema:
+            type: string
+        - name: filter[active]
+          in: query
+          required: false
+          description: Only active or only inactive teams.
+          schema:
+            type: boolean
+        - name: filter[has_roster]
+          in: query
+          required: false
+          description: Only teams with a non-empty roster, or only empty ones.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of teams across institutions.
+          content:
+            application/vnd.api+json:
+              schema:
+                $ref: "#/components/schemas/TeamsDocument"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/admin/teams/{id}:
     get:
       tags:
@@ -2090,6 +2140,45 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/admin/teams/{id}/crest/upload-url:
+    post:
+      tags: [Admin Teams]
+      summary: Sign a direct crest upload
+      description: |
+        Requires `teams.update`. Returns a short-lived signed PUT URL; the
+        browser sends the image bytes directly to the private bucket. The API
+        never proxies the object.
+      responses:
+        "200":
+          description: signed upload URL
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/teams/{id}/crest/confirm:
+    post:
+      tags: [Admin Teams]
+      summary: Confirm a crest upload
+      description: |
+        Requires `teams.update`. Checks the uploaded object's type and size and
+        records its version.
+      responses:
+        "204":
+          description: crest confirmed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
+          $ref: "#/components/responses/InternalError"
   /api/admin/teams/{id}/deactivate:
     post:
       tags:
@@ -2137,6 +2226,37 @@ paths:
         - $ref: "#/components/parameters/Sort"
           description: Sort by `name`, `document_number`, `birth_date` or `created_at`.
         - $ref: "#/components/parameters/FilterName"
+        - name: filter[search]
+          in: query
+          required: false
+          description: |
+            Case-insensitive contains match over both `name` and
+            `document_number`. Use it for one search box; it ORs the two
+            fields. Unknown filters are rejected.
+          schema:
+            type: string
+            maxLength: 200
+        - name: filter[institution_id]
+          in: query
+          required: false
+          description: Only athletes with an open affiliation to this institution.
+          schema:
+            type: string
+        - name: filter[team_id]
+          in: query
+          required: false
+          description: Only athletes currently registered in this team's roster.
+          schema:
+            type: string
+        - name: filter[affiliation]
+          in: query
+          required: false
+          description: |
+            `active` keeps athletes with an open affiliation; `none` keeps
+            athletes without one.
+          schema:
+            type: string
+            enum: [active, none]
         - name: filter[document_number]
           in: query
           required: false
@@ -2146,7 +2266,7 @@ paths:
             maxLength: 200
       responses:
         "200":
-          description: Every athlete, oldest first.
+          description: One page of athletes with their current institution and team.
           content:
             application/vnd.api+json:
               schema:
@@ -2300,6 +2420,44 @@ paths:
         "422":
           $ref: "#/components/responses/Validation"
         "500":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/{id}/photo/upload-url:
+    post:
+      tags: [Admin Athletes]
+      summary: Sign a direct photo upload
+      description: |
+        Requires `athletes.update`. Returns a short-lived signed PUT URL; the
+        browser sends the image bytes directly to the private bucket.
+      responses:
+        "200":
+          description: signed upload URL
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/InternalError"
+  /api/admin/athletes/{id}/photo/confirm:
+    post:
+      tags: [Admin Athletes]
+      summary: Confirm a photo upload
+      description: |
+        Requires `athletes.update`. Checks the uploaded object's type and size
+        and records its version.
+      responses:
+        "204":
+          description: photo confirmed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Validation"
+        "503":
           $ref: "#/components/responses/InternalError"
   /api/admin/athletes/{id}/affiliations:
     get:
@@ -2895,6 +3053,17 @@ paths:
       summary: Create championship
       responses:
         "201":
+          description: ok
+  /api/admin/championships:
+    get:
+      tags: [Admin Championships]
+      summary: List championships across seasons
+      description: |
+        Requires `championships.read`. Filters: `name` (contains),
+        `season_id` (equality) and `has_competitions` (`true`/`false`).
+        Each resource carries `competitions_count`.
+      responses:
+        "200":
           description: ok
   /api/admin/championships/{id}:
     get:
@@ -4253,6 +4422,19 @@ components:
               maxLength: 255
             active:
               type: boolean
+            crest_updated_at:
+              type: string
+              format: date-time
+              description: Version of the confirmed crest; empty when none.
+            crest_url:
+              type: string
+              description: Short-lived signed GET URL, empty when no crest.
+            institution_name:
+              type: string
+              description: Present on the global team list.
+            athletes_count:
+              type: integer
+              description: Current roster size on the global team list.
             created_at:
               type: string
               format: date-time
@@ -4379,6 +4561,8 @@ components:
         attributes:
           type: object
           required:
+            - first_name
+            - last_name
             - name
             - document_number
             - foreigner
@@ -4386,9 +4570,16 @@ components:
             - created_at
             - updated_at
           properties:
+            first_name:
+              type: string
+              maxLength: 120
+            last_name:
+              type: string
+              maxLength: 120
             name:
               type: string
               maxLength: 120
+              description: Computed display name, first_name + last_name.
             document_number:
               type: string
               maxLength: 30
@@ -4399,12 +4590,57 @@ components:
               type: string
               format: date
               example: "2010-08-15"
+            photo_updated_at:
+              type: string
+              format: date-time
+              description: Version of the confirmed photo; empty when none.
+            photo_url:
+              type: string
+              description: Short-lived signed GET URL, empty when no photo.
             created_at:
               type: string
               format: date-time
             updated_at:
               type: string
               format: date-time
+            institution_id:
+              type: string
+              description: Present on the global list; empty without an open affiliation.
+            institution_name:
+              type: string
+              description: Present on the global list.
+            team_id:
+              type: string
+              description: Present on the global list; empty without a roster entry.
+            team_name:
+              type: string
+              description: Present on the global list.
+        relationships:
+          type: object
+          description: Present on the global list.
+          properties:
+            institution:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: institutions
+                    id:
+                      type: string
+            team:
+              type: object
+              properties:
+                data:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      const: teams
+                    id:
+                      type: string
     AthletesDocument:
       type: object
       description: JSON:API document wrapping the athlete collection.
@@ -4442,14 +4678,19 @@ components:
             attributes:
               type: object
               required:
-                - name
+                - first_name
+                - last_name
                 - document_number
                 - birth_date
               properties:
-                name:
+                first_name:
                   type: string
                   maxLength: 120
-                  example: Ada Lovelace
+                  example: Ada
+                last_name:
+                  type: string
+                  maxLength: 120
+                  example: Lovelace
                 document_number:
                   type: string
                   maxLength: 30
@@ -4482,7 +4723,10 @@ components:
             attributes:
               type: object
               properties:
-                name:
+                first_name:
+                  type: string
+                  maxLength: 120
+                last_name:
                   type: string
                   maxLength: 120
                 document_number:
@@ -4528,11 +4772,15 @@ components:
                   items:
                     type: object
                     required:
-                      - name
+                      - first_name
+                      - last_name
                       - document_number
                       - birth_date
                     properties:
-                      name:
+                      first_name:
+                        type: string
+                        maxLength: 120
+                      last_name:
                         type: string
                         maxLength: 120
                       document_number:

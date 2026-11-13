@@ -72,6 +72,21 @@ func (l *ListTeams) Execute(ctx context.Context, institutionID string, page quer
 	return l.teams.ListByInstitution(ctx, institutionID, page, sorts, filters)
 }
 
+// ListAllTeams loads teams across every institution.
+type ListAllTeams struct {
+	teams TeamSummaryRepository
+}
+
+// NewListAllTeams wires the global list use case.
+func NewListAllTeams(teams TeamSummaryRepository) *ListAllTeams {
+	return &ListAllTeams{teams: teams}
+}
+
+// Execute returns one page of team summaries in the requested order.
+func (l *ListAllTeams) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.TeamSummary, int, error) {
+	return l.teams.ListSummaries(ctx, page, sorts, filters)
+}
+
 // GetTeam loads one team by id.
 type GetTeam struct {
 	teams TeamRepository
@@ -147,4 +162,20 @@ func activeInstitution(ctx context.Context, institutions InstitutionRepository, 
 		return fmt.Errorf("institution is inactive: %w", apperr.ErrConflict)
 	}
 	return nil
+}
+
+// SetCrest records a confirmed crest upload for a team.
+type SetCrest struct {
+	teams TeamRepository
+	now   func() time.Time
+}
+
+// NewSetCrest wires the crest confirmation use case.
+func NewSetCrest(teams TeamRepository) *SetCrest {
+	return &SetCrest{teams: teams, now: time.Now}
+}
+
+// Execute stores the crest version timestamp and returns the stored team.
+func (s *SetCrest) Execute(ctx context.Context, id string) (domain.Team, error) {
+	return s.teams.SetCrest(ctx, id, s.now().UTC())
 }

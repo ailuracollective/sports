@@ -5,11 +5,8 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import {
   BackLink,
   ErrorNotice,
@@ -31,7 +28,7 @@ export function InstitutionDetailPage() {
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [creatingTeam, setCreatingTeam] = useState(false);
-  const teamState = useListState({ sort: "name" });
+  const teamState = useListSearch({ sort: "name" });
 
   const institution = useQuery({
     queryKey: organizationKeys.institution(institutionId),
@@ -271,7 +268,7 @@ export function InstitutionDetailPage() {
         onConfirm={() => deactivate.mutate()}
       />
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={creatingTeam}
         onOpenChange={setCreatingTeam}
         title="Nuevo equipo"

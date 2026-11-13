@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { lastPage, totalOf } from "@/lib/api/list";
@@ -12,7 +12,7 @@ import { rulesets, type RulesetAttributes } from "../api";
 import { rulesetKeys } from "../queries";
 
 export function RulesetsPage() {
-  const state = useListState({ sort: "name" });
+  const state = useListSearch({ sort: "name", filterFields: { code: "code" } });
   const list = useQuery({
     queryKey: rulesetKeys.list(state.query),
     queryFn: () => rulesets.list(state.query),

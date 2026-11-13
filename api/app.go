@@ -32,6 +32,8 @@ import (
 	"github.com/ailuracollective/sports/api/internal/platform/mail/outbox/processor"
 	outboxsqlite "github.com/ailuracollective/sports/api/internal/platform/mail/outbox/sqlite"
 	"github.com/ailuracollective/sports/api/internal/platform/mail/smtp"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
+	objectgcs "github.com/ailuracollective/sports/api/internal/platform/objectstore/gcs"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine"
 	"github.com/ailuracollective/sports/api/internal/platform/statemachine/looplab"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
@@ -114,15 +116,25 @@ func buildRouter(cfg config.Config, logger zerolog.Logger, db *bun.DB, store cac
 	}); err != nil {
 		return nil, fmt.Errorf("register ruleset routes: %w", err)
 	}
+	media, err := newMediaStore(cfg)
+	if err != nil {
+		return nil, err
+	}
 	organization.Register(r, organization.Deps{
 		DB:            db,
 		Authenticator: tokens,
 		Checker:       checker,
+		Media:         media,
+		MediaTTL:      cfg.MediaSignedURLTTL,
+		MediaMaxBytes: cfg.MediaMaxBytes,
 	})
 	athlete.Register(r, athlete.Deps{
 		DB:            db,
 		Authenticator: tokens,
 		Checker:       checker,
+		Media:         media,
+		MediaTTL:      cfg.MediaSignedURLTTL,
+		MediaMaxBytes: cfg.MediaMaxBytes,
 	})
 	competition.Register(r, competition.Deps{
 		DB:            db,
@@ -276,4 +288,21 @@ func sentryProbe(cfg config.Config) func(context.Context) error {
 		}
 		return nil
 	}
+}
+
+// newMediaStore builds the private object store when a bucket is configured.
+// Media is optional: an empty bucket leaves uploads disabled and photos empty.
+func newMediaStore(cfg config.Config) (objectstore.Store, error) {
+	if strings.TrimSpace(cfg.MediaBucket) == "" {
+		return nil, nil
+	}
+	store, err := objectgcs.New(context.Background(), objectgcs.Config{
+		Bucket:          cfg.MediaBucket,
+		CredentialsFile: cfg.MediaCredentialsFile,
+		Endpoint:        cfg.MediaEndpoint,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("object storage: %w", err)
+	}
+	return store, nil
 }

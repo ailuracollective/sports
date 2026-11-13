@@ -3,10 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import { BackLink, ErrorNotice, PageHeader, PageSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { PermissionChecklist } from "../components/permission-checklist";
@@ -104,7 +101,7 @@ export function RoleDetailPage() {
         />
       </section>
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={editing}
         onOpenChange={setEditing}
         title="Editar rol"

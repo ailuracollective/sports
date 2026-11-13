@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import {
   BackLink,
   ErrorNotice,
@@ -24,6 +24,7 @@ import { rulesetVersions, type CapabilityValue, type RulesetTransitionAttributes
 import { rulesetKeys } from "../queries";
 import { CapabilityEditor } from "../components/capability-editor";
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 export function RulesetVersionPage() {
   const { rulesetId, versionId } = useParams({
     from: "/_app/rulesets/$rulesetId/versions/$versionId",
@@ -31,7 +32,7 @@ export function RulesetVersionPage() {
   const queryClient = useQueryClient();
   const [values, setValues] = useState<CapabilityValue[]>([]);
   const [superseding, setSuperseding] = useState(false);
-  const transitionState = useListState({ sort: "-created_at" });
+  const transitionState = useListSearch({ sort: "-created_at" });
 
   const version = useQuery({
     queryKey: rulesetKeys.version(versionId),

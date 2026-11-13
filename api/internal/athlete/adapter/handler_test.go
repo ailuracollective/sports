@@ -7,12 +7,14 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
 	"github.com/ailuracollective/sports/api/internal/athlete/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore/memory"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -32,7 +34,8 @@ func (f fakeChecker) HasPermission(_ context.Context, _, _ string) (bool, error)
 
 type testServer struct {
 	*gin.Engine
-	db *bun.DB
+	db    *bun.DB
+	media *memory.Store
 }
 
 func newTestServer(t *testing.T, allowed bool) *testServer {
@@ -46,6 +49,7 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 	teams := NewTeamCatalog(db)
 	affiliations := NewAffiliationRepository(db)
 	roster := NewTeamRosterRepository(db)
+	media := memory.New("test-bucket")
 	createAthlete := usecase.NewCreateAthlete(athletes)
 	assignAffiliation := usecase.NewAssignAffiliation(athletes, institutions, affiliations)
 	handler := NewHandler(Dependencies{
@@ -58,6 +62,10 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 		ListAffiliations:  usecase.NewListAffiliations(athletes, affiliations),
 		EndAffiliation:    usecase.NewEndAffiliation(affiliations),
 		ListTeamAthletes:  usecase.NewListTeamAthletes(roster),
+		SetPhoto:          usecase.NewSetPhoto(athletes),
+		Media:             media,
+		MediaTTL:          15 * time.Minute,
+		MediaMaxBytes:     2 * 1024 * 1024,
 	})
 
 	authn := fakeAuthenticator{subject: web.Subject{ID: uuid.NewString()}}
@@ -70,11 +78,13 @@ func newTestServer(t *testing.T, allowed bool) *testServer {
 	admin.POST("/athletes/batch", web.RequirePermission(checker, "athletes.create"), handler.BatchCreateAthletes)
 	admin.GET("/athletes/:id", web.RequirePermission(checker, "athletes.read"), handler.GetAthlete)
 	admin.PATCH("/athletes/:id", web.RequirePermission(checker, "athletes.update"), handler.UpdateAthlete)
+	admin.POST("/athletes/:id/photo/upload-url", web.RequirePermission(checker, "athletes.update"), handler.CreatePhotoUploadURL)
+	admin.POST("/athletes/:id/photo/confirm", web.RequirePermission(checker, "athletes.update"), handler.ConfirmPhoto)
 	admin.GET("/athletes/:id/affiliations", web.RequirePermission(checker, "athletes.read"), handler.ListAffiliations)
 	admin.POST("/athletes/:id/affiliations", web.RequirePermission(checker, "athletes.affiliations.manage"), handler.AssignAffiliation)
 	admin.POST("/athletes/:id/affiliations/:affiliationId/end", web.RequirePermission(checker, "athletes.affiliations.manage"), handler.EndAffiliation)
 	admin.GET("/teams/:id/athletes", web.RequirePermission(checker, "teams.read"), handler.ListTeamAthletes)
-	return &testServer{Engine: r, db: db}
+	return &testServer{Engine: r, db: db, media: media}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -121,13 +131,13 @@ func TestAthleteAffiliationLifecycle(t *testing.T) {
 	server := newTestServer(t, true)
 
 	rec := doRequest(t, server, http.MethodPost, "/api/admin/athletes",
-		`{"data":{"type":"athletes","attributes":{"name":" Ada ","document_number":"0102030405","birth_date":"2010-08-15"}}}`)
+		`{"data":{"type":"athletes","attributes":{"first_name":" Ada ","last_name":"Lovelace","document_number":"0102030405","birth_date":"2010-08-15"}}}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST athletes status = %d, want %d: %s", rec.Code, http.StatusCreated, rec.Body.String())
 	}
 	created := decodeResource(t, rec)
-	if created.Data.Attributes["name"] != "Ada" {
-		t.Errorf("name = %v, want normalized %q", created.Data.Attributes["name"], "Ada")
+	if created.Data.Attributes["name"] != "Ada Lovelace" {
+		t.Errorf("name = %v, want normalized %q", created.Data.Attributes["name"], "Ada Lovelace")
 	}
 	if created.Data.Attributes["document_number"] != "0102030405" {
 		t.Errorf("document_number = %v, want %q", created.Data.Attributes["document_number"], "0102030405")
@@ -142,7 +152,7 @@ func TestAthleteAffiliationLifecycle(t *testing.T) {
 
 	// An invalid calendar date is a validation error, not a server error.
 	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes",
-		`{"data":{"type":"athletes","attributes":{"name":"Grace","document_number":"0102030406","birth_date":"15/08/2010"}}}`)
+		`{"data":{"type":"athletes","attributes":{"first_name":"Grace","last_name":"Hopper","document_number":"0102030406","birth_date":"15/08/2010"}}}`)
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("invalid birth date status = %d, want %d", rec.Code, http.StatusUnprocessableEntity)
 	}
@@ -209,8 +219,8 @@ func TestAthleteBatchRegistersAndAffiliates(t *testing.T) {
 
 	rec := doRequest(t, server, http.MethodPost, "/api/admin/athletes/batch",
 		`{"data":{"type":"athlete-batches","attributes":{"team_id":"team-1","start_date":"2026-01-01","athletes":[`+
-			`{"name":"Ada","document_number":"0102030405","birth_date":"2010-08-15"},`+
-			`{"name":"Grace","document_number":"P123456","foreigner":true,"birth_date":"2011-02-02"}]}}}`)
+			`{"first_name":"Ada","last_name":"Lovelace","document_number":"0102030405","birth_date":"2010-08-15"},`+
+			`{"first_name":"Grace","last_name":"Hopper","document_number":"P123456","foreigner":true,"birth_date":"2011-02-02"}]}}}`)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST athletes/batch status = %d, want %d: %s", rec.Code, http.StatusCreated, rec.Body.String())
 	}
@@ -263,8 +273,8 @@ func TestAthleteBatchRegistersAndAffiliates(t *testing.T) {
 
 	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes/batch",
 		`{"data":{"type":"athlete-batches","attributes":{"team_id":"team-1","start_date":"2026-01-01","athletes":[`+
-			`{"name":"Ada","document_number":"0102030405","birth_date":"2010-08-15"},`+
-			`{"name":"Ada again","document_number":"0102030405","birth_date":"2010-08-15"}]}}}`)
+			`{"first_name":"Ada","last_name":"Lovelace","document_number":"0102030405","birth_date":"2010-08-15"},`+
+			`{"first_name":"Ada","last_name":"Again","document_number":"0102030405","birth_date":"2010-08-15"}]}}}`)
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("duplicate batch status = %d, want %d", rec.Code, http.StatusUnprocessableEntity)
 	}
@@ -275,5 +285,46 @@ func TestAthleteRoutesRequirePermission(t *testing.T) {
 	rec := doRequest(t, server, http.MethodGet, "/api/admin/athletes", "")
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("GET athletes without permission = %d, want %d", rec.Code, http.StatusForbidden)
+	}
+}
+
+func TestAthletePhotoUploadFlow(t *testing.T) {
+	server := newTestServer(t, true)
+	rec := doRequest(t, server, http.MethodPost, "/api/admin/athletes",
+		`{"data":{"type":"athletes","attributes":{"first_name":"Ada","last_name":"Lovelace","document_number":"0102030405","birth_date":"2010-08-15"}}}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create athlete status = %d, want %d: %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	athlete := decodeResource(t, rec)
+
+	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes/"+athlete.Data.ID+"/photo/upload-url",
+		`{"data":{"type":"media-uploads","attributes":{"content_type":"image/gif","size":100}}}`)
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("gif upload status = %d, want %d: %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
+	}
+
+	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes/"+athlete.Data.ID+"/photo/upload-url",
+		`{"data":{"type":"media-uploads","attributes":{"content_type":"image/png","size":100}}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("photo upload URL status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	upload := decodeResource(t, rec)
+	if upload.Data.Attributes["url"] == "" || upload.Data.Attributes["method"] != "PUT" || upload.Data.Attributes["headers"] == nil {
+		t.Errorf("upload document = %+v, want a signed PUT URL and headers", upload.Data.Attributes)
+	}
+
+	server.media.Put("athletes/"+athlete.Data.ID+"/photo", "image/png", 100)
+	rec = doRequest(t, server, http.MethodPost, "/api/admin/athletes/"+athlete.Data.ID+"/photo/confirm", "")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("photo confirm status = %d, want %d: %s", rec.Code, http.StatusNoContent, rec.Body.String())
+	}
+
+	rec = doRequest(t, server, http.MethodGet, "/api/admin/athletes/"+athlete.Data.ID, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get athlete status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	got := decodeResource(t, rec)
+	if got.Data.Attributes["photo_url"] == "" || got.Data.Attributes["photo_updated_at"] == "" {
+		t.Errorf("athlete after photo = %+v, want photo_url and photo_updated_at", got.Data.Attributes)
 	}
 }

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
 import "@/lib/logger";
+import { Toaster } from "@/components/shadcn/toast";
 import { TooltipProvider } from "@/components/shadcn/tooltip";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -16,7 +17,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <TooltipProvider>{children}</TooltipProvider>
+      <TooltipProvider>
+        <Toaster>{children}</Toaster>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

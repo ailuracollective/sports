@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { DataTable } from "@/components/app/data-table";
 import { ScrollArea } from "@/components/shadcn/scroll-area";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, PageSkeleton, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -30,7 +30,7 @@ export function RulesetDetailPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [values, setValues] = useState<CapabilityValue[]>([]);
-  const versionState = useListState({ sort: "-revision" });
+  const versionState = useListSearch({ sort: "-revision" });
 
   const ruleset = useQuery({
     queryKey: rulesetKeys.detail(rulesetId),

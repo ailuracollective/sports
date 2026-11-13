@@ -7,11 +7,8 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import {
@@ -29,7 +26,7 @@ export function RolesPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string } | undefined>();
-  const state = useListState({ sort: "name" });
+  const state = useListSearch({ sort: "name" });
   const list = useQuery({
     queryKey: roleKeys.list(state.query),
     queryFn: () => roles.list(state.query),
@@ -157,7 +154,7 @@ export function RolesPage() {
         />
       ) : null}
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={creating}
         onOpenChange={setCreating}
         title="Nuevo rol"

@@ -14,6 +14,7 @@ func Migrations() *migrate.Migrations {
 	m := migrate.NewMigrations()
 	m.MustRegister(createCompetitions, dropCompetitions)
 	registerSeasonDates(m)
+	registerSeasonJuvenileAge(m)
 	return m
 }
 

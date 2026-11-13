@@ -9,6 +9,7 @@ import (
 
 	"github.com/ailuracollective/sports/api/internal/competition/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/competition/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/query"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -93,7 +94,7 @@ func (h *Handler) CreateSeason(c *gin.Context) {
 	if !web.BindJSONAPI(c, &doc) {
 		return
 	}
-	season, err := h.createSeason.Execute(c.Request.Context(), doc.ID, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate)
+	season, err := h.createSeason.Execute(c.Request.Context(), doc.ID, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate, doc.JuvenileMaxAge)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
@@ -131,7 +132,7 @@ func (h *Handler) UpdateSeason(c *gin.Context) {
 	if !web.ValidateJSONAPI(c, &doc) {
 		return
 	}
-	season, err := h.updateSeason.Execute(c.Request.Context(), id, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate)
+	season, err := h.updateSeason.Execute(c.Request.Context(), id, doc.Name, doc.AgeReferenceDate, doc.StartDate, doc.EndDate, doc.JuvenileMaxAge)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return
@@ -139,12 +140,11 @@ func (h *Handler) UpdateSeason(c *gin.Context) {
 	web.JSONAPI(c, http.StatusOK, toSeasonResource(season))
 }
 
-// ListChampionships handles the request.
+// ListChampionships handles GET /api/admin/seasons/:id/championships.
 func (h *Handler) ListChampionships(c *gin.Context) {
-	// season id may come from query or path; support ?season_id=
-	seasonID := c.Query("season_id")
+	seasonID := c.Param("id")
 	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
-		Params:  []string{"page[number]", "page[size]", "sort", "filter[name]"},
+		Params:  []string{"page[number]", "page[size]", "sort"},
 		Sort:    map[string]bool{"name": true, "created_at": true},
 		Filters: map[string]bool{"name": true},
 	})
@@ -153,6 +153,37 @@ func (h *Handler) ListChampionships(c *gin.Context) {
 		return
 	}
 	championships, total, err := h.listChampionships.Execute(c.Request.Context(), seasonID, list.Page, list.Sort, list.Filters)
+	if err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, toChampionshipResources(championships),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
+}
+
+// ListAllChampionships handles GET /api/admin/championships. The season is an
+// optional filter; without it every season is listed.
+func (h *Handler) ListAllChampionships(c *gin.Context) {
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true},
+		Filters: map[string]bool{"name": true, "season_id": true, "has_competitions": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	seasonID := ""
+	filters := make([]query.Filter, 0, len(list.Filters))
+	for _, filter := range list.Filters {
+		if filter.Field == "season_id" {
+			seasonID = filter.Value
+			continue
+		}
+		filters = append(filters, filter)
+	}
+	championships, total, err := h.listChampionships.Execute(c.Request.Context(), seasonID, list.Page, list.Sort, filters)
 	if err != nil {
 		web.ServiceError(c, err, nil)
 		return

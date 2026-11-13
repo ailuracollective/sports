@@ -42,6 +42,7 @@ export function AccountPage() {
     defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const change = useMutation({
     mutationFn: (input: ChangeInput) =>
       auth.changePassword(input.currentPassword, input.newPassword),

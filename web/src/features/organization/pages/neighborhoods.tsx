@@ -4,11 +4,8 @@ import { useState } from "react";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { lastPage, totalOf } from "@/lib/api/list";
@@ -18,7 +15,7 @@ import { organizationKeys } from "../queries";
 export function NeighborhoodsPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
-  const state = useListState({ sort: "name" });
+  const state = useListSearch({ sort: "name" });
   const list = useQuery({
     queryKey: organizationKeys.neighborhoodList(state.query),
     queryFn: () => neighborhoods.list(state.query),
@@ -107,7 +104,7 @@ export function NeighborhoodsPage() {
         />
       ) : null}
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={creating}
         onOpenChange={setCreating}
         title="Nuevo barrio"

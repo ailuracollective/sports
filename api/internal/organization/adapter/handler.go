@@ -2,12 +2,14 @@ package adapter
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/DataDog/jsonapi"
 	"github.com/gin-gonic/gin"
 
 	"github.com/ailuracollective/sports/api/internal/organization/adapter/requests"
 	"github.com/ailuracollective/sports/api/internal/organization/usecase"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -27,9 +29,15 @@ type Handler struct {
 
 	createTeam     *usecase.CreateTeam
 	listTeams      *usecase.ListTeams
+	listAllTeams   *usecase.ListAllTeams
 	getTeam        *usecase.GetTeam
 	updateTeam     *usecase.UpdateTeam
 	deactivateTeam *usecase.DeactivateTeam
+
+	setCrest      *usecase.SetCrest
+	media         objectstore.Store
+	mediaTTL      time.Duration
+	mediaMaxBytes int64
 }
 
 // Dependencies are the use cases behind the HTTP handlers.
@@ -48,9 +56,15 @@ type Dependencies struct {
 
 	CreateTeam     *usecase.CreateTeam
 	ListTeams      *usecase.ListTeams
+	ListAllTeams   *usecase.ListAllTeams
 	GetTeam        *usecase.GetTeam
 	UpdateTeam     *usecase.UpdateTeam
 	DeactivateTeam *usecase.DeactivateTeam
+
+	SetCrest      *usecase.SetCrest
+	Media         objectstore.Store
+	MediaTTL      time.Duration
+	MediaMaxBytes int64
 }
 
 // NewHandler wires the HTTP handlers with their use cases.
@@ -68,9 +82,14 @@ func NewHandler(deps Dependencies) *Handler {
 		reactivateInstitution: deps.ReactivateInstitution,
 		createTeam:            deps.CreateTeam,
 		listTeams:             deps.ListTeams,
+		listAllTeams:          deps.ListAllTeams,
 		getTeam:               deps.GetTeam,
 		updateTeam:            deps.UpdateTeam,
 		deactivateTeam:        deps.DeactivateTeam,
+		setCrest:              deps.SetCrest,
+		media:                 deps.Media,
+		mediaTTL:              deps.MediaTTL,
+		mediaMaxBytes:         deps.MediaMaxBytes,
 	}
 }
 
@@ -268,7 +287,29 @@ func (h *Handler) ListTeams(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTeamResources(teams),
+	web.JSONAPI(c, http.StatusOK, h.toTeamResources(c.Request.Context(), teams),
+		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
+		jsonapi.MarshalMeta(web.PageMeta(total)))
+}
+
+// ListAllTeams handles GET /api/admin/teams. It lists teams across every
+// institution, with the owning institution's name and roster size.
+func (h *Handler) ListAllTeams(c *gin.Context) {
+	list, err := web.ParseList(c.Request.URL.Query(), web.ListConfig{
+		Params:  []string{"page[number]", "page[size]", "sort"},
+		Sort:    map[string]bool{"name": true, "created_at": true, "roster": true},
+		Filters: map[string]bool{"name": true, "institution_id": true, "active": true, "has_roster": true},
+	})
+	if err != nil {
+		web.WriteQueryError(c, err)
+		return
+	}
+	teams, total, err := h.listAllTeams.Execute(c.Request.Context(), list.Page, list.Sort, list.Filters)
+	if err != nil {
+		web.ServiceError(c, err, nil)
+		return
+	}
+	web.JSONAPI(c, http.StatusOK, h.toTeamSummaryResources(c.Request.Context(), teams),
 		jsonapi.MarshalLinks(web.PageLinks(c, total, list.Page)),
 		jsonapi.MarshalMeta(web.PageMeta(total)))
 }
@@ -288,7 +329,7 @@ func (h *Handler) CreateTeam(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusCreated, toTeamResource(team))
+	web.JSONAPI(c, http.StatusCreated, h.toTeamResource(c.Request.Context(), team))
 }
 
 // GetTeam handles GET /api/admin/teams/:id.
@@ -302,7 +343,7 @@ func (h *Handler) GetTeam(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTeamResource(team))
+	web.JSONAPI(c, http.StatusOK, h.toTeamResource(c.Request.Context(), team))
 }
 
 // UpdateTeam handles PATCH /api/admin/teams/:id.
@@ -326,7 +367,7 @@ func (h *Handler) UpdateTeam(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTeamResource(team))
+	web.JSONAPI(c, http.StatusOK, h.toTeamResource(c.Request.Context(), team))
 }
 
 // DeactivateTeam handles POST /api/admin/teams/:id/deactivate.
@@ -340,7 +381,7 @@ func (h *Handler) DeactivateTeam(c *gin.Context) {
 		web.ServiceError(c, err, nil)
 		return
 	}
-	web.JSONAPI(c, http.StatusOK, toTeamResource(team))
+	web.JSONAPI(c, http.StatusOK, h.toTeamResource(c.Request.Context(), team))
 }
 
 // pathID binds the :id parameter or writes the existing 404.

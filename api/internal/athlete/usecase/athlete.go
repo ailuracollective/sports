@@ -24,11 +24,12 @@ func NewCreateAthlete(athletes AthleteRepository) *CreateAthlete {
 
 // Execute validates and stores a new athlete. A non-empty clientID is kept as
 // the id; the binding guarantees it is a UUID.
-func (c *CreateAthlete) Execute(ctx context.Context, clientID, name, documentNumber, birthDate string, foreigner bool) (domain.Athlete, error) {
-	name = domain.NormalizeText(name)
+func (c *CreateAthlete) Execute(ctx context.Context, clientID, firstName, lastName, documentNumber, birthDate string, foreigner bool) (domain.Athlete, error) {
+	firstName = domain.NormalizeText(firstName)
+	lastName = domain.NormalizeText(lastName)
 	documentNumber = domain.NormalizeText(documentNumber)
 	birthDate = domain.NormalizeText(birthDate)
-	if err := domain.ValidateAthlete(name, documentNumber, birthDate); err != nil {
+	if err := domain.ValidateAthlete(firstName, lastName, documentNumber, birthDate); err != nil {
 		return domain.Athlete{}, err
 	}
 	if clientID == "" {
@@ -37,7 +38,8 @@ func (c *CreateAthlete) Execute(ctx context.Context, clientID, name, documentNum
 	now := c.now().UTC()
 	athlete := domain.Athlete{
 		ID:             clientID,
-		Name:           name,
+		FirstName:      firstName,
+		LastName:       lastName,
 		DocumentNumber: documentNumber,
 		Foreigner:      foreigner,
 		BirthDate:      birthDate,
@@ -52,17 +54,17 @@ func (c *CreateAthlete) Execute(ctx context.Context, clientID, name, documentNum
 
 // ListAthletes loads every athlete.
 type ListAthletes struct {
-	athletes AthleteRepository
+	athletes AthleteSummaryRepository
 }
 
 // NewListAthletes wires the list-athletes use case.
-func NewListAthletes(athletes AthleteRepository) *ListAthletes {
+func NewListAthletes(athletes AthleteSummaryRepository) *ListAthletes {
 	return &ListAthletes{athletes: athletes}
 }
 
 // Execute returns one page of athletes in the requested order.
-func (l *ListAthletes) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Athlete, int, error) {
-	return l.athletes.List(ctx, page, sorts, filters)
+func (l *ListAthletes) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.AthleteSummary, int, error) {
+	return l.athletes.ListSummaries(ctx, page, sorts, filters)
 }
 
 // GetAthlete loads one athlete by id.
@@ -94,14 +96,18 @@ func NewUpdateAthlete(athletes AthleteRepository) *UpdateAthlete {
 
 // Execute validates the new metadata against the stored row and returns it.
 // Omitted values keep their current value.
-func (u *UpdateAthlete) Execute(ctx context.Context, id, name string, documentNumber *string, foreigner *bool, birthDate *string) (domain.Athlete, error) {
+func (u *UpdateAthlete) Execute(ctx context.Context, id, firstName, lastName string, documentNumber *string, foreigner *bool, birthDate *string) (domain.Athlete, error) {
 	current, err := u.athletes.ByID(ctx, id)
 	if err != nil {
 		return domain.Athlete{}, err
 	}
-	name = domain.NormalizeText(name)
-	if name == "" {
-		name = current.Name
+	firstName = domain.NormalizeText(firstName)
+	lastName = domain.NormalizeText(lastName)
+	if firstName == "" {
+		firstName = current.FirstName
+	}
+	if lastName == "" {
+		lastName = current.LastName
 	}
 	document := current.DocumentNumber
 	if documentNumber != nil {
@@ -115,8 +121,24 @@ func (u *UpdateAthlete) Execute(ctx context.Context, id, name string, documentNu
 	if birthDate != nil {
 		birth = domain.NormalizeText(*birthDate)
 	}
-	if err := domain.ValidateAthlete(name, document, birth); err != nil {
+	if err := domain.ValidateAthlete(firstName, lastName, document, birth); err != nil {
 		return domain.Athlete{}, err
 	}
-	return u.athletes.Update(ctx, id, name, document, foreign, birth, u.now().UTC())
+	return u.athletes.Update(ctx, id, firstName, lastName, document, foreign, birth, u.now().UTC())
+}
+
+// SetPhoto records a confirmed photo upload for an athlete.
+type SetPhoto struct {
+	athletes AthleteRepository
+	now      func() time.Time
+}
+
+// NewSetPhoto wires the photo confirmation use case.
+func NewSetPhoto(athletes AthleteRepository) *SetPhoto {
+	return &SetPhoto{athletes: athletes, now: time.Now}
+}
+
+// Execute stores the photo version timestamp and returns the stored athlete.
+func (s *SetPhoto) Execute(ctx context.Context, id string) (domain.Athlete, error) {
+	return s.athletes.SetPhoto(ctx, id, s.now().UTC())
 }

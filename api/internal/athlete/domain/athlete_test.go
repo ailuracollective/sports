@@ -44,17 +44,17 @@ func TestAgeAtRejectsInvalidDates(t *testing.T) {
 }
 
 func TestValidateAthlete(t *testing.T) {
-	if err := ValidateAthlete("Ada", "0102030405", "2010-08-15"); err != nil {
+	if err := ValidateAthlete("Ada", "Lovelace", "0102030405", "2010-08-15"); err != nil {
 		t.Fatalf("ValidateAthlete(valid) error = %v", err)
 	}
 
 	var invalid *apperr.ValidationError
-	err := ValidateAthlete("", "", "not-a-date")
+	err := ValidateAthlete("", "", "", "not-a-date")
 	if !errors.As(err, &invalid) {
 		t.Fatalf("ValidateAthlete(invalid) error = %v, want *apperr.ValidationError", err)
 	}
-	if len(invalid.Fields) != 3 {
-		t.Errorf("fields = %+v, want name, document_number and birth_date", invalid.Fields)
+	if len(invalid.Fields) != 4 {
+		t.Errorf("fields = %+v, want first_name, last_name, document_number and birth_date", invalid.Fields)
 	}
 }
 

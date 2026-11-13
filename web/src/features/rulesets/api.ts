@@ -1,5 +1,5 @@
 import { apiRequest } from "@/lib/api/client";
-import { listPath, type ListQuery } from "@/lib/api/list";
+import { allPages, listPath, type ListQuery } from "@/lib/api/list";
 import { writeDocument, type Collection, type Document } from "@/lib/api/jsonapi";
 
 export type RulesetState = "draft" | "validated" | "published" | "superseded";
@@ -41,6 +41,10 @@ export type RulesetTransitionAttributes = {
 export const rulesets = {
   list: (query?: ListQuery) =>
     apiRequest<Collection<RulesetAttributes>>(listPath("/api/admin/rulesets", query)),
+  all: () =>
+    allPages((query) =>
+      apiRequest<Collection<RulesetAttributes>>(listPath("/api/admin/rulesets", query)),
+    ),
   create: (input: { code: string; name: string; description?: string; modalityId: string }) => {
     const { modalityId, ...attributes } = input;
     return apiRequest<Document<RulesetAttributes>>("/api/admin/rulesets", {

@@ -15,6 +15,7 @@ type seasonModel struct {
 	AgeReferenceDate string    `bun:",notnull,type:text"`
 	StartDate        string    `bun:",notnull,type:text"`
 	EndDate          string    `bun:",notnull,type:text"`
+	JuvenileMaxAge   *int      `bun:",nullzero"`
 	CreatedAt        time.Time `bun:",notnull"`
 	UpdatedAt        time.Time `bun:",notnull"`
 }
@@ -27,6 +28,8 @@ type championshipModel struct {
 	Name      string    `bun:",notnull,type:text"`
 	CreatedAt time.Time `bun:",notnull"`
 	UpdatedAt time.Time `bun:",notnull"`
+
+	CompetitionsCount int `bun:",scanonly"`
 }
 
 type competitionModel struct {
@@ -40,4 +43,9 @@ type competitionModel struct {
 	Policy           string    `bun:",notnull,type:text"`
 	CreatedAt        time.Time `bun:",notnull"`
 	UpdatedAt        time.Time `bun:",notnull"`
+
+	ModalityName    string `bun:",scanonly"`
+	RulesetCode     string `bun:",scanonly"`
+	RulesetRevision int    `bun:",scanonly"`
+	RulesetState    string `bun:",scanonly"`
 }
