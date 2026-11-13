@@ -3,10 +3,7 @@ import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import { BackLink, ErrorNotice, PageHeader, PageSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { Button } from "@/components/shadcn/button";
@@ -85,7 +82,7 @@ export function ModalityDetailPage() {
         }
       />
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={editing}
         onOpenChange={setEditing}
         title="Editar modalidad"
@@ -100,7 +97,7 @@ export function ModalityDetailPage() {
         open={deactivating}
         onOpenChange={setDeactivating}
         title={`¿Desactivar ${attributes.name}?`}
-        description="Las modalidades inactivas siguen en el catálogo pero desaparecen de los selectores. La API no tiene endpoint para reactivarlas, así que es irreversible."
+        description="Las modalidades inactivas siguen en el catálogo pero desaparecen de los selectores. No se pueden reactivar una vez desactivadas."
         confirmLabel="Desactivar"
         isPending={deactivate.isPending}
         error={deactivate.error}

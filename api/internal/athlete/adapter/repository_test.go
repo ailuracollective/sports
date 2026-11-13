@@ -3,6 +3,7 @@ package adapter
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	organizationmigrations "github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
 	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
+	mediamigrations "github.com/ailuracollective/sports/api/internal/platform/media/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/query"
 )
 
@@ -31,13 +33,18 @@ func newTestDB(t *testing.T) *bun.DB {
 	if err := sqlite.Migrate(ctx, db, athletemigrations.Migrations()); err != nil {
 		t.Fatalf("migrate athletes: %v", err)
 	}
+	if err := sqlite.Migrate(ctx, db, mediamigrations.Migrations()); err != nil {
+		t.Fatalf("migrate media: %v", err)
+	}
 	return db
 }
 
 func testAthlete(id, name, birthDate string, at time.Time) domain.Athlete {
+	firstName, lastName, _ := strings.Cut(name, " ")
 	return domain.Athlete{
 		ID:             id,
-		Name:           name,
+		FirstName:      firstName,
+		LastName:       lastName,
 		DocumentNumber: "doc-" + id,
 		BirthDate:      birthDate,
 		CreatedAt:      at,
@@ -84,20 +91,77 @@ func TestAthleteRepositoryRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ByID() error = %v", err)
 	}
-	if got.Name != "Ada" || got.BirthDate != "2010-08-15" || got.DocumentNumber != "doc-athlete-1" {
+	if got.FullName() != "Ada" || got.BirthDate != "2010-08-15" || got.DocumentNumber != "doc-athlete-1" {
 		t.Errorf("ByID() = %+v, want the stored identity", got)
 	}
 
-	updated, err := athletes.Update(ctx, "athlete-1", "Ada Lovelace", "doc-athlete-2", true, "2010-08-16", at.Add(time.Hour))
+	updated, err := athletes.Update(ctx, "athlete-1", "Ada", "Lovelace", "doc-athlete-2", true, "2010-08-16", at.Add(time.Hour))
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)
 	}
-	if updated.Name != "Ada Lovelace" || updated.BirthDate != "2010-08-16" ||
+	if updated.FullName() != "Ada Lovelace" || updated.BirthDate != "2010-08-16" ||
 		updated.DocumentNumber != "doc-athlete-2" || !updated.Foreigner {
 		t.Errorf("Update() = %+v, want the new values", updated)
 	}
 	if _, err := athletes.ByID(ctx, "missing"); !errors.Is(err, apperr.ErrNotFound) {
 		t.Errorf("ByID(missing) error = %v, want apperr.ErrNotFound", err)
+	}
+}
+
+func TestAthleteRepositoryListsSummaries(t *testing.T) {
+	db := newTestDB(t)
+	seedInstitutions(t, db)
+	ctx := context.Background()
+	at := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
+	athletes := NewAthleteRepository(db)
+	affiliations := NewAffiliationRepository(db)
+	for _, athlete := range []domain.Athlete{
+		testAthlete("athlete-1", "Ada Lovelace", "2010-08-15", at),
+		testAthlete("athlete-2", "Grace Hopper", "2011-12-09", at.Add(time.Hour)),
+	} {
+		if err := athletes.Create(ctx, athlete); err != nil {
+			t.Fatalf("create athlete %s: %v", athlete.ID, err)
+		}
+	}
+	if err := affiliations.Assign(ctx, testAffiliation("affiliation-1", "athlete-1", "institution-1", "2026-01-01", at)); err != nil {
+		t.Fatalf("assign affiliation: %v", err)
+	}
+	if err := NewTeamRosterRepository(db).Add(ctx, "team-1", []string{"athlete-1"}, at); err != nil {
+		t.Fatalf("add roster: %v", err)
+	}
+
+	list, total, err := athletes.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, nil)
+	if err != nil {
+		t.Fatalf("ListSummaries() error = %v", err)
+	}
+	if total != 2 || len(list) != 2 {
+		t.Fatalf("list = %d (total %d), want 2", len(list), total)
+	}
+	byID := map[string]domain.AthleteSummary{}
+	for _, athlete := range list {
+		byID[athlete.ID] = athlete
+	}
+	if got := byID["athlete-1"]; got.InstitutionName != "Club" || got.TeamName != "Sub 14" {
+		t.Errorf("athlete-1 summary = %+v, want Club / Sub 14", got)
+	}
+	if got := byID["athlete-2"]; got.InstitutionName != "" || got.TeamName != "" {
+		t.Errorf("athlete-2 summary = %+v, want no institution or team", got)
+	}
+
+	for name, filters := range map[string][]query.Filter{
+		"search":              {{Field: "search", Value: "ada"}},
+		"institution":         {{Field: "institution_id", Value: "institution-1"}},
+		"team":                {{Field: "team_id", Value: "team-1"}},
+		"active":              {{Field: "affiliation", Value: "active"}},
+		"without-affiliation": {{Field: "affiliation", Value: "none"}},
+	} {
+		page, pageTotal, err := athletes.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, filters)
+		if err != nil {
+			t.Fatalf("ListSummaries(%s) error = %v", name, err)
+		}
+		if pageTotal != 1 || len(page) != 1 {
+			t.Errorf("ListSummaries(%s) = %d (total %d), want 1", name, len(page), pageTotal)
+		}
 	}
 }
 

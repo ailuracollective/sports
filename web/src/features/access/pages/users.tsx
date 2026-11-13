@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { lastPage, totalOf } from "@/lib/api/list";
 import { formatDate } from "@/lib/format";
@@ -12,7 +12,7 @@ import { userKeys } from "../queries";
 import { AccessTabs } from "../components/access-tabs";
 
 export function UsersPage() {
-  const state = useListState({ sort: "-created_at" });
+  const state = useListSearch({ sort: "-created_at", filterFields: { email: "email" } });
   const list = useQuery({
     queryKey: userKeys.list(state.query),
     queryFn: () => users.list(state.query),
@@ -23,7 +23,7 @@ export function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Gestión de usuarios"
-        description="Las cuentas, los roles y los permisos que gobiernan el acceso a la API."
+        description="Las cuentas, los roles y los permisos que gobiernan el acceso al panel."
       />
 
       <AccessTabs active="users" />

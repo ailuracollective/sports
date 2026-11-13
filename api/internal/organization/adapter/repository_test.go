@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
+	athletemigrations "github.com/ailuracollective/sports/api/internal/athlete/migrations"
 	"github.com/ailuracollective/sports/api/internal/organization/domain"
 	"github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/platform/apperr"
@@ -25,6 +26,9 @@ func newTestDB(t *testing.T) *bun.DB {
 	t.Cleanup(func() { _ = db.Close() })
 	if err := sqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
+	}
+	if err := sqlite.Migrate(context.Background(), db, athletemigrations.Migrations()); err != nil {
+		t.Fatalf("migrate athlete database: %v", err)
 	}
 	return db
 }
@@ -119,6 +123,80 @@ func TestTeamRepositoryListsOneInstitution(t *testing.T) {
 	}
 	if _, _, err := teams.ListByInstitution(ctx, "missing", query.Page{Number: 1, Size: 10}, nil, nil); !errors.Is(err, apperr.ErrNotFound) {
 		t.Errorf("unknown institution error = %v, want apperr.ErrNotFound", err)
+	}
+}
+
+func TestTeamRepositoryListsAcrossInstitutions(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	at := time.Date(2026, 11, 11, 10, 0, 0, 0, time.UTC)
+	if err := NewNeighborhoodRepository(db).Create(ctx, testNeighborhood("neighborhood-1", "Centro", at)); err != nil {
+		t.Fatalf("create neighborhood: %v", err)
+	}
+	institutions := NewInstitutionRepository(db)
+	for _, institution := range []domain.Institution{
+		testInstitution("institution-1", "neighborhood-1", "Club", at),
+		testInstitution("institution-2", "neighborhood-1", "Escuela", at),
+	} {
+		if err := institutions.Create(ctx, institution); err != nil {
+			t.Fatalf("create institution %s: %v", institution.ID, err)
+		}
+	}
+	teams := NewTeamRepository(db)
+	for _, team := range []domain.Team{
+		testTeam("team-1", "institution-1", "Sub 14", at),
+		testTeam("team-2", "institution-2", "Sub 16", at),
+	} {
+		if err := teams.Create(ctx, team); err != nil {
+			t.Fatalf("create team %s: %v", team.ID, err)
+		}
+	}
+
+	list, total, err := teams.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, nil)
+	if err != nil {
+		t.Fatalf("ListSummaries() error = %v", err)
+	}
+	if total != 2 || len(list) != 2 {
+		t.Fatalf("list = %d (total %d), want 2", len(list), total)
+	}
+	byID := map[string]domain.TeamSummary{}
+	for _, team := range list {
+		byID[team.ID] = team
+	}
+	if got := byID["team-1"]; got.InstitutionName != "Club" || got.AthletesCount != 0 {
+		t.Errorf("team-1 summary = %+v, want Club with an empty roster", got)
+	}
+	filtered, filteredTotal, err := teams.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, []query.Filter{{Field: "institution_id", Value: "institution-2"}})
+	if err != nil {
+		t.Fatalf("ListSummaries(institution) error = %v", err)
+	}
+	if filteredTotal != 1 || len(filtered) != 1 || filtered[0].ID != "team-2" {
+		t.Errorf("institution filter = %+v (total %d), want team-2", filtered, filteredTotal)
+	}
+	none, noneTotal, err := teams.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, []query.Filter{{Field: "active", Value: "false"}})
+	if err != nil {
+		t.Fatalf("ListSummaries(active) error = %v", err)
+	}
+	if noneTotal != 0 || len(none) != 0 {
+		t.Errorf("active=false list = %+v (total %d), want empty", none, noneTotal)
+	}
+
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO athletes (id, first_name, last_name, document_number, foreigner, birth_date, created_at, updated_at) VALUES ('athlete-1', 'Ada', 'Lovelace', 'doc-1', 0, '2010-01-01', ?, ?)`,
+		at, at); err != nil {
+		t.Fatalf("create athlete: %v", err)
+	}
+	if _, err := db.ExecContext(ctx,
+		`INSERT INTO team_athletes (team_id, athlete_id, created_at) VALUES ('team-1', 'athlete-1', ?)`,
+		at); err != nil {
+		t.Fatalf("add roster: %v", err)
+	}
+	withRoster, withRosterTotal, err := teams.ListSummaries(ctx, query.Page{Number: 1, Size: 100}, nil, []query.Filter{{Field: "has_roster", Value: "true"}})
+	if err != nil {
+		t.Fatalf("ListSummaries(has_roster) error = %v", err)
+	}
+	if withRosterTotal != 1 || len(withRoster) != 1 || withRoster[0].ID != "team-1" || withRoster[0].AthletesCount != 1 {
+		t.Errorf("has_roster=true list = %+v (total %d), want team-1 with one athlete", withRoster, withRosterTotal)
 	}
 }
 

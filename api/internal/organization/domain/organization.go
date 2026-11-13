@@ -53,6 +53,14 @@ type Team struct {
 	UpdatedAt     time.Time
 }
 
+// TeamSummary is a team read together with its owning institution's name and
+// the size of its current roster. It is a read model: writes still use Team.
+type TeamSummary struct {
+	Team
+	InstitutionName string
+	AthletesCount   int
+}
+
 // NormalizeText trims surrounding space from a display name or description.
 func NormalizeText(value string) string {
 	return strings.TrimSpace(value)

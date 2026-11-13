@@ -11,7 +11,8 @@ import (
 
 // BulkAthlete is one new identity in a batch registration.
 type BulkAthlete struct {
-	Name           string
+	FirstName      string
+	LastName       string
 	DocumentNumber string
 	Foreigner      bool
 	BirthDate      string
@@ -66,7 +67,7 @@ func (b *BulkCreateAthletes) Execute(ctx context.Context, teamID, startDate stri
 	created := make([]domain.Athlete, 0, len(inputs))
 	ids := make([]string, 0, len(inputs))
 	for _, input := range inputs {
-		athlete, err := b.create.Execute(ctx, "", input.Name, input.DocumentNumber, input.BirthDate, input.Foreigner)
+		athlete, err := b.create.Execute(ctx, "", input.FirstName, input.LastName, input.DocumentNumber, input.BirthDate, input.Foreigner)
 		if err != nil {
 			// A document number repeated across a retried batch is not fatal:
 			// reuse the already stored athlete instead of failing the whole

@@ -70,7 +70,9 @@ export function InstitutionDialog({
   useEffect(() => {
     if (!open) return;
     form.reset({ name: initial?.name ?? "", description: initial?.description ?? "" });
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setNeighborhoodId(initial?.neighborhoodId || NONE);
+    // react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
     setNeighborhoodError(undefined);
   }, [form, initial, open]);
 

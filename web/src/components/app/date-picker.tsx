@@ -74,6 +74,7 @@ export function DatePicker({
               className="text-muted-foreground"
             />
             {selected ? (
+              // react-doctor-disable-next-line react-doctor/no-locale-format-in-render
               selected.toLocaleDateString("es-ES")
             ) : (
               <span className="text-muted-foreground">{placeholder}</span>

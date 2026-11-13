@@ -72,6 +72,21 @@ func (l *ListTeams) Execute(ctx context.Context, institutionID string, page quer
 	return l.teams.ListByInstitution(ctx, institutionID, page, sorts, filters)
 }
 
+// ListAllTeams loads teams across every institution.
+type ListAllTeams struct {
+	teams TeamSummaryRepository
+}
+
+// NewListAllTeams wires the global list use case.
+func NewListAllTeams(teams TeamSummaryRepository) *ListAllTeams {
+	return &ListAllTeams{teams: teams}
+}
+
+// Execute returns one page of team summaries in the requested order.
+func (l *ListAllTeams) Execute(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.TeamSummary, int, error) {
+	return l.teams.ListSummaries(ctx, page, sorts, filters)
+}
+
 // GetTeam loads one team by id.
 type GetTeam struct {
 	teams TeamRepository

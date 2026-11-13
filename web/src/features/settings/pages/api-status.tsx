@@ -11,6 +11,8 @@ const serviceLabels: Record<string, string> = {
   database: "Base de datos",
   cache: "Caché",
   mail: "Correo",
+  disk: "Almacenamiento",
+  logs: "Registros",
 };
 
 const serviceStatus: Record<string, string> = {

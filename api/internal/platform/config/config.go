@@ -99,6 +99,14 @@ type Config struct {
 	// emulator such as floci-gcp or at real GCP. Empty disables the probe.
 	DiskEndpoint string `env:"DISK_ENDPOINT" envDefault:"http://localhost:4588"`
 	DiskProject  string `env:"DISK_PROJECT" envDefault:"floci-local"`
+	// Private object storage for athlete photos and team crests. An empty
+	// bucket disables uploads; the API still serves empty photo URLs. Credentials
+	// is the service-account JSON used to sign short-lived URLs.
+	MediaBucket          string        `env:"MEDIA_BUCKET"`
+	MediaCredentialsFile string        `env:"MEDIA_CREDENTIALS_FILE"`
+	MediaEndpoint        string        `env:"MEDIA_ENDPOINT"`
+	MediaSignedURLTTL    time.Duration `env:"MEDIA_SIGNED_URL_TTL" envDefault:"1h"`
+	MediaMaxBytes        int64         `env:"MEDIA_MAX_BYTES" envDefault:"2097152"`
 	// Sentry (error reporting) endpoint. The health probe pings it when set;
 	// empty disables the probe. Defaults to the local GlitchTip container.
 	SentryEndpoint string `env:"SENTRY_ENDPOINT" envDefault:"http://localhost:8000"`
@@ -221,6 +229,20 @@ func Load() (Config, error) {
 	}
 	if cfg.IdempotencyMaxResponseBodyBytes <= 0 {
 		return Config{}, fmt.Errorf("IDEMPOTENCY_MAX_RESPONSE_BODY_BYTES must be positive, got %d", cfg.IdempotencyMaxResponseBodyBytes)
+	}
+	cfg.MediaBucket = strings.TrimSpace(cfg.MediaBucket)
+	cfg.MediaCredentialsFile = strings.TrimSpace(cfg.MediaCredentialsFile)
+	cfg.MediaEndpoint = strings.TrimSpace(cfg.MediaEndpoint)
+	if cfg.MediaBucket != "" {
+		if cfg.MediaCredentialsFile == "" {
+			return Config{}, fmt.Errorf("MEDIA_CREDENTIALS_FILE is required when MEDIA_BUCKET is set")
+		}
+		if cfg.MediaSignedURLTTL <= 0 {
+			return Config{}, fmt.Errorf("MEDIA_SIGNED_URL_TTL must be positive, got %s", cfg.MediaSignedURLTTL)
+		}
+		if cfg.MediaMaxBytes <= 0 {
+			return Config{}, fmt.Errorf("MEDIA_MAX_BYTES must be positive, got %d", cfg.MediaMaxBytes)
+		}
 	}
 
 	cfg.AllowedOrigins = trimList(cfg.AllowedOrigins)

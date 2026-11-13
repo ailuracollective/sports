@@ -1,0 +1,3664 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Folio · Sports</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,300..800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #102a23;
+        --ink-2: #1a3a30;
+        --ink-3: #254b3e;
+        --paper: #f4efe2;
+        --card: #fcf9f0;
+        --card-2: #f8f3e6;
+        --line: #d7cdb9;
+        --line-2: #b9ad95;
+        --text: #17251f;
+        --muted: #5f675e;
+        --accent: #dceb7c;
+        --accent-ink: #1e2d13;
+        --stamp: #b9402b;
+        --stamp-bg: #f2dcd4;
+        --ok: #2c6b52;
+        --ok-bg: #dce9df;
+        --warn: #9a6c20;
+        --warn-bg: #f1e3c2;
+        --shadow: 0 1px 0 rgb(16 42 35 / 0.06), 0 12px 28px -24px rgb(16 42 35 / 0.5);
+        --r: 3px;
+        --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      html.dark {
+        --ink: #e9efdf;
+        --ink-2: #dbe5d1;
+        --ink-3: #c7d6bb;
+        --paper: #0b1a15;
+        --card: #11241d;
+        --card-2: #142a22;
+        --line: #2a4438;
+        --line-2: #3b5a4b;
+        --text: #eef2e7;
+        --muted: #9aa79b;
+        --accent: #dceb7c;
+        --accent-ink: #1e2d13;
+        --stamp: #e17a63;
+        --stamp-bg: #3a201b;
+        --ok: #7fc19c;
+        --ok-bg: #163327;
+        --warn: #d8ae62;
+        --warn-bg: #332a17;
+        --shadow: 0 1px 0 rgb(255 255 255 / 0.03), 0 12px 28px -24px rgb(0 0 0 / 0.8);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--text);
+      }
+      body {
+        font-family: var(--sans);
+        font-size: 14px;
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        font-variant-numeric: tabular-nums;
+      }
+      html.dark body {
+        background: var(--paper);
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      ::selection {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      .dark :focus-visible {
+        outline-color: var(--accent);
+      }
+
+      svg {
+        display: block;
+      }
+      .i {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      .i-sm {
+        width: 14px;
+        height: 14px;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-feature-settings: "tnum";
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 12px;
+      }
+      .tiny {
+        font-size: 10.5px;
+      }
+      .upper {
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      /* ---------- shell ---------- */
+      .app {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        min-height: 920px;
+      }
+      .rail {
+        position: relative;
+        z-index: 50;
+        align-self: stretch;
+        min-height: 920px;
+        background: var(--ink);
+        color: var(--accent);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 14px 0 16px;
+        gap: 20px;
+        overflow: hidden;
+        border-right: 1px solid rgb(0 0 0 / 0.2);
+      }
+      .dark .rail {
+        color: var(--accent-ink);
+        background: var(--accent);
+        border-right-color: transparent;
+      }
+      .rail-mark {
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-radius: 1px;
+      }
+      .dark .rail-mark {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .rail-line {
+        width: 1px;
+        flex: 1;
+        background: currentColor;
+        opacity: 0.28;
+      }
+      .rail-vtext {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-family: var(--mono);
+        font-size: 9.5px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        opacity: 0.95;
+        white-space: nowrap;
+      }
+      .rail-num {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        opacity: 0.7;
+      }
+      .rail-tick {
+        width: 9px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.4;
+      }
+
+      .frame {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        height: 62px;
+        flex: none;
+        background: var(--ink);
+        color: #eef2e7;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 0 22px;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        border-bottom: 1px solid rgb(255 255 255 / 0.1);
+      }
+      .dark .topbar {
+        color: var(--text);
+        border-bottom-color: var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: none;
+      }
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-radius: 1px;
+      }
+      .brand-word {
+        font-weight: 650;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+        line-height: 1;
+      }
+      .brand-sub {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.62;
+        margin-top: 3px;
+      }
+      .nav {
+        display: flex;
+        align-items: stretch;
+        height: 62px;
+        margin-left: 8px;
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        padding: 0 13px;
+        font-size: 13px;
+        font-weight: 500;
+        color: rgb(238 242 231 / 0.68);
+        position: relative;
+        white-space: nowrap;
+      }
+      .dark .nav a {
+        color: var(--muted);
+      }
+      .nav a:hover {
+        color: #fff;
+        background: rgb(255 255 255 / 0.04);
+      }
+      .dark .nav a:hover {
+        color: var(--text);
+        background: var(--card-2);
+      }
+      .nav a.active {
+        color: #fff;
+      }
+      .dark .nav a.active {
+        color: var(--text);
+      }
+      .nav a.active::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 0;
+        height: 3px;
+        background: var(--accent);
+      }
+      .top-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .search-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 32px;
+        padding: 0 10px;
+        background: rgb(255 255 255 / 0.07);
+        border: 1px solid rgb(255 255 255 / 0.14);
+        border-radius: var(--r);
+        color: rgb(238 242 231 / 0.7);
+        font-size: 12px;
+        min-width: 190px;
+      }
+      .dark .search-btn {
+        background: var(--card-2);
+        border-color: var(--line);
+        color: var(--muted);
+      }
+      .search-btn:hover {
+        background: rgb(255 255 255 / 0.11);
+      }
+      .kbd {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        border: 1px solid currentColor;
+        border-radius: 2px;
+        padding: 1px 4px;
+        opacity: 0.65;
+      }
+      .season-chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid rgb(255 255 255 / 0.18);
+        border-radius: var(--r);
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+      }
+      .season-chip .dot {
+        width: 5px;
+        height: 5px;
+        background: var(--accent);
+        border-radius: 50%;
+      }
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--r);
+        color: inherit;
+      }
+      .icon-btn:hover {
+        background: rgb(255 255 255 / 0.09);
+        border-color: rgb(255 255 255 / 0.12);
+      }
+      .dark .icon-btn:hover {
+        background: var(--card-2);
+        border-color: var(--line);
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 1px;
+      }
+
+      .page {
+        width: 100%;
+        max-width: 1360px;
+        margin: 0 auto;
+        padding: 30px 32px 72px;
+      }
+      .page-narrow {
+        max-width: 1120px;
+      }
+
+      /* ---------- type ---------- */
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .page-head {
+        display: flex;
+        align-items: flex-end;
+        gap: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .page-head-main {
+        min-width: 0;
+        flex: 1;
+      }
+      h1 {
+        font-size: clamp(27px, 3vw, 38px);
+        line-height: 1.02;
+        font-weight: 640;
+        letter-spacing: -0.035em;
+        font-stretch: 108%;
+        text-wrap: balance;
+      }
+      h1 .folio {
+        display: inline-block;
+        vertical-align: 0.55em;
+        margin-left: 12px;
+        font-family: var(--mono);
+        font-size: 10px;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        border: 1px solid var(--line-2);
+        padding: 3px 6px;
+        border-radius: 2px;
+      }
+      .page-desc {
+        margin-top: 8px;
+        max-width: 64ch;
+        color: var(--muted);
+        font-size: 13.5px;
+        text-wrap: pretty;
+      }
+      .page-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+      }
+      .backlink {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 10px;
+        font-weight: 500;
+      }
+      .backlink:hover {
+        color: var(--text);
+      }
+
+      /* ---------- controls ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--r);
+        border: 1px solid transparent;
+        background: transparent;
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        line-height: 1;
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn-primary {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .btn-primary:hover {
+        background: var(--ink-3);
+      }
+      .dark .btn-primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+      }
+      .btn-primary:hover {
+        filter: brightness(1.02);
+      }
+      .btn-outline {
+        background: var(--card);
+        border-color: var(--line-2);
+        color: var(--text);
+      }
+      .btn-outline:hover {
+        background: var(--card-2);
+        border-color: var(--text);
+      }
+      .btn-ghost {
+        color: var(--muted);
+      }
+      .btn-ghost:hover {
+        background: var(--card-2);
+        color: var(--text);
+      }
+      .btn-danger {
+        background: var(--stamp-bg);
+        color: var(--stamp);
+        border-color: transparent;
+      }
+      .btn-danger:hover {
+        border-color: var(--stamp);
+      }
+      .btn-sm {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 11.5px;
+      }
+      .btn[disabled] {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+
+      .input,
+      .select {
+        height: 36px;
+        width: 100%;
+        border: 1px solid var(--line-2);
+        border-radius: var(--r);
+        background: var(--card);
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--text);
+        appearance: none;
+      }
+      .input::placeholder {
+        color: color-mix(in oklab, var(--muted) 75%, transparent);
+      }
+      .input:focus,
+      .select:focus {
+        border-color: var(--text);
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+      }
+      .dark .input:focus,
+      .dark .select:focus {
+        outline-color: var(--accent);
+      }
+      .input[aria-invalid="true"],
+      .select[aria-invalid="true"] {
+        border-color: var(--stamp);
+        outline: 1px solid var(--stamp);
+        outline-offset: 0;
+      }
+      .select-wrap {
+        position: relative;
+      }
+      .select-wrap .i {
+        position: absolute;
+        right: 10px;
+        top: 11px;
+        pointer-events: none;
+        color: var(--muted);
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+      }
+      .field label {
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .field .hint {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .field .error {
+        font-size: 11.5px;
+        color: var(--stamp);
+        display: flex;
+        gap: 5px;
+        align-items: flex-start;
+      }
+      .field .error .i {
+        margin-top: 1px;
+      }
+      .search-input {
+        position: relative;
+      }
+      .search-input .i {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        color: var(--muted);
+      }
+      .search-input .input {
+        padding-left: 31px;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 14px 0 12px;
+      }
+      .toolbar .search-input {
+        width: 260px;
+      }
+      .toolbar .select-wrap {
+        width: 170px;
+      }
+      .toolbar .spacer {
+        flex: 1;
+      }
+      .toolbar-note {
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      /* ---------- ledger strip ---------- */
+      .ledger {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid var(--line);
+        margin-top: 0;
+      }
+      .ledger-cell {
+        padding: 16px 18px 15px;
+        border-right: 1px solid var(--line);
+      }
+      .ledger-cell:first-child {
+        padding-left: 0;
+      }
+      .ledger-cell:last-child {
+        border-right: 0;
+      }
+      .ledger-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+      }
+      .ledger-value {
+        font-size: 29px;
+        font-weight: 560;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        margin-top: 5px;
+        font-stretch: 104%;
+      }
+      .ledger-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      /* ---------- panels ---------- */
+      .dash-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.62fr) minmax(280px, 1fr);
+        gap: 22px;
+        margin-top: 26px;
+        align-items: start;
+      }
+      .stack {
+        display: grid;
+        gap: 22px;
+        align-content: start;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        box-shadow: var(--shadow);
+      }
+      .panel-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .panel-head .upper {
+        color: var(--muted);
+      }
+      .panel-head .count {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--muted);
+        margin-left: auto;
+      }
+      .panel-head .link {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .panel-body {
+        padding: 0;
+      }
+      .panel-pad {
+        padding: 15px 16px;
+      }
+
+      .champ-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) 76px 84px 92px 18px;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+        padding: 13px 16px 13px 0;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        position: relative;
+      }
+      .champ-row:last-child {
+        border-bottom: 0;
+      }
+      .champ-row:hover {
+        background: var(--card-2);
+      }
+      .champ-row:hover::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: var(--accent);
+      }
+      .champ-row .idx {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--line-2);
+        text-align: center;
+      }
+      .champ-row .name {
+        font-weight: 600;
+        font-size: 13.5px;
+        letter-spacing: -0.01em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .champ-row .meta {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .champ-row .num {
+        text-align: right;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .champ-row .num .lbl {
+        display: block;
+        font-family: var(--sans);
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .champ-row .arrow {
+        color: var(--muted);
+      }
+
+      .stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 19px;
+        padding: 0 6px;
+        border: 1px solid currentColor;
+        border-radius: 1px;
+        font-family: var(--mono);
+        font-size: 8.5px;
+        font-weight: 500;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .stamp-ok {
+        color: var(--ok);
+        background: var(--ok-bg);
+        border-color: color-mix(in oklab, var(--ok) 40%, transparent);
+      }
+      .stamp-alert {
+        color: var(--stamp);
+        background: var(--stamp-bg);
+        border-color: color-mix(in oklab, var(--stamp) 38%, transparent);
+      }
+      .stamp-muted {
+        color: var(--muted);
+        background: transparent;
+        border-color: var(--line-2);
+      }
+      .stamp-warn {
+        color: var(--warn);
+        background: var(--warn-bg);
+        border-color: color-mix(in oklab, var(--warn) 35%, transparent);
+      }
+
+      .attention {
+        display: grid;
+      }
+      .attention-item {
+        display: grid;
+        grid-template-columns: 34px 1fr 16px;
+        gap: 10px;
+        align-items: center;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .attention-item:last-child {
+        border-bottom: 0;
+      }
+      .attention-item:hover {
+        background: var(--card-2);
+      }
+      .attention-count {
+        font-size: 22px;
+        font-weight: 560;
+        letter-spacing: -0.04em;
+        color: var(--stamp);
+        line-height: 1;
+      }
+      .attention-count.zero {
+        color: var(--ok);
+      }
+      .attention-title {
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .attention-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .system-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ok);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 16%, transparent);
+      }
+      .system-line .mono {
+        margin-left: auto;
+        font-size: 10px;
+      }
+
+      .activity-row {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .activity-row:last-child {
+        border-bottom: 0;
+      }
+      .initials {
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-family: var(--mono);
+        font-size: 9px;
+        font-weight: 600;
+        border-radius: 1px;
+        flex: none;
+      }
+      .activity-row .who {
+        min-width: 0;
+      }
+      .activity-row .who b {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .activity-row .who span {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .activity-row time {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 9.5px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .bars {
+        display: grid;
+        gap: 11px;
+        padding: 16px;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 34px;
+        gap: 3px 10px;
+        align-items: center;
+      }
+      .bar-label {
+        font-size: 11.5px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .bar-label span:last-child {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+      .bar-track {
+        grid-column: 1;
+        height: 7px;
+        background: var(--card-2);
+        border: 1px solid var(--line);
+      }
+      .bar-fill {
+        height: 100%;
+        background: var(--ink);
+      }
+      .dark .bar-fill {
+        background: var(--accent);
+      }
+      .bar-row .pct {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--muted);
+        text-align: right;
+      }
+
+      .page-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 34px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      /* ---------- data table ---------- */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+      thead th {
+        height: 34px;
+        padding: 0 12px;
+        background: var(--card-2);
+        border-bottom: 1px solid var(--line);
+        font-size: 9.5px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      thead th:first-child,
+      tbody td:first-child {
+        padding-left: 16px;
+      }
+      thead th:last-child,
+      tbody td:last-child {
+        padding-right: 16px;
+      }
+      tbody td {
+        height: 52px;
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12.5px;
+        vertical-align: middle;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr.row-link {
+        cursor: pointer;
+      }
+      tbody tr.row-link:hover td {
+        background: var(--card-2);
+      }
+      tbody tr.row-link:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .cell-title {
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: -0.005em;
+      }
+      .cell-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+      .cell-mono {
+        font-family: var(--mono);
+        font-size: 11px;
+      }
+      .cell-right {
+        text-align: right;
+      }
+      .row-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 2px;
+      }
+      .table-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 16px;
+        border-top: 1px solid var(--line);
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .pager {
+        display: flex;
+        gap: 4px;
+      }
+      .pager button {
+        width: 28px;
+        height: 28px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 2px;
+        font-size: 11px;
+      }
+      .pager button[aria-current="page"] {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .pager button:hover:not([aria-current="page"]) {
+        border-color: var(--line-2);
+        background: var(--card-2);
+      }
+
+      .empty {
+        padding: 44px 24px;
+        text-align: center;
+        border: 1px dashed var(--line-2);
+        border-radius: var(--r);
+        background: var(--card-2);
+      }
+      .empty-title {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .empty p {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 5px auto 14px;
+        max-width: 46ch;
+      }
+
+      /* ---------- detail ---------- */
+      .detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 22px;
+        margin-top: 24px;
+        align-items: start;
+      }
+      .meta-list {
+        display: grid;
+      }
+      .meta-row {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+        gap: 10px;
+        padding: 9px 16px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+      }
+      .meta-row:last-child {
+        border-bottom: 0;
+      }
+      .meta-row dt {
+        color: var(--muted);
+      }
+      .meta-row dd {
+        margin: 0;
+        font-weight: 500;
+      }
+      .note {
+        padding: 14px 16px;
+        background: var(--card-2);
+        border-top: 1px solid var(--line);
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .note b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 17px 0 9px;
+      }
+      .section-head h2 {
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+      }
+      .section-head p {
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .person-head {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+      .person-avatar {
+        width: 52px;
+        height: 52px;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--accent);
+        font-family: var(--mono);
+        font-size: 15px;
+        border-radius: 2px;
+      }
+      .dark .person-avatar {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+
+      /* ---------- sheets ---------- */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgb(16 42 35 / 0.42);
+        z-index: 80;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.16s ease-out;
+      }
+      .scrim.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sheet {
+        position: fixed;
+        z-index: 90;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(470px, 100vw);
+        background: var(--paper);
+        border-left: 1px solid var(--line-2);
+        display: flex;
+        flex-direction: column;
+        transform: translateX(100%);
+        transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+        box-shadow: -24px 0 48px -40px rgb(0 0 0 / 0.55);
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-head {
+        padding: 20px 22px 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .sheet-head h2 {
+        font-size: 20px;
+        font-weight: 640;
+        letter-spacing: -0.03em;
+      }
+      .sheet-head p {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 4px;
+        max-width: 48ch;
+      }
+      .sheet-head .icon-btn {
+        margin-left: auto;
+        color: var(--muted);
+        flex: none;
+      }
+      .sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 22px;
+        display: grid;
+        gap: 17px;
+        align-content: start;
+      }
+      .sheet-foot {
+        padding: 14px 22px;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sheet-foot .spacer {
+        flex: 1;
+      }
+      .form-note {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        background: var(--card-2);
+        font-size: 11.5px;
+        color: var(--muted);
+        border-radius: 2px;
+        display: flex;
+        gap: 8px;
+      }
+      .form-note .i {
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      .toast-wrap {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 120;
+        display: grid;
+        gap: 8px;
+        max-width: 380px;
+      }
+      .toast {
+        background: var(--ink);
+        color: #eef2e7;
+        border: 1px solid rgb(255 255 255 / 0.14);
+        border-radius: var(--r);
+        padding: 11px 13px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.65);
+        font-size: 12px;
+        line-height: 1.4;
+        animation: toast-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .dark .toast {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: transparent;
+      }
+      .toast .i {
+        color: var(--accent);
+        margin-top: 1px;
+      }
+      .dark .toast .i {
+        color: var(--accent-ink);
+      }
+      .toast b {
+        display: block;
+        font-weight: 650;
+      }
+      .toast span {
+        opacity: 0.8;
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+
+      /* ---------- mobile ---------- */
+      .mobile-nav {
+        display: none;
+      }
+      @media (max-width: 960px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .rail {
+          display: none;
+        }
+        .topbar {
+          height: 56px;
+          padding: 0 14px;
+          gap: 10px;
+        }
+        .nav {
+          display: none;
+        }
+        .search-btn {
+          min-width: 0;
+          width: 32px;
+          padding: 0;
+          justify-content: center;
+        }
+        .search-btn span,
+        .search-btn .kbd {
+          display: none;
+        }
+        .season-chip {
+          display: none;
+        }
+        .page {
+          padding: 22px 16px 86px;
+        }
+        .page-head {
+          display: block;
+        }
+        .page-actions {
+          margin-top: 15px;
+        }
+        .ledger {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .ledger-cell:nth-child(2) {
+          border-right: 0;
+        }
+        .ledger-cell:nth-child(-n + 2) {
+          border-bottom: 1px solid var(--line);
+        }
+        .ledger-cell:nth-child(3) {
+          padding-left: 0;
+        }
+        .dash-grid,
+        .detail-grid {
+          grid-template-columns: 1fr;
+        }
+        .champ-row {
+          grid-template-columns: 28px minmax(0, 1fr) 72px 16px;
+        }
+        .champ-row .num.hide-m,
+        .champ-row .stamp {
+          display: none;
+        }
+        .toolbar .search-input {
+          width: 100%;
+        }
+        .toolbar .select-wrap {
+          flex: 1;
+          width: auto;
+          min-width: 130px;
+        }
+        .mobile-nav {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 60;
+          background: var(--ink);
+          color: rgb(238 242 231 / 0.65);
+          padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+          border-top: 1px solid rgb(255 255 255 / 0.1);
+        }
+        .dark .mobile-nav {
+          background: var(--card);
+          color: var(--muted);
+          border-top-color: var(--line);
+        }
+        .mobile-nav button {
+          background: none;
+          border: 0;
+          color: inherit;
+          display: grid;
+          justify-items: center;
+          gap: 3px;
+          font-size: 9.5px;
+          padding: 5px 0;
+          border-radius: 2px;
+        }
+        .mobile-nav button.active {
+          color: var(--accent);
+        }
+        .dark .mobile-nav button.active {
+          color: var(--text);
+        }
+        .mobile-nav .i {
+          width: 18px;
+          height: 18px;
+        }
+        .toast-wrap {
+          left: 12px;
+          right: 12px;
+          bottom: 72px;
+          max-width: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+        .sheet {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-mark" viewBox="0 0 24 24">
+          <path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" />
+          <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v5M8 21h8M9 18h6" />
+        </symbol>
+        <symbol id="i-home" viewBox="0 0 24 24">
+          <path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9Z" />
+        </symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24">
+          <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+          <path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M9 20h6M10 17h4" />
+        </symbol>
+        <symbol id="i-shirt" viewBox="0 0 24 24">
+          <path d="m8 4-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3a4 4 0 0 1-8 0Z" />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5" />
+        </symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path
+            d="M4 5a2 2 0 0 1 2-2h6v18H6a2 2 0 0 1-2-2V5ZM12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"
+          />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+        <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></symbol>
+        <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <path d="M12 3 2 21h20L12 3Z" />
+          <path d="M12 9v5M12 18h.01" />
+        </symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-cal" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="16" rx="1" />
+          <path d="M8 3v4M16 3v4M3 10h18" />
+        </symbol>
+        <symbol id="i-building" viewBox="0 0 24 24">
+          <path
+            d="M4 21V5l8-3v19M12 8h8v13M8 7h.01M8 11h.01M8 15h.01M16 12h.01M16 16h.01M2 21h20"
+          />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </symbol>
+        <symbol id="i-dots" viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="1" />
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7l-5-5Z" />
+          <path d="M14 2v5h5M8 13h8M8 17h5" />
+        </symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" />
+        </symbol>
+        <symbol id="i-user" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="app">
+      <aside class="rail" aria-label="Índice del registro">
+        <span class="rail-mark"
+          ><svg class="i i-sm"><use href="#i-mark" /></svg
+        ></span>
+        <span class="rail-num">FED</span>
+        <span class="rail-line"></span>
+        <span class="rail-vtext" id="rail-folio">REGISTRO · 2026</span>
+        <span class="rail-line"></span>
+        <span class="rail-tick"></span>
+        <span class="rail-tick"></span>
+        <span class="rail-num">07</span>
+      </aside>
+
+      <div class="frame">
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark"
+              ><svg class="i"><use href="#i-mark" /></svg
+            ></span>
+            <span>
+              <span class="brand-word">Sports</span>
+              <span class="brand-sub">Registro federativo</span>
+            </span>
+          </div>
+          <nav class="nav" aria-label="Principal">
+            <a href="#" data-screen="resumen" class="active">Resumen</a>
+            <a href="#" data-screen="campeonatos">Campeonatos</a>
+            <a href="#" data-screen="equipos">Equipos</a>
+            <a href="#" data-screen="jugadores">Jugadores</a>
+            <a href="#" data-screen="registro">Registro</a>
+          </nav>
+          <div class="top-actions">
+            <button class="search-btn" type="button" title="Buscar">
+              <svg class="i i-sm"><use href="#i-search" /></svg><span>Buscar en el registro</span
+              ><span class="kbd">⌘K</span>
+            </button>
+            <span class="season-chip"><span class="dot"></span>TEMPORADA 2026</span>
+            <button class="icon-btn" type="button" id="theme-toggle" aria-label="Cambiar tema">
+              <svg class="i i-sm" id="theme-icon"><use href="#i-moon" /></svg>
+            </button>
+            <span class="avatar" title="María Vann">MV</span>
+          </div>
+        </header>
+
+        <main id="screens">
+          <!-- ==================== RESUMEN ==================== -->
+          <section class="page" data-view="resumen">
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>El registro de la temporada <span class="folio">TMP-2026</span></h1>
+                <p class="page-desc">
+                  Campeonatos, equipos y jugadores de la federación. Lo que está en curso y lo que
+                  necesita una decisión.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-outline" data-open="player">
+                  <svg class="i i-sm"><use href="#i-user" /></svg> Registrar jugador
+                </button>
+                <button class="btn btn-primary" data-open="championship">
+                  <svg class="i i-sm"><use href="#i-plus" /></svg> Nuevo campeonato
+                </button>
+              </div>
+            </div>
+
+            <div class="ledger">
+              <div class="ledger-cell">
+                <div class="ledger-label">
+                  <svg class="i i-sm"><use href="#i-trophy" /></svg
+                  ><span class="upper">Campeonatos</span>
+                </div>
+                <div class="ledger-value">04</div>
+                <div class="ledger-sub">3 con competiciones</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="ledger-label">
+                  <svg class="i i-sm"><use href="#i-shirt" /></svg
+                  ><span class="upper">Equipos</span>
+                </div>
+                <div class="ledger-value">38</div>
+                <div class="ledger-sub">35 activos · 3 sin plantilla</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="ledger-label">
+                  <svg class="i i-sm"><use href="#i-users" /></svg
+                  ><span class="upper">Jugadores</span>
+                </div>
+                <div class="ledger-value">420</div>
+                <div class="ledger-sub">408 con afiliación activa</div>
+              </div>
+              <div class="ledger-cell">
+                <div class="ledger-label">
+                  <svg class="i i-sm"><use href="#i-building" /></svg
+                  ><span class="upper">Instituciones</span>
+                </div>
+                <div class="ledger-value">29</div>
+                <div class="ledger-sub">27 activas</div>
+              </div>
+            </div>
+
+            <div class="dash-grid">
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Campeonatos de la temporada</span>
+                    <span class="count">04</span>
+                    <a class="link" href="#" data-screen="campeonatos"
+                      >Ver todos <svg class="i i-sm"><use href="#i-arrow" /></svg
+                    ></a>
+                  </div>
+                  <div class="panel-body" id="dash-champs"></div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Últimos ingresos</span>
+                    <span class="count">HOY</span>
+                  </div>
+                  <div class="activity-row">
+                    <span class="initials">MV</span>
+                    <div class="who"><b>Mateo Vinueza</b><span>Club La Florida · Sub 15</span></div>
+                    <time>09:42</time>
+                  </div>
+                  <div class="activity-row">
+                    <span class="initials">CA</span>
+                    <div class="who">
+                      <b>Camila Andrade</b><span>Liga Deportiva Cevallos · Serie A</span>
+                    </div>
+                    <time>08:15</time>
+                  </div>
+                  <div class="activity-row">
+                    <span class="initials">SV</span>
+                    <div class="who">
+                      <b>Sebastián Vergara</b><span>Club Deportivo Andino · Sub 12</span>
+                    </div>
+                    <time>AYER</time>
+                  </div>
+                  <div class="activity-row">
+                    <span class="initials">LG</span>
+                    <div class="who">
+                      <b>Lucía Guamán</b><span>Club La Floresta · Serie B</span>
+                    </div>
+                    <time>08 NOV</time>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Necesita atención</span><span class="count">03</span>
+                  </div>
+                  <div class="attention">
+                    <a class="attention-item" href="#" data-screen="campeonatos">
+                      <span class="attention-count">01</span>
+                      <span
+                        ><span class="attention-title">Campeonato sin competiciones</span
+                        ><span class="attention-sub">Torneo de Atletismo de Pista</span></span
+                      >
+                      <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                    </a>
+                    <a class="attention-item" href="#" data-screen="equipos">
+                      <span class="attention-count">03</span>
+                      <span
+                        ><span class="attention-title">Equipos sin plantilla</span
+                        ><span class="attention-sub">Revisa sus altas antes de competir</span></span
+                      >
+                      <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                    </a>
+                    <a class="attention-item" href="#" data-screen="jugadores">
+                      <span class="attention-count">12</span>
+                      <span
+                        ><span class="attention-title">Jugadores sin afiliación</span
+                        ><span class="attention-sub">No tienen institución activa</span></span
+                      >
+                      <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                    </a>
+                  </div>
+                  <div class="system-line">
+                    <span class="pulse"></span> API disponible
+                    <span class="mono">health · ok</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Jugadores por institución</span
+                    ><span class="count">TOP 5</span>
+                  </div>
+                  <div class="bars">
+                    <div class="bar-row">
+                      <div class="bar-label"><span>Club La Florida</span><span>62</span></div>
+                      <div class="bar-track"><div class="bar-fill" style="width: 100%"></div></div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-label">
+                        <span>Liga Deportiva Cevallos</span><span>54</span>
+                      </div>
+                      <div class="bar-track"><div class="bar-fill" style="width: 87%"></div></div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-label"><span>Club Deportivo Andino</span><span>48</span></div>
+                      <div class="bar-track"><div class="bar-fill" style="width: 77%"></div></div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-label"><span>Club Santa Rosa</span><span>41</span></div>
+                      <div class="bar-track"><div class="bar-fill" style="width: 66%"></div></div>
+                    </div>
+                    <div class="bar-row">
+                      <div class="bar-label"><span>Club La Unión</span><span>37</span></div>
+                      <div class="bar-track"><div class="bar-fill" style="width: 60%"></div></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Ficha de la temporada</span></div>
+                  <dl class="meta-list">
+                    <div class="meta-row">
+                      <dt>Referencia de edad</dt>
+                      <dd class="mono">2026-01-01</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Periodo</dt>
+                      <dd class="mono">15 ENE — 15 DIC</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Estado</dt>
+                      <dd><span class="stamp stamp-ok">abierta</span></dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+
+            <footer class="page-foot">
+              <span>Prototipo de diseño · datos de demostración</span>
+              <span class="mono">FOLIO 07 / REGISTRO GENERAL</span>
+            </footer>
+          </section>
+
+          <!-- ==================== CAMPEONATOS ==================== -->
+          <section class="page" data-view="campeonatos" hidden>
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>Campeonatos <span class="folio">04 · 2026</span></h1>
+                <p class="page-desc">
+                  Los torneos de la temporada y las competiciones que fijan su reglamento. Cada
+                  competición conserva la revisión con la que se jugó.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-primary" data-open="championship">
+                  <svg class="i i-sm"><use href="#i-plus" /></svg> Nuevo campeonato
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-input">
+                <svg class="i i-sm"><use href="#i-search" /></svg>
+                <input
+                  class="input"
+                  id="champ-search"
+                  type="search"
+                  placeholder="Buscar campeonato"
+                  aria-label="Buscar campeonato"
+                />
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="Temporada">
+                  <option>Temporada 2026</option>
+                  <option>Temporada 2025</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <div class="select-wrap">
+                <select class="select" id="champ-status" aria-label="Estado">
+                  <option value="all">Todos los estados</option>
+                  <option value="ready">Con competiciones</option>
+                  <option value="empty">Sin competiciones</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <span class="spacer"></span>
+              <span class="toolbar-note mono" id="champ-count">4 registros</span>
+            </div>
+
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 54px">Folio</th>
+                      <th>Campeonato</th>
+                      <th style="width: 84px">Temporada</th>
+                      <th style="width: 104px" class="cell-right">Competiciones</th>
+                      <th style="width: 96px" class="cell-right">Modalidades</th>
+                      <th style="width: 96px">Actualizado</th>
+                      <th style="width: 132px">Estado</th>
+                      <th style="width: 44px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="champ-tbody"></tbody>
+                </table>
+              </div>
+              <div class="table-foot">
+                <span id="champ-foot">4 campeonatos · temporada 2026</span>
+                <div class="pager" aria-label="Paginación">
+                  <button aria-current="page">1</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="page-foot">
+              <span
+                >Los campeonatos agrupan competiciones; no comparten estado deportivo entre
+                sí.</span
+              >
+              <span class="mono">CAM · 2026</span>
+            </div>
+          </section>
+
+          <!-- ==================== CAMPEONATO DETALLE ==================== -->
+          <section class="page page-narrow" data-view="campeonato" hidden>
+            <a class="backlink" href="#" data-screen="campeonatos"
+              ><svg class="i i-sm"><use href="#i-chev-l" /></svg> Campeonatos</a
+            >
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1 id="champ-title">
+                  Campeonato Provincial de Fútbol <span class="folio">CAM-26-01</span>
+                </h1>
+                <p class="page-desc">
+                  La ficha del torneo y sus competiciones. Cada una queda ligada a una modalidad y a
+                  una revisión publicada del reglamento.
+                </p>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px">
+                  <span class="stamp stamp-ok">con competiciones</span>
+                  <span class="mono small muted">Temporada 2026</span>
+                </div>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-outline" data-open="championship-edit">
+                  <svg class="i i-sm"><use href="#i-edit" /></svg> Editar
+                </button>
+                <button class="btn btn-primary" data-open="competition">
+                  <svg class="i i-sm"><use href="#i-plus" /></svg> Nueva competición
+                </button>
+              </div>
+            </div>
+
+            <div class="detail-grid">
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Competiciones</span
+                    ><span class="count" id="comp-count">03</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th style="width: 48px">#</th>
+                          <th>Competición</th>
+                          <th style="width: 110px">Modalidad</th>
+                          <th style="width: 150px">Reglamento</th>
+                          <th style="width: 86px">Actualizado</th>
+                          <th style="width: 36px"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="comp-tbody"></tbody>
+                    </table>
+                  </div>
+                  <div class="table-foot">
+                    <span id="comp-foot">3 competiciones · 3 modalidades</span
+                    ><span class="mono">PUBLICADO</span>
+                  </div>
+                </div>
+
+                <div class="note" style="border: 1px solid var(--line); border-radius: var(--r)">
+                  <b>Por qu\u00e9 importa la revisi\u00f3n.</b> Una competici\u00f3n fija la
+                  revisi\u00f3n publicada del reglamento. Si el reglamento cambia despu\u00e9s, el
+                  historial no se reinterpreta: la competici\u00f3n conserva la versi\u00f3n con la
+                  que se valid\u00f3.
+                </div>
+              </div>
+
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Ficha del campeonato</span></div>
+                  <dl class="meta-list">
+                    <div class="meta-row">
+                      <dt>Temporada</dt>
+                      <dd>
+                        <a
+                          href="#"
+                          data-screen="registro"
+                          style="text-decoration: underline; text-underline-offset: 3px"
+                          >2026</a
+                        >
+                      </dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Referencia</dt>
+                      <dd class="mono small">01 ENE 2026</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Competiciones</dt>
+                      <dd id="meta-comps">3</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Modalidades</dt>
+                      <dd id="meta-mod">3</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Creado</dt>
+                      <dd class="mono small">12 OCT 2026</dd>
+                    </div>
+                  </dl>
+                  <div class="note">
+                    Un campeonato puede quedarse sin competiciones mientras se prepara. No se
+                    publica nada hasta que una competición fija su reglamento.
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Siguiente paso</span></div>
+                  <div class="panel-pad" style="display: grid; gap: 10px">
+                    <p class="small muted" id="next-step-copy">
+                      Añade la primera competición para que este campeonato empiece a existir en el
+                      calendario.
+                    </p>
+                    <button class="btn btn-outline btn-sm" data-open="competition">
+                      <svg class="i i-sm"><use href="#i-plus" /></svg> Nueva competición
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="page-foot">
+              <span
+                >Los datos de la competición se validan contra la modalidad y la revisión
+                publicada.</span
+              >
+              <span class="mono">CAM-26-01</span>
+            </footer>
+          </section>
+
+          <!-- ==================== EQUIPOS ==================== -->
+          <section class="page" data-view="equipos" hidden>
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>Equipos <span class="folio">38 · 2026</span></h1>
+                <p class="page-desc">
+                  Las plantillas de cada institución. Un equipo pertenece a una institución y reúne
+                  a los jugadores que compiten con ella.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-outline" disabled title="Requiere elegir una institución">
+                  <svg class="i i-sm"><use href="#i-plus" /></svg> Nuevo equipo
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-input">
+                <svg class="i i-sm"><use href="#i-search" /></svg>
+                <input
+                  class="input"
+                  id="team-search"
+                  type="search"
+                  placeholder="Buscar equipo"
+                  aria-label="Buscar equipo"
+                />
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="Institución">
+                  <option>Todas las instituciones</option>
+                  <option>Club La Florida</option>
+                  <option>Liga Deportiva Cevallos</option>
+                  <option>Club Deportivo Andino</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="Estado">
+                  <option>Todos</option>
+                  <option>Activos</option>
+                  <option>Inactivos</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <span class="spacer"></span>
+              <span class="toolbar-note mono" id="team-count">8 de 38</span>
+            </div>
+
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Equipo</th>
+                      <th style="width: 160px">Institución</th>
+                      <th style="width: 76px" class="cell-right">Plantilla</th>
+                      <th style="width: 84px">Estado</th>
+                      <th style="width: 100px">Actualizado</th>
+                      <th style="width: 36px"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="team-tbody"></tbody>
+                </table>
+              </div>
+              <div class="table-foot">
+                <span>Mostrando 8 de 38 equipos</span>
+                <div class="pager">
+                  <button aria-current="page">1</button><button>2</button><button>3</button
+                  ><button>4</button><button>5</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== EQUIPO DETALLE ==================== -->
+          <section class="page page-narrow" data-view="equipo" hidden>
+            <a class="backlink" href="#" data-screen="equipos"
+              ><svg class="i i-sm"><use href="#i-chev-l" /></svg> Equipos</a
+            >
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>Sub 15 <span class="folio">EQP-014</span></h1>
+                <p class="page-desc">Club La Florida · 18 jugadores en la plantilla actual.</p>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px">
+                  <span class="stamp stamp-ok">activo</span>
+                  <span class="mono small muted">Club La Florida</span>
+                </div>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-outline" data-open="batch">
+                  <svg class="i i-sm"><use href="#i-users" /></svg> Alta en tanda
+                </button>
+                <button class="btn btn-outline" data-open="team-edit">
+                  <svg class="i i-sm"><use href="#i-edit" /></svg> Editar
+                </button>
+                <button class="btn btn-ghost">Desactivar</button>
+              </div>
+            </div>
+
+            <div class="detail-grid">
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Plantilla actual</span><span class="count">18</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Jugador</th>
+                          <th style="width: 110px">Cédula</th>
+                          <th style="width: 92px">Nacimiento</th>
+                          <th style="width: 54px" class="cell-right">Edad</th>
+                          <th style="width: 36px"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr class="row-link">
+                          <td>
+                            <div class="cell-title">Mateo Vinueza</div>
+                            <div class="cell-sub">Afiliado desde 12 ENE 2026</div>
+                          </td>
+                          <td class="cell-mono">1723456789</td>
+                          <td class="cell-mono">14 MAR 2008</td>
+                          <td class="cell-right mono">18</td>
+                          <td>
+                            <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                          </td>
+                        </tr>
+                        <tr class="row-link">
+                          <td>
+                            <div class="cell-title">Dax Donnelly</div>
+                            <div class="cell-sub">Afiliado desde 12 ENE 2026</div>
+                          </td>
+                          <td class="cell-mono">1723456790</td>
+                          <td class="cell-mono">02 JUN 2009</td>
+                          <td class="cell-right mono">17</td>
+                          <td>
+                            <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                          </td>
+                        </tr>
+                        <tr class="row-link">
+                          <td>
+                            <div class="cell-title">Addison Phillips</div>
+                            <div class="cell-sub">Afiliado desde 03 FEB 2026</div>
+                          </td>
+                          <td class="cell-mono">1723456791</td>
+                          <td class="cell-mono">21 SEP 2008</td>
+                          <td class="cell-right mono">18</td>
+                          <td>
+                            <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                          </td>
+                        </tr>
+                        <tr class="row-link">
+                          <td>
+                            <div class="cell-title">Joshua Walsh</div>
+                            <div class="cell-sub">Afiliado desde 18 FEB 2026</div>
+                          </td>
+                          <td class="cell-mono">1723456792</td>
+                          <td class="cell-mono">09 NOV 2009</td>
+                          <td class="cell-right mono">17</td>
+                          <td>
+                            <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                          </td>
+                        </tr>
+                        <tr class="row-link">
+                          <td>
+                            <div class="cell-title">Margaret Greene</div>
+                            <div class="cell-sub">Afiliada desde 18 FEB 2026</div>
+                          </td>
+                          <td class="cell-mono">1723456793</td>
+                          <td class="cell-mono">30 ABR 2008</td>
+                          <td class="cell-right mono">18</td>
+                          <td>
+                            <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="table-foot">
+                    <span>18 jugadores · 5 mostrados</span
+                    ><a class="link small" href="#" data-screen="jugadores"
+                      >Ver todos los jugadores</a
+                    >
+                  </div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Ficha del equipo</span></div>
+                  <dl class="meta-list">
+                    <div class="meta-row">
+                      <dt>Institución</dt>
+                      <dd>Club La Florida</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Plantilla</dt>
+                      <dd>18 jugadores</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Creado</dt>
+                      <dd class="mono small">10 OCT 2026</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Estado</dt>
+                      <dd><span class="stamp stamp-ok">activo</span></dd>
+                    </div>
+                  </dl>
+                  <div class="note">
+                    El equipo es la unidad de plantilla. Los jugadores conservan su identidad y su
+                    historial de afiliación entre temporadas.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== JUGADORES ==================== -->
+          <section class="page" data-view="jugadores" hidden>
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>Jugadores <span class="folio">420 · 2026</span></h1>
+                <p class="page-desc">
+                  La identidad estable de cada deportista, su institución actual y el historial que
+                  la sostiene. La cédula es única.
+                </p>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-primary" data-open="player">
+                  <svg class="i i-sm"><use href="#i-plus" /></svg> Registrar jugador
+                </button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-input">
+                <svg class="i i-sm"><use href="#i-search" /></svg>
+                <input
+                  class="input"
+                  id="player-search"
+                  type="search"
+                  placeholder="Buscar por nombre o cédula"
+                  aria-label="Buscar jugador"
+                />
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="Institución">
+                  <option>Todas las instituciones</option>
+                  <option>Club La Florida</option>
+                  <option>Liga Deportiva Cevallos</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="Afiliación">
+                  <option>Todas las afiliaciones</option>
+                  <option>Con afiliación activa</option>
+                  <option>Sin afiliación</option>
+                </select>
+                <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+              </div>
+              <span class="spacer"></span>
+              <span class="toolbar-note mono" id="player-count">8 de 420</span>
+            </div>
+
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Jugador</th>
+                      <th style="width: 110px">Cédula</th>
+                      <th style="width: 96px">Nacimiento</th>
+                      <th style="width: 54px" class="cell-right">Edad</th>
+                      <th style="width: 150px">Institución</th>
+                      <th style="width: 130px">Equipo</th>
+                      <th style="width: 118px">Afiliación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="player-tbody"></tbody>
+                </table>
+              </div>
+              <div class="table-foot">
+                <span>Mostrando 8 de 420</span>
+                <div class="pager">
+                  <button aria-current="page">1</button><button>2</button><button>3</button
+                  ><button>…</button><button>42</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== JUGADOR DETALLE ==================== -->
+          <section class="page page-narrow" data-view="jugador" hidden>
+            <a class="backlink" href="#" data-screen="jugadores"
+              ><svg class="i i-sm"><use href="#i-chev-l" /></svg> Jugadores</a
+            >
+            <div class="page-head">
+              <div class="page-head-main">
+                <div class="person-head">
+                  <span class="person-avatar">MV</span>
+                  <div>
+                    <h1 style="font-size: 34px">
+                      Mateo Vinueza <span class="folio">JUG-0842</span>
+                    </h1>
+                    <p class="page-desc">Cédula 1723456789 · 18 años · Club La Florida</p>
+                  </div>
+                </div>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-outline" data-open="player-edit">
+                  <svg class="i i-sm"><use href="#i-edit" /></svg> Editar
+                </button>
+                <button class="btn btn-primary" data-open="affiliation">Cambiar institución</button>
+              </div>
+            </div>
+
+            <div class="detail-grid">
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head">
+                    <span class="upper">Historial de afiliaciones</span
+                    ><span class="count">02</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Institución</th>
+                          <th style="width: 110px">Inicio</th>
+                          <th style="width: 110px">Fin</th>
+                          <th style="width: 100px">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <div class="cell-title">Club La Florida</div>
+                            <div class="cell-sub">Afiliación actual</div>
+                          </td>
+                          <td class="cell-mono">12 ENE 2026</td>
+                          <td class="cell-mono muted">—</td>
+                          <td><span class="stamp stamp-ok">actual</span></td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div class="cell-title">Club Deportivo Andino</div>
+                            <div class="cell-sub">Periodo cerrado</div>
+                          </td>
+                          <td class="cell-mono">04 MAR 2024</td>
+                          <td class="cell-mono">11 ENE 2026</td>
+                          <td><span class="stamp stamp-muted">cerrada</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="table-foot">
+                    <span>Solo una afiliación puede estar activa a la vez.</span
+                    ><span class="mono">JUG-0842</span>
+                  </div>
+                </div>
+
+                <div class="note" style="border: 1px solid var(--line); border-radius: var(--r)">
+                  <b>Una identidad, varias temporadas.</b> El jugador no se duplica al cambiar de
+                  club: se cierra el periodo anterior y se abre uno nuevo. Las temporadas futuras lo
+                  siguen encontrando por la misma cédula.
+                </div>
+              </div>
+              <div class="stack">
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Identidad</span></div>
+                  <dl class="meta-list">
+                    <div class="meta-row">
+                      <dt>Cédula</dt>
+                      <dd class="mono">1723456789</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Nacimiento</dt>
+                      <dd class="mono small">14 MAR 2008</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Edad</dt>
+                      <dd>18 años</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Nacionalidad</dt>
+                      <dd>Nacional</dd>
+                    </div>
+                    <div class="meta-row">
+                      <dt>Equipo</dt>
+                      <dd>
+                        <a
+                          href="#"
+                          data-screen="equipo"
+                          style="text-decoration: underline; text-underline-offset: 3px"
+                          >Club La Florida · Sub 15</a
+                        >
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="panel">
+                  <div class="panel-head"><span class="upper">Última actualización</span></div>
+                  <div class="panel-pad small muted">
+                    Hoy, 09:42 · Alta en tanda desde el equipo
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== REGISTRO ==================== -->
+          <section class="page page-narrow" data-view="registro" hidden>
+            <div class="page-head">
+              <div class="page-head-main">
+                <h1>Registro <span class="folio">HUB</span></h1>
+                <p class="page-desc">
+                  El resto del sistema, ordenado por lo que cambia: el catálogo deportivo, la
+                  organización, el acceso y el estado del servicio.
+                </p>
+              </div>
+            </div>
+
+            <div class="section-head">
+              <h2>Catálogo deportivo</h2>
+              <p>Lo que define cómo se compite.</p>
+            </div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <tbody>
+                    <tr class="row-link">
+                      <td style="width: 42px"><span class="mono muted">01</span></td>
+                      <td>
+                        <div class="cell-title">Disciplinas y modalidades</div>
+                        <div class="cell-sub">Fútbol, baloncesto, atletismo y sus variantes</div>
+                      </td>
+                      <td class="cell-right mono small muted">12</td>
+                      <td style="width: 36px">
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                    <tr class="row-link">
+                      <td><span class="mono muted">02</span></td>
+                      <td>
+                        <div class="cell-title">Capacidades</div>
+                        <div class="cell-sub">Lo que un reglamento puede declarar</div>
+                      </td>
+                      <td class="cell-right mono small muted">28</td>
+                      <td>
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                    <tr class="row-link">
+                      <td><span class="mono muted">03</span></td>
+                      <td>
+                        <div class="cell-title">Reglamentos</div>
+                        <div class="cell-sub">Revisiones inmutables, validadas y publicadas</div>
+                      </td>
+                      <td class="cell-right mono small muted">16</td>
+                      <td>
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section-head">
+              <h2>Organización</h2>
+              <p>Quién compite y dónde.</p>
+            </div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <tbody>
+                    <tr class="row-link">
+                      <td style="width: 42px"><span class="mono muted">04</span></td>
+                      <td>
+                        <div class="cell-title">Instituciones</div>
+                        <div class="cell-sub">Clubes, ligas y escuelas afiliadas</div>
+                      </td>
+                      <td class="cell-right mono small muted">29</td>
+                      <td style="width: 36px">
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                    <tr class="row-link">
+                      <td><span class="mono muted">05</span></td>
+                      <td>
+                        <div class="cell-title">Barrios</div>
+                        <div class="cell-sub">El territorio al que pertenece cada institución</div>
+                      </td>
+                      <td class="cell-right mono small muted">18</td>
+                      <td>
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="section-head">
+              <h2>Acceso y sistema</h2>
+              <p>Quién puede hacer qué, y si el servicio responde.</p>
+            </div>
+            <div class="panel">
+              <div class="table-wrap">
+                <table>
+                  <tbody>
+                    <tr class="row-link">
+                      <td style="width: 42px"><span class="mono muted">06</span></td>
+                      <td>
+                        <div class="cell-title">Cuentas, roles y permisos</div>
+                        <div class="cell-sub">Acceso nominal al registro</div>
+                      </td>
+                      <td class="cell-right mono small muted">10</td>
+                      <td style="width: 36px">
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                    <tr class="row-link">
+                      <td><span class="mono muted">07</span></td>
+                      <td>
+                        <div class="cell-title">Estado de la API</div>
+                        <div class="cell-sub">Disponible · base de datos y caché</div>
+                      </td>
+                      <td class="cell-right"><span class="stamp stamp-ok">ok</span></td>
+                      <td>
+                        <svg class="i i-sm muted"><use href="#i-arrow" /></svg>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <footer class="page-foot">
+              <span>Configuración no es el trabajo diario: es el lugar donde se sostiene.</span
+              ><span class="mono">REGISTRO · HUB</span>
+            </footer>
+          </section>
+        </main>
+
+        <nav class="mobile-nav" aria-label="Principal móvil">
+          <button data-screen="resumen" class="active">
+            <svg class="i"><use href="#i-home" /></svg>Resumen
+          </button>
+          <button data-screen="campeonatos">
+            <svg class="i"><use href="#i-trophy" /></svg>Campeonatos
+          </button>
+          <button data-screen="equipos">
+            <svg class="i"><use href="#i-shirt" /></svg>Equipos
+          </button>
+          <button data-screen="jugadores">
+            <svg class="i"><use href="#i-users" /></svg>Jugadores
+          </button>
+          <button data-screen="registro">
+            <svg class="i"><use href="#i-grid" /></svg>Registro
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- sheets -->
+    <div class="scrim" id="scrim"></div>
+
+    <div
+      class="sheet"
+      id="sheet-championship"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-champ-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-champ-title">Nuevo campeonato</h2>
+          <p>
+            Un campeonato agrupa las competiciones de una temporada. Podrás añadirle competiciones
+            después.
+          </p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-championship" novalidate>
+        <div class="field">
+          <label for="champ-name">Nombre</label>
+          <input
+            class="input"
+            id="champ-name"
+            name="name"
+            placeholder="Campeonato Provincial de Fútbol"
+            autocomplete="off"
+          />
+          <span class="error" data-error-for="name" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Introduce un nombre de hasta 120 caracteres.</span></span
+          >
+          <span class="hint">El nombre se verá en el calendario y en los informes.</span>
+        </div>
+        <div class="field">
+          <label for="champ-season">Temporada</label>
+          <div class="select-wrap">
+            <select class="select" id="champ-season">
+              <option>2026 · en curso</option>
+              <option>2025 · cerrada</option>
+            </select>
+            <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+          </div>
+          <span class="hint">Hereda la fecha de referencia de edad de la temporada.</span>
+        </div>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-alert" /></svg
+          ><span
+            >Un campeonato puede crearse vacío. No aparecerá como publicado hasta que tenga al menos
+            una competición con su reglamento.</span
+          >
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-championship">
+          <svg class="i i-sm"><use href="#i-plus" /></svg> Crear campeonato
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-championship-edit"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-champ-edit-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-champ-edit-title">Editar campeonato</h2>
+          <p>Cambia el nombre visible. La temporada no se puede mover.</p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-championship-edit" novalidate>
+        <div class="field">
+          <label for="champ-edit-name">Nombre</label>
+          <input class="input" id="champ-edit-name" value="Campeonato Provincial de Fútbol" />
+          <span class="hint">Hasta 120 caracteres.</span>
+        </div>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-cal" /></svg
+          ><span>Temporada 2026 · referencia de edad 01 ENE 2026.</span>
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-championship-edit">
+          Guardar cambios
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-competition"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-comp-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-comp-title">Nueva competición</h2>
+          <p>
+            Una competición fija su modalidad y la revisión publicada del reglamento con la que se
+            juega.
+          </p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-competition" novalidate>
+        <div class="field">
+          <label for="comp-name">Nombre</label>
+          <input class="input" id="comp-name" placeholder="Serie A" autocomplete="off" />
+          <span class="error" data-error-for="comp-name" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Introduce un nombre de hasta 120 caracteres.</span></span
+          >
+        </div>
+        <div class="field">
+          <label for="comp-modality">Modalidad</label>
+          <div class="select-wrap">
+            <select class="select" id="comp-modality">
+              <option value="">Selecciona una modalidad</option>
+              <option value="futbol">Fútbol</option>
+              <option value="futbol-sala">Fútbol sala</option>
+              <option value="baloncesto">Baloncesto</option>
+              <option value="atletismo">Atletismo</option>
+            </select>
+            <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+          </div>
+          <span class="error" data-error-for="comp-modality" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Selecciona la modalidad que se jugará.</span></span
+          >
+        </div>
+        <div class="field">
+          <label for="comp-ruleset">Versión del reglamento</label>
+          <div class="select-wrap">
+            <select class="select" id="comp-ruleset">
+              <option value="">Selecciona una revisión publicada</option>
+              <option value="v4">Reglamento de Fútbol · v4 · Publicado</option>
+              <option value="v3">Reglamento de Fútbol · v3 · Publicado</option>
+              <option value="v2">Reglamento de Fútbol · v2 · Superado</option>
+            </select>
+            <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+          </div>
+          <span class="error" data-error-for="comp-ruleset" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Elige una revisión publicada de la modalidad.</span></span
+          >
+          <span class="hint"
+            >Solo se listan revisiones publicadas. Una revisión posterior no reinterpreta esta
+            competición.</span
+          >
+        </div>
+        <div class="field">
+          <label for="comp-policy"
+            >Política
+            <span class="muted" style="font-weight: 400; text-transform: none; letter-spacing: 0"
+              >(opcional)</span
+            ></label
+          >
+          <textarea
+            class="input"
+            id="comp-policy"
+            rows="3"
+            style="height: auto; padding: 9px 10px; resize: vertical"
+            placeholder='{"formato":"grupos + eliminación"}'
+          ></textarea>
+          <span class="hint"
+            >Objeto JSON con reglas específicas. Si lo dejas vacío se guarda
+            <span class="mono">{}</span>.</span
+          >
+        </div>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-check" /></svg
+          ><span>La competición aparecerá en la ficha del campeonato en cuanto se cree.</span>
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-competition">
+          <svg class="i i-sm"><use href="#i-plus" /></svg> Crear competición
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-player"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-player-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-player-title">Registrar jugador</h2>
+          <p>
+            La identidad se crea una vez. Después podrás afiliarlo a una institución y añadirlo a
+            una plantilla.
+          </p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-player" novalidate>
+        <div class="field">
+          <label for="player-name">Nombre completo</label>
+          <input class="input" id="player-name" placeholder="Mateo Vinueza" autocomplete="off" />
+          <span class="error" data-error-for="player-name" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Introduce el nombre del jugador.</span></span
+          >
+        </div>
+        <div class="field">
+          <label for="player-doc">Cédula</label>
+          <input
+            class="input mono"
+            id="player-doc"
+            placeholder="1723456789"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <span class="error" data-error-for="player-doc" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Introduce el número de documento. Debe ser único.</span></span
+          >
+          <span class="hint">Para extranjeros, el número de pasaporte u otro documento.</span>
+        </div>
+        <div class="field">
+          <label for="player-birth">Fecha de nacimiento</label>
+          <input
+            class="input mono"
+            id="player-birth"
+            placeholder="AAAA-MM-DD"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <span class="error" data-error-for="player-birth" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Selecciona una fecha válida anterior a hoy.</span></span
+          >
+          <span class="hint"
+            >La edad se clasifica contra la fecha de referencia de cada temporada.</span
+          >
+        </div>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-alert" /></svg
+          ><span
+            >Registrar no afilia. El jugador quedará sin institución hasta que completes ese
+            paso.</span
+          >
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-player">
+          <svg class="i i-sm"><use href="#i-plus" /></svg> Registrar
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-batch"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-batch-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-batch-title">Alta en tanda</h2>
+          <p>Registra varios jugadores en un solo paso y añádelos a la plantilla del equipo.</p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-batch" novalidate>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-users" /></svg
+          ><span
+            >Club La Florida · Sub 15. Cada jugador quedará afiliado a la institución del
+            equipo.</span
+          >
+        </div>
+        <div style="display: grid; gap: 12px" id="batch-rows">
+          <div
+            class="batch-row"
+            style="
+              display: grid;
+              gap: 8px;
+              padding: 12px;
+              border: 1px solid var(--line);
+              border-radius: 2px;
+              background: var(--card);
+            "
+          >
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="upper muted">Jugador 1</span
+              ><button type="button" class="btn btn-ghost btn-sm" data-remove-row>Quitar</button>
+            </div>
+            <input class="input" placeholder="Nombre completo" data-batch-name />
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+              <input class="input mono" placeholder="Cédula" data-batch-doc />
+              <input class="input mono" placeholder="Nacimiento AAAA-MM-DD" data-batch-birth />
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          id="add-batch-row"
+          style="justify-self: start"
+        >
+          <svg class="i i-sm"><use href="#i-plus" /></svg> Añadir otro jugador
+        </button>
+        <div class="field">
+          <label for="batch-date">Fecha de inicio de la afiliación</label>
+          <input class="input mono" id="batch-date" value="2026-01-12" />
+          <span class="hint">Se aplica a todos los jugadores de esta tanda.</span>
+        </div>
+        <span class="error" data-error-for="batch" hidden
+          ><svg class="i i-sm"><use href="#i-alert" /></svg
+          ><span>Completa el nombre y la cédula de cada jugador.</span></span
+        >
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-batch">
+          <svg class="i i-sm"><use href="#i-users" /></svg> Registrar en tanda
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-affiliation"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-aff-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-aff-title">Cambiar institución</h2>
+          <p>
+            El periodo anterior se cierra el día antes de la nueva fecha de inicio. Solo una
+            afiliación puede estar activa.
+          </p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-affiliation" novalidate>
+        <div class="field">
+          <label for="aff-inst">Institución</label>
+          <div class="select-wrap">
+            <select class="select" id="aff-inst">
+              <option value="">Selecciona una institución activa</option>
+              <option>Club Deportivo Andino</option>
+              <option>Liga Deportiva Cevallos</option>
+              <option>Club La Floresta</option>
+            </select>
+            <svg class="i i-sm"><use href="#i-chev-d" /></svg>
+          </div>
+          <span class="error" data-error-for="aff-inst" hidden
+            ><svg class="i i-sm"><use href="#i-alert" /></svg
+            ><span>Selecciona la institución de destino.</span></span
+          >
+        </div>
+        <div class="field">
+          <label for="aff-date">Fecha de inicio</label>
+          <input class="input mono" id="aff-date" value="2026-11-15" />
+        </div>
+        <div class="form-note">
+          <svg class="i i-sm"><use href="#i-alert" /></svg
+          ><span
+            >Al guardar, la afiliación actual en Club La Florida se cerrará el 14 NOV 2026.</span
+          >
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-affiliation">
+          Cambiar institución
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="sheet"
+      id="sheet-team-edit"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-team-title"
+    >
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheet-team-title">Editar equipo</h2>
+          <p>El equipo sigue perteneciendo a la misma institución.</p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Cerrar">
+          <svg class="i"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form class="sheet-body" id="form-team-edit" novalidate>
+        <div class="field">
+          <label for="team-name">Nombre</label><input class="input" id="team-name" value="Sub 15" />
+        </div>
+        <div class="field">
+          <label for="team-desc">Descripción</label
+          ><textarea
+            class="input"
+            id="team-desc"
+            rows="3"
+            style="height: auto; padding: 9px 10px; resize: vertical"
+          >
+Equipo juvenil de la institución.</textarea>
+        </div>
+      </form>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="submit" form="form-team-edit">Guardar equipo</button>
+      </div>
+    </div>
+
+    <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ---------- data ----------
+        const championships = [
+          {
+            folio: "CAM-26-01",
+            name: "Campeonato Provincial de Fútbol",
+            season: "2026",
+            comps: 3,
+            mods: 3,
+            updated: "04 NOV 2026",
+            status: "ready",
+          },
+          {
+            folio: "CAM-26-02",
+            name: "Copa Federación de Baloncesto",
+            season: "2026",
+            comps: 2,
+            mods: 2,
+            updated: "02 NOV 2026",
+            status: "ready",
+          },
+          {
+            folio: "CAM-26-03",
+            name: "Torneo de Atletismo de Pista",
+            season: "2026",
+            comps: 0,
+            mods: 0,
+            updated: "28 OCT 2026",
+            status: "empty",
+          },
+          {
+            folio: "CAM-26-04",
+            name: "Copa Máster de Natación",
+            season: "2026",
+            comps: 1,
+            mods: 1,
+            updated: "21 OCT 2026",
+            status: "ready",
+          },
+        ];
+
+        let competitions = [
+          { name: "Serie A", mod: "Fútbol", ruleset: "v4 · Publicado", updated: "04 NOV 2026" },
+          { name: "Serie B", mod: "Fútbol", ruleset: "v4 · Publicado", updated: "04 NOV 2026" },
+          { name: "Sub 15", mod: "Fútbol", ruleset: "v3 · Publicado", updated: "29 OCT 2026" },
+        ];
+
+        const teams = [
+          {
+            name: "Serie A",
+            inst: "Club La Florida",
+            roster: 24,
+            active: true,
+            updated: "04 NOV 2026",
+          },
+          {
+            name: "Sub 15",
+            inst: "Club La Florida",
+            roster: 18,
+            active: true,
+            updated: "03 NOV 2026",
+          },
+          {
+            name: "Sub 12",
+            inst: "Club La Florida",
+            roster: 16,
+            active: true,
+            updated: "28 OCT 2026",
+          },
+          {
+            name: "Serie A",
+            inst: "Liga Deportiva Cevallos",
+            roster: 22,
+            active: true,
+            updated: "02 NOV 2026",
+          },
+          {
+            name: "Serie B",
+            inst: "Liga Deportiva Cevallos",
+            roster: 20,
+            active: true,
+            updated: "30 OCT 2026",
+          },
+          {
+            name: "Serie A",
+            inst: "Club Deportivo Andino",
+            roster: 21,
+            active: true,
+            updated: "29 OCT 2026",
+          },
+          {
+            name: "Sub 15",
+            inst: "Club Deportivo Andino",
+            roster: 0,
+            active: true,
+            updated: "24 OCT 2026",
+          },
+          {
+            name: "Escuela de Fútbol",
+            inst: "Club Santa Rosa",
+            roster: 0,
+            active: false,
+            updated: "18 OCT 2026",
+          },
+        ];
+
+        const players = [
+          {
+            name: "Mateo Vinueza",
+            doc: "1723456789",
+            birth: "14 MAR 2008",
+            age: 18,
+            inst: "Club La Florida",
+            team: "Sub 15",
+            aff: "active",
+          },
+          {
+            name: "Camila Andrade",
+            doc: "1723456790",
+            birth: "02 JUN 2009",
+            age: 17,
+            inst: "Liga Deportiva Cevallos",
+            team: "Serie A",
+            aff: "active",
+          },
+          {
+            name: "Sebastián Vergara",
+            doc: "1723456791",
+            birth: "21 SEP 2010",
+            age: 16,
+            inst: "Club Deportivo Andino",
+            team: "Sub 12",
+            aff: "active",
+          },
+          {
+            name: "Lucía Guamán",
+            doc: "1723456792",
+            birth: "09 NOV 2007",
+            age: 19,
+            inst: "Club La Floresta",
+            team: "Serie B",
+            aff: "active",
+          },
+          {
+            name: "Dax Donnelly",
+            doc: "1723456793",
+            birth: "30 ABR 2008",
+            age: 18,
+            inst: "Club La Florida",
+            team: "Sub 15",
+            aff: "active",
+          },
+          {
+            name: "Addison Phillips",
+            doc: "1723456794",
+            birth: "21 SEP 2008",
+            age: 18,
+            inst: "Club La Florida",
+            team: "Sub 15",
+            aff: "active",
+          },
+          {
+            name: "Joshua Walsh",
+            doc: "1723456795",
+            birth: "09 NOV 2009",
+            age: 17,
+            inst: "Club La Florida",
+            team: "Sub 15",
+            aff: "active",
+          },
+          {
+            name: "Margaret Greene",
+            doc: "1723456796",
+            birth: "30 ABR 2008",
+            age: 18,
+            inst: "Club Santa Rosa",
+            team: "—",
+            aff: "none",
+          },
+        ];
+
+        const $ = (sel, root) => (root || document).querySelector(sel);
+        const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+        const initials = (name) =>
+          name
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((p) => p[0])
+            .join("")
+            .toUpperCase();
+
+        // ---------- rendering ----------
+        function champRows(items) {
+          return items
+            .map(
+              (c, i) => `
+      <button class="champ-row" data-champ="${c.folio}" type="button">
+        <span class="idx">${String(i + 1).padStart(2, "0")}</span>
+        <span style="min-width:0">
+          <span class="name">${c.name}</span>
+          <span class="meta">${c.folio} <span aria-hidden="true">·</span> ${c.comps} competiciones</span>
+        </span>
+        <span class="num hide-m">${String(c.comps).padStart(2, "0")}<span class="lbl">Comps.</span></span>
+        <span class="num hide-m">${String(c.mods).padStart(2, "0")}<span class="lbl">Mods.</span></span>
+        <span>${c.status === "ready" ? '<span class="stamp stamp-ok">con comps.</span>' : '<span class="stamp stamp-alert">vacío</span>'}</span>
+        <svg class="i i-sm arrow"><use href="#i-arrow"/></svg>
+      </button>`,
+            )
+            .join("");
+        }
+
+        function renderDash() {
+          $("#dash-champs").innerHTML = champRows(championships.slice(0, 4));
+        }
+
+        function renderChampionships() {
+          const q = ($("#champ-search").value || "").toLowerCase().trim();
+          const status = $("#champ-status").value;
+          const filtered = championships.filter(
+            (c) =>
+              (!q || c.name.toLowerCase().includes(q) || c.folio.toLowerCase().includes(q)) &&
+              (status === "all" || c.status === status),
+          );
+          $("#champ-tbody").innerHTML = filtered.length
+            ? filtered
+                .map(
+                  (c) => `
+        <tr class="row-link" data-champ="${c.folio}">
+          <td class="cell-mono muted">${c.folio.replace("CAM-26-", "")}</td>
+          <td><div class="cell-title">${c.name}</div><div class="cell-sub">${c.folio} · ${c.comps ? "listo para competir" : "sin competiciones"}</div></td>
+          <td class="cell-mono">${c.season}</td>
+          <td class="cell-right mono">${c.comps}</td>
+          <td class="cell-right mono">${c.mods}</td>
+          <td class="mono small muted">${c.updated}</td>
+          <td>${c.status === "ready" ? '<span class="stamp stamp-ok">con comps.</span>' : '<span class="stamp stamp-alert">vacío</span>'}</td>
+          <td><svg class="i i-sm muted"><use href="#i-arrow"/></svg></td>
+        </tr>`,
+                )
+                .join("")
+            : `<tr><td colspan="8" style="height:auto"><div class="empty"><div class="empty-title">Ningún campeonato coincide.</div><p>Prueba con otro término o limpia el filtro de estado.</p><button class="btn btn-outline btn-sm" id="clear-champ-filter">Limpiar filtros</button></div></td></tr>`;
+          $("#champ-count").textContent =
+            `${filtered.length} registro${filtered.length === 1 ? "" : "s"}`;
+          $("#champ-foot").textContent = `${filtered.length} campeonatos · temporada 2026`;
+          const clear = $("#clear-champ-filter");
+          if (clear)
+            clear.addEventListener("click", () => {
+              $("#champ-search").value = "";
+              $("#champ-status").value = "all";
+              renderChampionships();
+            });
+        }
+
+        function renderCompetitions() {
+          $("#comp-tbody").innerHTML = competitions
+            .map(
+              (c, i) => `
+      <tr class="row-link">
+        <td class="cell-mono muted">${String(i + 1).padStart(2, "0")}</td>
+        <td><div class="cell-title">${c.name}</div><div class="cell-sub">Política ${c.policy ? "definida" : "vacía"}</div></td>
+        <td>${c.mod}</td>
+        <td><span class="stamp ${c.ruleset.includes("Superado") ? "stamp-muted" : "stamp-ok"}">${c.ruleset}</span></td>
+        <td class="mono small muted">${c.updated}</td>
+        <td><svg class="i i-sm muted"><use href="#i-dots"/></svg></td>
+      </tr>`,
+            )
+            .join("");
+          $("#comp-count").textContent = String(competitions.length).padStart(2, "0");
+          $("#comp-foot").textContent =
+            `${competitions.length} competiciones · ${new Set(competitions.map((c) => c.mod)).size} modalidades`;
+          $("#meta-comps").textContent = competitions.length;
+          $("#meta-mod").textContent = new Set(competitions.map((c) => c.mod)).size;
+          $("#next-step-copy").textContent = competitions.length
+            ? "Revisa que cada competición tenga su revisión publicada antes de cerrar la ficha."
+            : "Añade la primera competición para que este campeonato empiece a existir en el calendario.";
+        }
+
+        function renderTeams() {
+          const q = ($("#team-search").value || "").toLowerCase().trim();
+          const filtered = teams.filter(
+            (t) => !q || t.name.toLowerCase().includes(q) || t.inst.toLowerCase().includes(q),
+          );
+          $("#team-tbody").innerHTML = filtered
+            .map(
+              (t) => `
+      <tr class="row-link" data-screen="equipo">
+        <td><div class="cell-title">${t.name}</div><div class="cell-sub">${t.inst}</div></td>
+        <td>${t.inst}</td>
+        <td class="cell-right mono">${t.roster || "—"}</td>
+        <td>${t.active ? '<span class="stamp stamp-ok">activo</span>' : '<span class="stamp stamp-muted">inactivo</span>'}</td>
+        <td class="mono small muted">${t.updated}</td>
+        <td><svg class="i i-sm muted"><use href="#i-arrow"/></svg></td>
+      </tr>`,
+            )
+            .join("");
+          $("#team-count").textContent = `${filtered.length} de 38`;
+        }
+
+        function renderPlayers() {
+          const q = ($("#player-search").value || "").toLowerCase().trim();
+          const filtered = players.filter(
+            (p) => !q || p.name.toLowerCase().includes(q) || p.doc.includes(q),
+          );
+          $("#player-tbody").innerHTML = filtered
+            .map(
+              (p) => `
+      <tr class="row-link" data-screen="jugador">
+        <td><div style="display:flex;align-items:center;gap:9px"><span class="initials" style="width:26px;height:26px;font-size:8.5px">${initials(p.name)}</span><div><div class="cell-title">${p.name}</div><div class="cell-sub">${p.team === "—" ? "Sin equipo" : p.team}</div></div></div></td>
+        <td class="cell-mono">${p.doc}</td>
+        <td class="cell-mono small">${p.birth}</td>
+        <td class="cell-right mono">${p.age}</td>
+        <td>${p.inst}</td>
+        <td>${p.team}</td>
+        <td>${p.aff === "active" ? '<span class="stamp stamp-ok">activa</span>' : '<span class="stamp stamp-alert">sin afiliación</span>'}</td>
+      </tr>`,
+            )
+            .join("");
+          $("#player-count").textContent = `${filtered.length} de 420`;
+        }
+
+        // ---------- navigation ----------
+        const screenToHeading = {
+          resumen: "REGISTRO · 2026",
+          campeonatos: "CAMPEONATOS · 2026",
+          campeonato: "CAM · 2026 · 01",
+          equipos: "EQUIPOS · 2026",
+          equipo: "EQUIPO · EQP-014",
+          jugadores: "JUGADORES · 2026",
+          jugador: "JUGADOR · JUG-0842",
+          registro: "REGISTRO · HUB",
+        };
+        const primaryScreens = {
+          resumen: "resumen",
+          campeonatos: "campeonatos",
+          campeonato: "campeonatos",
+          equipos: "equipos",
+          equipo: "equipos",
+          jugadores: "jugadores",
+          jugador: "jugadores",
+          registro: "registro",
+        };
+
+        function go(screen, push) {
+          $$("[data-view]").forEach((view) => {
+            view.hidden = view.dataset.view !== screen;
+          });
+          const active = primaryScreens[screen] || "resumen";
+          $$(".nav a, .mobile-nav button").forEach((el) =>
+            el.classList.toggle("active", el.dataset.screen === active),
+          );
+          $("#rail-folio").textContent = screenToHeading[screen] || "REGISTRO · 2026";
+          const titles = {
+            resumen: "Resumen",
+            campeonatos: "Campeonatos",
+            campeonato: "Campeonato",
+            equipos: "Equipos",
+            equipo: "Equipo",
+            jugadores: "Jugadores",
+            jugador: "Jugador",
+            registro: "Registro",
+          };
+          document.title = `${titles[screen] || "Sports"} · Sports`;
+          if (push !== false) {
+            try {
+              history.replaceState(null, "", screen === "resumen" ? "#" : `#${screen}`);
+            } catch (e) {}
+          }
+          window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+        }
+
+        document.addEventListener("click", (event) => {
+          const nav = event.target.closest("[data-screen]");
+          if (nav) {
+            event.preventDefault();
+            const screen = nav.dataset.screen;
+            const champ = nav.closest("[data-champ]");
+            if (champ) {
+              const item = championships.find((c) => c.folio === champ.dataset.champ);
+              if (item)
+                $("#champ-title").innerHTML =
+                  `${item.name} <span class="folio">${item.folio}</span>`;
+            }
+            go(screen);
+            return;
+          }
+          const champ = event.target.closest("[data-champ]");
+          if (champ) {
+            const item = championships.find((c) => c.folio === champ.dataset.champ);
+            if (item)
+              $("#champ-title").innerHTML = `${item.name} <span class="folio">${item.folio}</span>`;
+            go("campeonato");
+            return;
+          }
+        });
+
+        // ---------- sheets ----------
+        const sheets = {
+          championship: "#sheet-championship",
+          "championship-edit": "#sheet-championship-edit",
+          competition: "#sheet-competition",
+          player: "#sheet-player",
+          batch: "#sheet-batch",
+          affiliation: "#sheet-affiliation",
+          "team-edit": "#sheet-team-edit",
+        };
+        let openSheet = null;
+        function setSheet(name) {
+          if (openSheet) $(sheets[openSheet]).classList.remove("open");
+          openSheet = name || null;
+          if (openSheet) {
+            $(sheets[openSheet]).classList.add("open");
+            $("#scrim").classList.add("open");
+            const focusable = $(
+              `${sheets[openSheet]} input, ${sheets[openSheet]} select, ${sheets[openSheet]} button`,
+            );
+            if (focusable) setTimeout(() => focusable.focus(), 20);
+          } else {
+            $("#scrim").classList.remove("open");
+          }
+        }
+        $$("[data-open]").forEach((btn) =>
+          btn.addEventListener("click", () => setSheet(btn.dataset.open)),
+        );
+        $$("[data-close]").forEach((btn) => btn.addEventListener("click", () => setSheet(null)));
+        $("#scrim").addEventListener("click", () => setSheet(null));
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && openSheet) setSheet(null);
+        });
+
+        // ---------- validation + toasts ----------
+        function showFieldError(key) {
+          const el = document.querySelector(`[data-error-for="${key}"]`);
+          if (el) el.hidden = false;
+          const input = document.querySelector(`#${key}`);
+          if (input) input.setAttribute("aria-invalid", "true");
+        }
+        function clearFieldError(key) {
+          const el = document.querySelector(`[data-error-for="${key}"]`);
+          if (el) el.hidden = true;
+          const input = document.querySelector(`#${key}`);
+          if (input) input.removeAttribute("aria-invalid");
+        }
+        function toast(title, text) {
+          const item = document.createElement("div");
+          item.className = "toast";
+          item.innerHTML = `<svg class="i i-sm"><use href="#i-check"/></svg><div><b>${title}</b><span>${text || ""}</span></div>`;
+          $("#toasts").appendChild(item);
+          setTimeout(() => {
+            item.style.opacity = "0";
+            item.style.transform = "translateY(4px)";
+            item.style.transition = "all .2s";
+            setTimeout(() => item.remove(), 220);
+          }, 4200);
+        }
+
+        $("#form-championship").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const name = $("#champ-name").value.trim();
+          clearFieldError("champ-name");
+          if (!name) {
+            showFieldError("champ-name");
+            $("#champ-name").focus();
+            return;
+          }
+          const num = championships.length + 1;
+          const folio = `CAM-26-${String(num).padStart(2, "0")}`;
+          championships.push({
+            folio,
+            name,
+            season: "2026",
+            comps: 0,
+            mods: 0,
+            updated: "HOY",
+            status: "empty",
+          });
+          $("#champ-name").value = "";
+          renderDash();
+          renderChampionships();
+          setSheet(null);
+          toast("Campeonato creado", "Ya puedes añadirle competiciones desde su ficha.");
+        });
+
+        $("#form-championship-edit").addEventListener("submit", (event) => {
+          event.preventDefault();
+          setSheet(null);
+          toast("Cambios guardados", "El nombre del campeonato se actualizó.");
+        });
+
+        $("#form-competition").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const name = $("#comp-name").value.trim();
+          const modality = $("#comp-modality").value;
+          const ruleset = $("#comp-ruleset").value;
+          let valid = true;
+          ["comp-name", "comp-modality", "comp-ruleset"].forEach(clearFieldError);
+          if (!name) {
+            showFieldError("comp-name");
+            valid = false;
+          }
+          if (!modality) {
+            showFieldError("comp-modality");
+            valid = false;
+          }
+          if (!ruleset) {
+            showFieldError("comp-ruleset");
+            valid = false;
+          }
+          if (!valid) {
+            $("#comp-name").focus();
+            return;
+          }
+          competitions.push({
+            name,
+            mod: $("#comp-modality").selectedOptions[0].textContent,
+            ruleset:
+              ruleset === "v4"
+                ? "v4 · Publicado"
+                : ruleset === "v3"
+                  ? "v3 · Publicado"
+                  : "v2 · Superado",
+            updated: "HOY",
+          });
+          $("#comp-name").value = "";
+          $("#comp-modality").value = "";
+          $("#comp-ruleset").value = "";
+          $("#comp-policy").value = "";
+          renderCompetitions();
+          setSheet(null);
+          toast("Competición creada", "Quedó ligada a la revisión publicada del reglamento.");
+        });
+
+        $("#form-player").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const name = $("#player-name").value.trim();
+          const doc = $("#player-doc").value.trim();
+          const birth = $("#player-birth").value.trim();
+          let valid = true;
+          ["player-name", "player-doc", "player-birth"].forEach(clearFieldError);
+          if (!name) {
+            showFieldError("player-name");
+            valid = false;
+          }
+          if (!doc) {
+            showFieldError("player-doc");
+            valid = false;
+          }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) {
+            showFieldError("player-birth");
+            valid = false;
+          }
+          if (!valid) {
+            $("#player-name").focus();
+            return;
+          }
+          players.unshift({
+            name,
+            doc,
+            birth: birth.split("-").reverse().join(" "),
+            age: 18,
+            inst: "—",
+            team: "—",
+            aff: "none",
+          });
+          $("#player-name").value = "";
+          $("#player-doc").value = "";
+          $("#player-birth").value = "";
+          renderPlayers();
+          setSheet(null);
+          toast(
+            "Jugador registrado",
+            "Aún no tiene institución. Completa la afiliación cuando corresponda.",
+          );
+        });
+
+        $("#add-batch-row").addEventListener("click", () => {
+          const rows = $("#batch-rows");
+          const index = rows.children.length + 1;
+          const row = document.createElement("div");
+          row.className = "batch-row";
+          row.style.cssText =
+            "display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:2px;background:var(--card)";
+          row.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><span class="upper muted">Jugador ${index}</span><button type="button" class="btn btn-ghost btn-sm" data-remove-row>Quitar</button></div>
+      <input class="input" placeholder="Nombre completo" data-batch-name>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input class="input mono" placeholder="Cédula" data-batch-doc><input class="input mono" placeholder="Nacimiento AAAA-MM-DD" data-batch-birth></div>`;
+          rows.appendChild(row);
+          row.querySelector("[data-batch-name]").focus();
+        });
+        $("#batch-rows").addEventListener("click", (event) => {
+          const remove = event.target.closest("[data-remove-row]");
+          if (remove && $("#batch-rows").children.length > 1) remove.closest(".batch-row").remove();
+        });
+        $("#form-batch").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const rows = $$(".batch-row", $("#batch-rows"));
+          const valid = rows.every(
+            (row) =>
+              row.querySelector("[data-batch-name]").value.trim() &&
+              row.querySelector("[data-batch-doc]").value.trim(),
+          );
+          const error = document.querySelector('[data-error-for="batch"]');
+          error.hidden = valid;
+          if (!valid) return;
+          const count = rows.length;
+          setSheet(null);
+          toast(
+            count === 1
+              ? "Jugador añadido a la plantilla"
+              : `${count} jugadores añadidos a la plantilla`,
+            "Quedaron afiliados a Club La Florida.",
+          );
+        });
+
+        $("#form-affiliation").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const inst = $("#aff-inst").value;
+          clearFieldError("aff-inst");
+          if (!inst) {
+            showFieldError("aff-inst");
+            $("#aff-inst").focus();
+            return;
+          }
+          setSheet(null);
+          toast("Institución actualizada", "El periodo anterior se cerró el 14 NOV 2026.");
+        });
+
+        $("#form-team-edit").addEventListener("submit", (event) => {
+          event.preventDefault();
+          setSheet(null);
+          toast("Equipo actualizado", "Los cambios ya se ven en la plantilla.");
+        });
+
+        // ---------- theme ----------
+        const themeToggle = $("#theme-toggle");
+        themeToggle.addEventListener("click", () => {
+          document.documentElement.classList.toggle("dark");
+          const dark = document.documentElement.classList.contains("dark");
+          $("#theme-icon").innerHTML = `<use href="#i-${dark ? "sun" : "moon"}"/>`;
+          try {
+            localStorage.setItem("folio-theme", dark ? "dark" : "light");
+          } catch (e) {}
+        });
+        try {
+          const saved = localStorage.getItem("folio-theme");
+          if (
+            saved === "dark" ||
+            (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)
+          ) {
+            document.documentElement.classList.add("dark");
+            $("#theme-icon").innerHTML = '<use href="#i-sun"/>';
+          }
+        } catch (e) {}
+
+        // ---------- boot ----------
+        $("#champ-search").addEventListener("input", renderChampionships);
+        $("#champ-status").addEventListener("change", renderChampionships);
+        $("#team-search").addEventListener("input", renderTeams);
+        $("#player-search").addEventListener("input", renderPlayers);
+        renderDash();
+        renderChampionships();
+        renderCompetitions();
+        renderTeams();
+        renderPlayers();
+        const initial = (location.hash || "").replace("#", "");
+        if (initial && document.querySelector(`[data-view="${initial}"]`)) go(initial, false);
+      })();
+    </script>
+  </body>
+</html>

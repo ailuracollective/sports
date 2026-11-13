@@ -56,7 +56,7 @@ export function RegisterPage() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1 className="text-base font-medium">Crear cuenta</h1>
+          <h1 className="page-title text-3xl">Crear cuenta</h1>
         </CardTitle>
         <CardDescription>
           Las cuentas nuevas empiezan sin permisos de administración.

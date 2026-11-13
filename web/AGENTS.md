@@ -74,14 +74,29 @@ Setup, scripts and structure: see `README.md` in this folder.
 - The session lives in `localStorage` (`src/lib/api/session.ts`). Protected
   pages sit under `_app` behind `RequireSession`; there is no permissions
   endpoint, so handle `403` in the page instead of hiding routes.
-- The shell is a white frame with four destinations
-  (`src/components/app/app-shell.tsx`): top-bar pills (Resumen, Instituciones,
-  Deportistas, Configuración) from `md` up, and a bottom tab bar on phones
-  (`shell/site-header.tsx`, `shell/bottom-nav.tsx`). Instituciones owns its
-  detail and team pages; Deportistas owns the athlete pages; Configuración is
-  the hub for the remaining pages; there is no rail or second navigation tier.
-  It no longer uses the `dashboard-01` sidebar; do not re-run `shadcn add
-  dashboard-01`, which recreates the demo charts, mock table and documents nav.
+- The shell is an ink bar with a track-red rule and five destinations
+  (`src/components/app/app-shell.tsx`): Resumen, Campeonatos, Equipos,
+  Jugadores and Registro, in the top bar from `md` up and as a bottom tab bar on
+  phones (`shell/site-header.tsx`, `shell/bottom-nav.tsx`). Campeonatos owns its
+  detail and competitions; Equipos owns team detail; Jugadores owns athlete
+  detail; Registro is the hub for the remaining pages. There is no rail or
+  second navigation tier. It no longer uses the `dashboard-01` sidebar; do not
+  re-run `shadcn add dashboard-01`, which recreates the demo charts, mock table
+  and documents nav.
+- Collection pages put page, size, sort and filters in the URL with
+  `useListSearch` from `src/components/app/list-search.ts`; create and edit
+  forms use `FormSheet` from `src/components/app/form-sheet.tsx` (a right-side
+  shadcn Sheet) and the toast helpers in `src/lib/notify.ts`.
+- The visual system is Dorsal (`DESIGN.md`): chalk ground, paper panels, Barlow
+  Condensed display, Barlow body, square tags, lane-yellow focus. Do not add
+  glass, capsule controls or a second accent.
+- Athlete photos and team crests use signed bucket URLs through
+  `src/lib/api/media.ts` and `MediaUploadSheet`; never proxy image bytes through
+  `apiRequest`. `src/lib/image.ts` normalizes every image to a 512×512 WebP in
+  the browser (center crop for photos, transparent fit for crests); the API
+  verifies the stored header. Records expose a generic `media` array, not
+  photo/crest columns. The player's juvenile tag is computed from the active
+  season, not stored on the athlete.
 - API URL comes from `VITE_API_URL` (build-time, default
   `http://localhost:8080`); do not hardcode URLs in components.
 

@@ -1,14 +1,25 @@
 import { apiRequest } from "@/lib/api/client";
 import { listPath, type ListQuery } from "@/lib/api/list";
 import { writeDocument, type Collection, type Document } from "@/lib/api/jsonapi";
+import type { MediaAttributes, MediaUploadAttributes } from "@/lib/api/media";
 
 export type AthleteAttributes = {
+  first_name: string;
+  last_name: string;
   name: string;
   document_number: string;
   foreigner: boolean;
   birth_date: string;
+  media?: MediaAttributes[];
   created_at: string;
   updated_at: string;
+};
+
+export type AthleteSummaryAttributes = AthleteAttributes & {
+  institution_id?: string;
+  institution_name?: string;
+  team_id?: string;
+  team_name?: string;
 };
 
 export type AffiliationAttributes = {
@@ -18,11 +29,14 @@ export type AffiliationAttributes = {
   updated_at: string;
 };
 
-type AthleteInput = {
-  name: string;
+export type AthleteInput = {
+  first_name: string;
+  last_name: string;
   document_number: string;
   foreigner: boolean;
   birth_date: string;
+  institution_id?: string;
+  start_date?: string;
 };
 type AffiliationInput = { institution_id: string; start_date: string };
 
@@ -35,7 +49,7 @@ export type BatchAthleteRequest = {
 
 export const athletes = {
   list: (query?: ListQuery) =>
-    apiRequest<Collection<AthleteAttributes>>(listPath("/api/admin/athletes", query)),
+    apiRequest<Collection<AthleteSummaryAttributes>>(listPath("/api/admin/athletes", query)),
   get: (id: string) => apiRequest<Document<AthleteAttributes>>(`/api/admin/athletes/${id}`),
   create: (input: AthleteInput) =>
     apiRequest<Document<AthleteAttributes>>("/api/admin/athletes", {
@@ -47,6 +61,13 @@ export const athletes = {
       method: "POST",
       body: writeDocument("athlete-batches", input),
     }),
+  requestPhotoUpload: (id: string, contentType: string, size: number) =>
+    apiRequest<Document<MediaUploadAttributes>>(`/api/admin/athletes/${id}/photo/upload-url`, {
+      method: "POST",
+      body: writeDocument("media-uploads", { content_type: contentType, size }),
+    }),
+  confirmPhoto: (id: string) =>
+    apiRequest<void>(`/api/admin/athletes/${id}/photo/confirm`, { method: "POST" }),
   update: (id: string, input: AthleteInput) =>
     apiRequest<Document<AthleteAttributes>>(`/api/admin/athletes/${id}`, {
       method: "PATCH",

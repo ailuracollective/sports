@@ -11,12 +11,32 @@ type athleteModel struct {
 	bun.BaseModel `bun:"table:athletes,alias:ath"`
 
 	ID             string    `bun:",pk,type:text"`
-	Name           string    `bun:",notnull,type:text"`
+	FirstName      string    `bun:",notnull,type:text"`
+	LastName       string    `bun:",notnull,type:text"`
 	DocumentNumber string    `bun:",notnull,type:text"`
 	Foreigner      bool      `bun:",notnull"`
 	BirthDate      string    `bun:",notnull,type:text"`
 	CreatedAt      time.Time `bun:",notnull"`
 	UpdatedAt      time.Time `bun:",notnull"`
+}
+
+// athleteSummaryModel reads an athlete with the names of the current
+// institution and team. Both are empty when the athlete has none.
+type athleteSummaryModel struct {
+	bun.BaseModel `bun:"table:athletes,alias:ath"`
+
+	ID              string    `bun:",pk,type:text"`
+	FirstName       string    `bun:",notnull,type:text"`
+	LastName        string    `bun:",notnull,type:text"`
+	DocumentNumber  string    `bun:",notnull,type:text"`
+	Foreigner       bool      `bun:",notnull"`
+	BirthDate       string    `bun:",notnull,type:text"`
+	CreatedAt       time.Time `bun:",notnull"`
+	UpdatedAt       time.Time `bun:",notnull"`
+	InstitutionID   string    `bun:",scanonly"`
+	InstitutionName string    `bun:",scanonly"`
+	TeamID          string    `bun:",scanonly"`
+	TeamName        string    `bun:",scanonly"`
 }
 
 // affiliationModel is the Bun representation of one institutional period. An

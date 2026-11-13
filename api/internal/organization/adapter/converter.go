@@ -75,6 +75,22 @@ func toTeamDomain(model teamModel) domain.Team {
 	}
 }
 
+func toTeamSummaryDomain(model teamSummaryModel) domain.TeamSummary {
+	return domain.TeamSummary{
+		Team: domain.Team{
+			ID:            model.ID,
+			InstitutionID: model.InstitutionID,
+			Name:          model.Name,
+			Description:   model.Description,
+			Active:        model.Active,
+			CreatedAt:     model.CreatedAt,
+			UpdatedAt:     model.UpdatedAt,
+		},
+		InstitutionName: model.InstitutionName,
+		AthletesCount:   model.AthletesCount,
+	}
+}
+
 func toNeighborhoodResource(neighborhood domain.Neighborhood) *neighborhoodResource {
 	return &neighborhoodResource{
 		ID:          neighborhood.ID,
@@ -126,6 +142,28 @@ func toTeamResource(team domain.Team) *teamResource {
 		UpdatedAt:   team.UpdatedAt.UTC().Format(time.RFC3339),
 		Institution: &institutionRef{ID: team.InstitutionID},
 	}
+}
+
+func toTeamSummaryResource(team domain.TeamSummary) *teamSummaryResource {
+	return &teamSummaryResource{
+		ID:              team.ID,
+		Name:            team.Name,
+		Description:     team.Description,
+		Active:          team.Active,
+		InstitutionName: team.InstitutionName,
+		AthletesCount:   team.AthletesCount,
+		CreatedAt:       team.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:       team.UpdatedAt.UTC().Format(time.RFC3339),
+		Institution:     &institutionRef{ID: team.InstitutionID},
+	}
+}
+
+func toTeamSummaryResources(teams []domain.TeamSummary) []*teamSummaryResource {
+	resources := make([]*teamSummaryResource, 0, len(teams))
+	for _, team := range teams {
+		resources = append(resources, toTeamSummaryResource(team))
+	}
+	return resources
 }
 
 func toTeamResources(teams []domain.Team) []*teamResource {

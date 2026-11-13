@@ -54,3 +54,9 @@ type TeamRepository interface {
 	// no-op that returns the stored row.
 	Deactivate(ctx context.Context, id string, at time.Time) (domain.Team, error)
 }
+
+// TeamSummaryRepository reads teams across institutions. The count is the
+// number of teams before paging.
+type TeamSummaryRepository interface {
+	ListSummaries(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.TeamSummary, int, error)
+}

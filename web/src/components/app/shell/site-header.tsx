@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TrophyIcon } from "@hugeicons/core-free-icons";
+import { Calendar03Icon, TrophyIcon } from "@hugeicons/core-free-icons";
 
 import { ThemeToggle } from "@/components/app/theme-toggle";
 import { useMe } from "@/features/auth/queries";
@@ -17,21 +17,21 @@ export function SiteHeader() {
   const active = currentDestination(pathname);
 
   return (
-    // Below md this is the phone app bar: one row, no section pills (they are
-    // the bottom tabs), and the safe area above the notch is part of its height.
-    <header className="border-b border-border pt-[env(safe-area-inset-top)] md:h-16 md:border-white/60 md:pt-0 dark:border-white/10 md:dark:border-white/10">
-      <div className="relative flex h-14 items-center gap-2 px-3 md:h-full md:px-5">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="bg-brand text-brand-foreground grid size-9 place-items-center rounded-xl">
+    <header className="bg-bar text-bar-foreground border-brand sticky top-0 z-40 border-b-4">
+      <div className="relative mx-auto flex h-16 w-full max-w-[1400px] items-center gap-3 px-4 lg:gap-5 lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Sports, resumen">
+          <span className="bg-brand text-brand-foreground grid size-8 place-items-center rounded-[3px]">
             <HugeiconsIcon icon={TrophyIcon} strokeWidth={2} className="size-5" />
           </span>
-          <span className="text-base font-semibold tracking-tight">Sports</span>
+          <span className="grid leading-none">
+            <span className="page-title text-[1.35rem] tracking-[0.04em]">Sports</span>
+            <span className="text-bar-foreground/55 hidden font-mono text-[8px] tracking-[0.18em] uppercase lg:block">
+              Registro federativo
+            </span>
+          </span>
         </Link>
 
-        <nav
-          aria-label="Principal"
-          className="hidden md:absolute md:left-1/2 md:flex md:-translate-x-1/2 md:items-center md:gap-1"
-        >
+        <nav aria-label="Principal" className="hidden h-16 items-stretch md:flex">
           {destinations.map((destination) => {
             const current = destination === active;
             return (
@@ -41,17 +41,27 @@ export function SiteHeader() {
                 aria-current={current ? "page" : undefined}
                 className={
                   current
-                    ? "bg-primary text-primary-foreground rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground rounded-full px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors"
+                    ? "text-bar-foreground relative flex items-center px-2 text-[12px] font-semibold tracking-[0.01em] whitespace-nowrap lg:px-3.5 lg:text-[13px]"
+                    : "text-bar-foreground/60 hover:text-bar-foreground relative flex items-center px-2 text-[12px] font-medium tracking-[0.01em] whitespace-nowrap transition-colors lg:px-3.5 lg:text-[13px]"
                 }
               >
                 {destination.label}
+                {current ? (
+                  <span aria-hidden="true" className="bg-lane absolute inset-x-3 bottom-0 h-1" />
+                ) : null}
               </Link>
             );
           })}
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 md:gap-2">
+          <Link
+            to="/seasons"
+            className="border-bar-foreground/25 text-bar-foreground/75 hover:border-bar-foreground/50 hover:text-bar-foreground hidden items-center gap-1.5 border px-2 py-1 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors lg:flex"
+          >
+            <HugeiconsIcon icon={Calendar03Icon} strokeWidth={2} className="size-3.5" />
+            Temporada
+          </Link>
           <ThemeToggle />
           <UserMenu user={user} />
         </div>

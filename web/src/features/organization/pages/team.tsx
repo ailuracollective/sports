@@ -5,11 +5,10 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
+import { MediaUploadSheet } from "@/components/app/media-upload-sheet";
+import { RecordImage } from "@/components/app/record-image";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import {
   BackLink,
   ErrorNotice,
@@ -19,26 +18,34 @@ import {
 } from "@/components/app/page";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/shadcn/button";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Shirt01Icon } from "@hugeicons/core-free-icons";
 import { lastPage, totalOf } from "@/lib/api/list";
-import { formatCalendarDate } from "@/lib/format";
+import { mediaOf } from "@/lib/api/media";
+import { displayName, formatCalendarDate } from "@/lib/format";
 import { athletes, type AthleteAttributes } from "@/features/athletes/api";
 import {
-  BatchAthleteDialog,
-  type BatchAthleteDialogValues,
-} from "@/features/athletes/components/batch-athlete-dialog";
+  BatchAthleteSheet,
+  type BatchAthleteValues,
+} from "@/features/athletes/components/batch-athlete-sheet";
 import { athleteKeys } from "@/features/athletes/queries";
 import { institutions, teams } from "../api";
 import { relationshipId } from "../relationships";
 import { organizationKeys } from "../queries";
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 export function TeamDetailPage() {
   const { teamId } = useParams({ from: "/_app/teams/$teamId" });
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [batching, setBatching] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [batchCreated, setBatchCreated] = useState(0);
-  const rosterState = useListState({ sort: "name" });
+  const rosterState = useListSearch({
+    sort: "name",
+    filterFields: { document: "document_number" },
+  });
 
   const team = useQuery({
     queryKey: organizationKeys.team(teamId),
@@ -61,6 +68,7 @@ export function TeamDetailPage() {
     mutationFn: (values: NamedResourceInput) => teams.update(teamId, values),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: organizationKeys.team(teamId) });
+      await queryClient.invalidateQueries({ queryKey: organizationKeys.allTeamsRoot });
       if (institutionId) {
         await queryClient.invalidateQueries({ queryKey: organizationKeys.teams(institutionId) });
       }
@@ -72,6 +80,7 @@ export function TeamDetailPage() {
     mutationFn: () => teams.deactivate(teamId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: organizationKeys.team(teamId) });
+      await queryClient.invalidateQueries({ queryKey: organizationKeys.allTeamsRoot });
       if (institutionId) {
         await queryClient.invalidateQueries({ queryKey: organizationKeys.teams(institutionId) });
       }
@@ -80,7 +89,7 @@ export function TeamDetailPage() {
   });
 
   const batch = useMutation({
-    mutationFn: (values: BatchAthleteDialogValues) =>
+    mutationFn: (values: BatchAthleteValues) =>
       athletes.batch({
         team_id: teamId,
         start_date: values.start_date,
@@ -89,6 +98,7 @@ export function TeamDetailPage() {
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: athleteKeys.athletes });
       await queryClient.invalidateQueries({ queryKey: athleteKeys.teamRoster(teamId) });
+      await queryClient.invalidateQueries({ queryKey: organizationKeys.allTeamsRoot });
       setBatchCreated(created.data.length);
       setBatching(false);
     },
@@ -115,14 +125,30 @@ export function TeamDetailPage() {
               Institución
             </BackLink>
           ) : (
-            <BackLink to="/institutions">Instituciones</BackLink>
+            <BackLink to="/teams">Equipos</BackLink>
           )
+        }
+        leading={
+          <RecordImage
+            src={mediaOf(attributes.media, "crest")?.url}
+            alt={attributes.name}
+            size={72}
+            fit="contain"
+            fallback={
+              <HugeiconsIcon icon={Shirt01Icon} strokeWidth={2} className="text-brand size-6" />
+            }
+          />
         }
         title={attributes.name}
         description={attributes.description || "Sin descripción."}
+        badges={
+          <StatusBadge active={attributes.active} activeLabel="Activo" inactiveLabel="Inactivo" />
+        }
         actions={
           <>
-            <StatusBadge active={attributes.active} activeLabel="Activo" inactiveLabel="Inactivo" />
+            <Button variant="outline" size="sm" onClick={() => setUploading(true)}>
+              Cambiar escudo
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -152,10 +178,10 @@ export function TeamDetailPage() {
       {batchCreated > 0 ? (
         <p className="text-sm">
           {batchCreated === 1
-            ? `Se registró 1 deportista, quedó afiliado a ${institutionName ?? "la institución"} y se añadió a la plantilla.`
-            : `Se registraron ${batchCreated} deportistas, quedaron afiliados a ${institutionName ?? "la institución"} y se añadieron a la plantilla.`}{" "}
+            ? `Se registró 1 jugador, quedó afiliado a ${institutionName ?? "la institución"} y se añadió a la plantilla.`
+            : `Se registraron ${batchCreated} jugadores, quedaron afiliados a ${institutionName ?? "la institución"} y se añadieron a la plantilla.`}{" "}
           <Link to="/athletes" className="underline underline-offset-4">
-            Ver deportistas
+            Ver jugadores
           </Link>
           .
         </p>
@@ -184,9 +210,7 @@ export function TeamDetailPage() {
       <section className="space-y-3">
         <div className="space-y-0.5">
           <h2 className="text-sm font-medium">Plantilla actual</h2>
-          <p className="text-muted-foreground text-xs">
-            Los deportistas registrados en este equipo.
-          </p>
+          <p className="text-muted-foreground text-xs">Los jugadores registrados en este equipo.</p>
         </div>
 
         <ListToolbar
@@ -215,8 +239,8 @@ export function TeamDetailPage() {
             getKey={(row) => row.id}
             filtered={rosterState.hasFilters}
             onClear={rosterState.clearFilters}
-            empty="Este equipo todavía no tiene deportistas."
-            emptyHint="Registra varios deportistas en tanda para que aparezcan en la plantilla."
+            empty="Este equipo todavía no tiene jugadores."
+            emptyHint="Registra varios jugadores en tanda para que aparezcan en la plantilla."
             emptyAction={
               <Button
                 size="sm"
@@ -238,8 +262,11 @@ export function TeamDetailPage() {
                     params={{ athleteId: row.id }}
                     className="inline-block max-w-md font-medium underline-offset-4 hover:underline"
                   >
-                    <Hint label={row.name} className="block truncate">
-                      {row.name}
+                    <Hint
+                      label={displayName(row.name, row.first_name, row.last_name)}
+                      className="block truncate"
+                    >
+                      {displayName(row.name, row.first_name, row.last_name)}
                     </Hint>
                   </Link>
                 ),
@@ -277,7 +304,7 @@ export function TeamDetailPage() {
         ) : null}
       </section>
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={editing}
         onOpenChange={setEditing}
         title="Editar equipo"
@@ -289,11 +316,27 @@ export function TeamDetailPage() {
         onSubmit={(values) => update.mutate(values)}
       />
 
-      <BatchAthleteDialog
+      <MediaUploadSheet
+        open={uploading}
+        onOpenChange={setUploading}
+        title="Cambiar escudo del equipo"
+        description="El escudo se muestra en la ficha y en el listado."
+        submitLabel="Subir escudo"
+        currentUrl={mediaOf(attributes.media, "crest")?.url}
+        fit="contain"
+        onRequestUpload={(file) => teams.requestCrestUpload(teamId, file.type, file.size)}
+        onConfirm={() => teams.confirmCrest(teamId)}
+        onUploaded={() => {
+          void queryClient.invalidateQueries({ queryKey: organizationKeys.team(teamId) });
+          void queryClient.invalidateQueries({ queryKey: organizationKeys.allTeamsRoot });
+        }}
+      />
+
+      <BatchAthleteSheet
         open={batching}
         onOpenChange={setBatching}
         institutionName={institutionName ?? "la institución del equipo"}
-        submitLabel="Registrar deportistas"
+        submitLabel="Registrar jugadores"
         isPending={batch.isPending}
         error={batch.error}
         onSubmit={(values) => batch.mutate(values)}
@@ -303,7 +346,7 @@ export function TeamDetailPage() {
         open={deactivating}
         onOpenChange={setDeactivating}
         title={`¿Desactivar ${attributes.name}?`}
-        description="Los equipos inactivos siguen en el catálogo pero desaparecen de los selectores. La API no permite reactivarlos, así que es irreversible."
+        description="Los equipos inactivos siguen en el catálogo pero desaparecen de los selectores. No se pueden reactivar una vez desactivados."
         confirmLabel="Desactivar"
         isPending={deactivate.isPending}
         error={deactivate.error}

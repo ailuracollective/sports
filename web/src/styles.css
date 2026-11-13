@@ -1,12 +1,20 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource/barlow/400.css";
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -29,6 +37,12 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-bar: var(--bar);
+  --color-bar-foreground: var(--bar-foreground);
+  --color-lane: var(--lane);
+  --color-lane-foreground: var(--lane-foreground);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -55,84 +69,100 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: #f0efed;
-  --foreground: #17181a;
-  --card: #ffffff;
-  --card-foreground: #17181a;
-  --popover: #ffffff;
-  --popover-foreground: #17181a;
-  --primary: #17181a;
-  --primary-foreground: #fafafa;
-  --secondary: #ecebe8;
-  --secondary-foreground: #17181a;
-  --muted: #ecebe8;
-  --muted-foreground: #5f5e5b;
-  --accent: #efeeeb;
-  --accent-foreground: #17181a;
-  --destructive: oklch(0.52 0.2 27.325);
+  --radius: 0.125rem;
+  --background: #f3eee3;
+  --foreground: #191b17;
+  --card: #fcf8ef;
+  --card-foreground: #191b17;
+  --popover: #fcf8ef;
+  --popover-foreground: #191b17;
+  --primary: #191b17;
+  --primary-foreground: #f3eee3;
+  --secondary: #e8e0d1;
+  --secondary-foreground: #191b17;
+  --muted: #e8e0d1;
+  --muted-foreground: #6a6b60;
+  --accent: #e7c247;
+  --accent-foreground: #2c2508;
+  --destructive: #b23a2a;
   --destructive-foreground: #ffffff;
-  --success: oklch(0.508 0.118 165.612);
+  --success: #2f6b4f;
   --success-foreground: #ffffff;
-  --warning: oklch(0.66 0.17 80);
-  --warning-foreground: #17181a;
-  --brand: #f4551b;
+  --warning: #9a6a1c;
+  --warning-foreground: #191b17;
+  --brand: #a8432f;
   --brand-foreground: #ffffff;
-  --border: #e6e5e2;
-  --input: #ecebe8;
-  --ring: #8a8985;
-  --chart-1: #f4551b;
-  --chart-2: #17181a;
-  --chart-3: #8a8985;
-  --chart-4: #f7a072;
-  --chart-5: #d6d5d1;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #17181a;
-  --sidebar-primary: #17181a;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: #ecebe8;
-  --sidebar-accent-foreground: #17181a;
-  --sidebar-border: #e6e5e2;
-  --sidebar-ring: #8a8985;
+  --bar: #191b17;
+  --bar-foreground: #f3eee3;
+  --shadow-lift: 0 18px 40px -28px rgb(0 0 0 / 0.45);
+  --lane: #e7c247;
+  --lane-foreground: #2c2508;
+  --field: #24503c;
+  --field-foreground: #edf3e7;
+  --border: #d8cfbf;
+  --input: #e8e0d1;
+  --ring: #191b17;
+  --chart-1: #a8432f;
+  --chart-2: #24503c;
+  --chart-3: #e7c247;
+  --chart-4: #191b17;
+  --chart-5: #b8ad98;
+  --sidebar: #fcf8ef;
+  --sidebar-foreground: #191b17;
+  --sidebar-primary: #191b17;
+  --sidebar-primary-foreground: #f3eee3;
+  --sidebar-accent: #e8e0d1;
+  --sidebar-accent-foreground: #191b17;
+  --sidebar-border: #d8cfbf;
+  --sidebar-ring: #191b17;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.765 0.135 165);
-  --success-foreground: oklch(0.145 0 0);
-  --warning: oklch(0.78 0.15 80);
-  --warning-foreground: oklch(0.145 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #14150f;
+  --foreground: #f3eee3;
+  --card: #1c1e17;
+  --card-foreground: #f3eee3;
+  --popover: #1c1e17;
+  --popover-foreground: #f3eee3;
+  --primary: #f3eee3;
+  --primary-foreground: #191b17;
+  --secondary: #23251d;
+  --secondary-foreground: #f3eee3;
+  --muted: #23251d;
+  --muted-foreground: #a4a495;
+  --accent: #e7c247;
+  --accent-foreground: #2c2508;
+  --destructive: #e17a63;
+  --destructive-foreground: #14150f;
+  --success: #7fc19c;
+  --success-foreground: #14150f;
+  --warning: #d8ae62;
+  --warning-foreground: #14150f;
+  --brand: #d95b41;
+  --brand-foreground: #14150f;
+  --bar: #0b0c0a;
+  --bar-foreground: #edf3e7;
+  --shadow-lift: 0 18px 40px -28px rgb(0 0 0 / 0.55);
+  --lane: #e7c247;
+  --lane-foreground: #2c2508;
+  --field: #1c3b2d;
+  --field-foreground: #edf3e7;
+  --border: #383a2e;
+  --input: #23251d;
+  --ring: #e7c247;
+  --chart-1: #d95b41;
+  --chart-2: #7fc19c;
+  --chart-3: #e7c247;
+  --chart-4: #f3eee3;
+  --chart-5: #6c6e5d;
+  --sidebar: #1c1e17;
+  --sidebar-foreground: #f3eee3;
+  --sidebar-primary: #f3eee3;
+  --sidebar-primary-foreground: #191b17;
+  --sidebar-accent: #23251d;
+  --sidebar-accent-foreground: #f3eee3;
+  --sidebar-border: #383a2e;
+  --sidebar-ring: #e7c247;
 }
 
 @layer base {
@@ -141,29 +171,118 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
   }
   ::selection {
-    @apply bg-primary text-primary-foreground;
+    @apply bg-lane text-lane-foreground;
   }
 }
 
-/* Reference world: controls are capsules; only panels keep a rectangular radius. */
+/* Dorsal is a sharp, printed world: controls are near-square, not capsules. */
 [data-slot="button"],
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"],
 [data-slot="badge"] {
-  border-radius: 999px;
+  border-radius: 2px;
 }
 
-/* shadcn's ring is 30% opacity (~1.3:1 on paper); an ink outline keeps focus
-   above the 3:1 non-text minimum without restyling every vendored primitive. */
+/* shadcn's vendored surfaces are square paper panels, never glass. */
+[data-slot="card"] {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="select-content"] {
+  background-color: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: var(--shadow-lift);
+  backdrop-filter: none;
+}
+
+[data-slot="toast"] {
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--lane);
+  border-radius: 2px !important;
+  box-shadow: var(--shadow-lift);
+}
+
 :where(a, button, input, select, textarea, summary, [tabindex]:not(main)):focus-visible {
   outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
 
-/* Reduced motion keeps colour and opacity feedback, drops movement and scale. */
+.dark :where(a, button, input, select, textarea, summary, [tabindex]:not(main)):focus-visible {
+  outline-color: var(--lane);
+}
+
+/* One authored surface: paper panels with a hairline and no drop shadow. */
+.panel {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.glass-panel {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* Page title voice: condensed, uppercase, tight. */
+.page-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+}
+
+/* The bib is the signature: a numbered tag, never a decorative pill. */
+.bib {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.55rem;
+  padding: 0 0.35rem;
+  border: 1.5px solid currentColor;
+  border-radius: 1px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  vertical-align: 0.15em;
+}
+
+/* Lanes and scoreboard strips are data, not decoration. */
+.lane-rule {
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--lane) 0 34px, transparent 34px 68px);
+}
+
+.scoreboard {
+  background-color: var(--bar);
+  color: var(--bar-foreground);
+}
+
+/* Scrollbars and carets belong to the palette. */
+* {
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -178,86 +297,4 @@
   [data-slot="button"]:active {
     transform: none !important;
   }
-}
-
-/* Glass: the backdrop carries the depth, the surface only frosts it. */
-.glass-frame {
-  background-color: color-mix(in oklab, var(--card) 40%, transparent);
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-  border: 1px solid rgb(255 255 255 / 0.5);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.5),
-    0 40px 80px -48px rgb(23 24 26 / 0.45);
-}
-
-/* A panel sits on the frame, which is already a frosted layer: a second blur
-   cannot see through it, and its own drop shadow would show through its
-   translucent fill. It only adds tint, a border and the top highlight. */
-.glass-panel {
-  background-color: color-mix(in oklab, var(--card) 58%, transparent);
-  border: 1px solid rgb(255 255 255 / 0.55);
-  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.6);
-}
-
-.dark .glass-frame {
-  background-color: color-mix(in oklab, var(--card) 42%, transparent);
-  border-color: rgb(255 255 255 / 0.14);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
-    0 24px 48px -32px rgb(0 0 0 / 0.6);
-}
-
-.dark .glass-panel {
-  background-color: color-mix(in oklab, var(--card) 55%, transparent);
-  border-color: rgb(255 255 255 / 0.14);
-  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.07);
-}
-
-/* Phone shell: edge to edge and a lighter frost, because an inset frame costs
-   width on a phone and there is no border left to catch the light. The app bar
-   and tab bar carry the hairline instead. */
-@media (max-width: 47.99rem) {
-  .glass-frame,
-  .dark .glass-frame {
-    background-color: color-mix(in oklab, var(--card) 58%, transparent);
-    border-width: 0;
-    border-radius: 0;
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    box-shadow: none;
-  }
-}
-
-/* Portals and vendored surfaces join the same material. */
-[data-slot="card"],
-[data-slot="dialog-content"],
-[data-slot="popover-content"],
-[data-slot="dropdown-menu-content"],
-[data-slot="select-content"] {
-  background-color: color-mix(in oklab, var(--card) 72%, transparent);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-}
-
-.dark [data-slot="card"],
-.dark [data-slot="dialog-content"],
-.dark [data-slot="popover-content"],
-.dark [data-slot="dropdown-menu-content"],
-.dark [data-slot="select-content"] {
-  background-color: color-mix(in oklab, var(--card) 62%, transparent);
-}
-
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"] {
-  background-color: rgb(255 255 255 / 0.45);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.dark [data-slot="input"],
-.dark [data-slot="textarea"],
-.dark [data-slot="select-trigger"] {
-  background-color: rgb(255 255 255 / 0.08);
 }

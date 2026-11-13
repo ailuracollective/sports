@@ -72,12 +72,13 @@ more with:
 pnpm --filter @sports/web exec shadcn add <component>
 ```
 
-The shell is a white frame on the warm-grey ground, with four destinations:
-top-bar pills (Resumen, Instituciones, Deportistas, Configuración) from `md` up
-and a bottom tab bar on phones, with Configuración as the hub for the remaining
-pages — including Barrios — built in `src/components/app/`. The
-vendored `Sidebar` primitives are still shipped but unused, so do not re-run
-`shadcn add dashboard-01`.
+The shell is an ink bar with a 4px track-red rule, with five destinations:
+Resumen, Campeonatos, Equipos, Jugadores and Registro, in the top bar from `md`
+up and as a bottom tab bar on phones. Registro is the hub for the remaining
+pages (temporadas, instituciones, barrios, catálogo, acceso y sistema). The
+Dorsal design system lives in `DESIGN.md`; the shell is built in
+`src/components/app/`. The vendored `Sidebar` primitives are still shipped but
+unused, so do not re-run `shadcn add dashboard-01`.
 
 `components.json` keeps the aliases (`@/components/shadcn`), the CSS path and
 the icon library, so the CLI writes to the right places.
@@ -100,12 +101,27 @@ The app is the client for the Go API. Every call goes through a feature's
   domain; `queries.ts` holds its TanStack Query keys and shared hooks such as
   `useMe` and `useHealth`.
 
-List pages share `useListState`, `ListToolbar` and `Pagination` from
-`src/components/app/list-controls.tsx`: the search boxes are debounced, every
+List pages use `useListSearch`, `ListToolbar` and `Pagination` from
+`src/components/app/list-controls.tsx`: page, size, sort and filters live in the
+URL (`?q=...&page=2&season=...`), the search boxes are debounced, every filter
 change returns to page one, and the footer shows `meta.total` and the last page
-from `links`. Where the whole set is needed — assignment checklists and the
-capability catalog — use the `all` helpers so the app never edits one page and
-silently drops the rest; the `PUT` routes replace the complete set.
+from `links`. `useListState` remains for the screens that have not moved to URL
+search yet. Where the whole set is needed — assignment checklists, the capability
+catalog and the dashboard — use the `all` helpers so the app never edits one page
+and silently drops the rest; the `PUT` routes replace the complete set.
+
+Create and edit forms open in `FormSheet` (a right-side shadcn Sheet) with
+react-hook-form and zod, inline errors, focus on the first invalid field and a
+toast on success. `src/lib/notify.ts` is the only toast entry point.
+
+Athlete photos and team crests use a private object bucket. `src/lib/image.ts`
+normalizes the picture in the browser (EXIF orientation, 512×512, WebP) before
+the API signs a short-lived PUT URL; `src/lib/api/media.ts` sends the file
+directly to that URL and the API confirms the object header afterwards. The app
+never proxies image bytes. Every record exposes a `media` array of signed files
+(`collection`, `url`, `mime_type`, `size`, `width`, `height`, `updated_at`); an
+empty `url` means the API has no `MEDIA_BUCKET` configured. The array is
+generic, so a future document collection reuses the same shape.
 
 Every page is mobile-first: the page header drops to 24px and wraps, the list
 toolbar becomes a two-column grid, and secondary table columns collapse below

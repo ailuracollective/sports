@@ -15,5 +15,8 @@ export const organizationKeys = {
     ["institutions", institutionId, "teams", "list", query] as const,
   teams: (institutionId: string) => ["institutions", institutionId, "teams"] as const,
   allTeams: (institutionId: string) => ["institutions", institutionId, "teams", "all"] as const,
+  allTeamsList: (query: ListQuery = {}) => ["teams", "list", query] as const,
+  allTeamsGlobal: ["teams", "all"] as const,
+  allTeamsRoot: ["teams"] as const,
   team: (teamId: string) => ["teams", teamId] as const,
 };

@@ -1,50 +1,80 @@
 ---
 name: Sports
-description: The federation's registry console.
+description: The federation's start list for championships, teams and players.
 colors:
-  ground: "#f0efed"
-  paper: "#ffffff"
-  ink: "#17181a"
-  muted-ink: "#5f5e5b"
-  hairline: "#e6e5e2"
-  fill: "#ecebe8"
-  brand: "#f4551b"
+  ground: "#f3eee3"
+  paper: "#fcf8ef"
+  ink: "#191b17"
+  muted-ink: "#6a6b60"
+  hairline: "#d8cfbf"
+  fill: "#e8e0d1"
+  brand: "#a8432f"
+  bar: "#191b17"
+  bar-foreground: "#f3eee3"
+  lane: "#e7c247"
+  field: "#24503c"
   signal-red: "oklch(0.52 0.2 27.325)"
   signal-green: "oklch(0.508 0.118 165.612)"
   signal-amber: "oklch(0.66 0.17 80)"
 typography:
   display:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.875rem"
-    fontWeight: 600
-    lineHeight: 1.17
-    letterSpacing: "-0.025em"
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 700
+    lineHeight: 0.92
+    letterSpacing: "0.01em"
   title:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
-    fontWeight: 500
-    lineHeight: 1.5
+    fontWeight: 600
+    lineHeight: 1.4
   body:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.43
+    lineHeight: 1.45
   label:
-    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 500
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.625rem"
+    fontWeight: 600
     lineHeight: 1
+    letterSpacing: "0.1em"
   meta:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "0.6875rem"
+    fontWeight: 400
+  compact:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+  small:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
+  micro:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.5625rem"
+    fontWeight: 600
+  tiny:
+    fontFamily: "Barlow, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.5rem"
+    fontWeight: 600
+  tag:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "0.78rem"
+    fontWeight: 700
+  brand:
+    fontFamily: "Barlow Condensed, Barlow, ui-sans-serif, sans-serif"
+    fontSize: "1.35rem"
+    fontWeight: 700
 rounded:
-  panel: "20px"
-  frame: "28px"
-  control: "999px"
-  tile: "12px"
+  panel: "2px"
+  control: "2px"
+  tag: "1px"
+  brand: "3px"
+  avatar: "999px"
 spacing:
-  xs: "6px"
+  xs: "4px"
   sm: "8px"
   md: "12px"
   lg: "16px"
@@ -54,401 +84,319 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.ink}"
-    textColor: "#fafafa"
+    textColor: "{colors.ground}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     height: "32px"
-    padding: "0 12px"
+    padding: "0 13px"
   button-primary-hover:
-    backgroundColor: "oklch(0.19 0.004 260 / 0.8)"
+    backgroundColor: "{colors.brand}"
+    textColor: "#ffffff"
   button-outline:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     height: "32px"
-    padding: "0 12px"
+    padding: "0 13px"
   input:
-    backgroundColor: "oklch(0.935 0.004 95 / 0.5)"
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     height: "32px"
     padding: "0 10px"
-  badge-secondary:
-    backgroundColor: "{colors.fill}"
+  tag:
+    backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     typography: "{typography.meta}"
-    rounded: "{rounded.control}"
-    height: "20px"
-    padding: "0 8px"
-  card:
+    rounded: "{rounded.tag}"
+    height: "26px"
+    padding: "0 5px"
+  panel:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.panel}"
-    padding: "20px"
-  nav-pill-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "#fafafa"
+    padding: "16px"
+  nav-active:
+    textColor: "{colors.ground}"
     typography: "{typography.body}"
-    rounded: "{rounded.control}"
-    height: "32px"
-    padding: "0 14px"
+    underline: "{colors.lane}"
 ---
 
-# Design System: Sports
+# Design System: Sports — Dorsal
 
 ## Overview
 
-**Creative North Star: "The Federation Console"**
+**Creative North Star: "The Federation's Start List"**
 
-The registry is run from a console, not a document: one frosted frame floating on
-a field of light, sections named in a row of pills, and every action a black
-capsule the hand already knows. The product's job is unchanged — a canonical
-catalog and a governed ruleset lifecycle — but the surface now behaves like
-working software someone returns to all day, not an admin template with a
-sidebar.
+The registry is read like a start list: every row has a place, every record has a
+tag, and the page tells you who is in the competition and what needs a decision.
+The surface is warm chalk paper with near-black ink, a deep track red for the
+federation's mark, and a single lane yellow for the live/active edge. A deep
+green "pizarra" carries the handful of things that need attention. It is calmer
+than a scoreboard and more alive than a spreadsheet.
 
-The orange mark and orange dots carry identity and live status; they never
-carry prose. Depth comes from the field behind the frame and the frost of each
-panel, not from stacked shadows. Density stays compact (32px controls, 40px table
-headers) because catalogs are read in rows, and the page title — 24px on phones,
-30px from `sm` up, tight — is the only element allowed to be loud.
+The name Dorsal is the record tag, not a fabricated jersey number. A player is
+tagged with initials; a championship or team with a square icon tag; a machine
+value with monospace. Nothing invents a number the API does not own.
 
 **Key Characteristics:**
 
-- Warm ground `#f0efed` under a colour field; from `md` up the app is a frosted
-  28px frame inset 16–20px, and on phones it is edge to edge.
-- Frosted panels: 55–60% white, a `white/55` border and an inset top highlight;
-  the frame is the only layer that blurs.
-- Black capsules for actions and the active nav pill.
-- Orange only as the mark and status dots; the field's other hues are light,
-  never UI colours.
-- Three destinations: pills in the top bar from `md` up, a bottom tab bar on
-  phones; no labelled sidebar and no second tier.
-- Inter for everything; monospace for codes, IDs and counts.
-- Spanish copy, explained errors, and `403` shown rather than hidden.
-- Hugeicons at 16px with a 2px stroke, never Lucide.
+- Chalk ground `#f3eee3`, paper panels `#fcf8ef`, 1px `#d8cfbf` hairlines.
+- Near-black top bar with a 4px track-red rule; five destinations and no second
+  navigation tier.
+- Barlow Condensed displays and Barlow reading text; monospace only for codes,
+  dates, IDs and counts.
+- Square 2px panels and controls; 1px tag borders; no glass, no capsules, no
+  gradient.
+- Track red is shell identity and the brand mark; lane yellow is focus, active
+  nav and selection; field green is reserved for the attention pizarra.
+- Tables are dense, numeric and aligned; the row is the main surface, not a
+  card.
+- Forms open in a right sheet, validate with zod and keep the API error in place.
 
 ## Colors
 
-A warm neutral ground with a single saturated mark. The palette is restrained on
-purpose: the catalog is the content, and the orange is the one thing that says
-"the federation's system".
-
 ### Primary
 
-- **Ink** (`#17181a`): primary buttons, the active nav pill, headings, table
-  text, the focus outline. It is the action colour, not a background colour.
+- **Ink** (`#191b17`): headings, primary buttons, table text, focus outline. It
+  is the structural colour, not a background wash.
+- **Bar** (`#191b17`, `#0b0c0a` in dark): the top bar, bottom tabs and
+  scoreboard; its foreground is chalk in both themes.
+- **Chalk** (`#f3eee3`): the page ground behind every panel.
+- **Paper** (`#fcf8ef`): panels, tables, sheets, popovers.
 
 ### Secondary
 
-- **Brand Orange** (`#f4551b`): the 36px logo tile and small status dots. It
-  reaches 3.41:1 against white — enough for a
-  graphic or an icon, never for body text or a small label.
+- **Track Red** (`#a8432f`): the 4px rule under the top bar, the brand tile and
+  the bar fill in the roster chart. It reaches 4.9:1 against chalk for large
+  graphics and never carries small body text.
+- **Lane Yellow** (`#e7c247`): the active nav underline, the hover edge of a
+  row, focus in dark mode, and the live signal in the pizarra. It is a mark,
+  never a background for prose.
+- **Field Green** (`#24503c`): the pizarra only. It is the one committed colour
+  field; do not spread it across ordinary panels.
 
 ### Neutral
 
-- **Ground** (`#f0efed`): the page behind the frame and the canvas behind
-  dialogs. It is what separates the frame from the window.
-- **Paper** (`#ffffff`): the frame, every card, every table panel, popovers.
-- **Hairline** (`#e6e5e2`): the frame ring, card rings, table dividers, the
-  header rule. Always 1px, never heavier.
-- **Fill** (`#ecebe8`): input and textarea ground at 50%, inactive nav hover,
-  secondary badges, row hover.
-- **Muted Ink** (`#5f5e5b`): descriptions, hints, meta text, inactive pill
-  labels — 6.48:1 on paper, so secondary copy is still readable at 12px.
+- **Muted Ink** (`#6a6b60`): descriptions, hints, labels, secondary table cells.
+- **Hairline** (`#d8cfbf`): every panel edge and table divider, always 1px.
+- **Fill** (`#e8e0d1`): table headers, hover rows, disabled surfaces, input
+  ground.
 
 ### Signals
 
-- **Signal Red** (`oklch(0.52 0.2 27.325)`): errors, destructive actions,
-  invalid fields. A 10% tint with full-strength text, never a solid red block.
-- **Signal Green** (`oklch(0.508 0.118 165.612)`): one job — a healthy service.
-- **Signal Amber** (`oklch(0.66 0.17 80)`): a degraded state, where the service
-  answered but is not healthy. A dot only: 3.16:1 on paper is enough for a mark,
-  never for text.
+- **Signal Red** (`#b23a2a`): errors, destructive actions, a championship with
+  no competitions.
+- **Signal Green** (`#2f6b4f`): an active record, a healthy service.
+- **Signal Amber** (`#9a6a1c`): a degraded state. It is rare; a healthy system
+  has no amber.
 
 ### Named Rules
 
-**The Orange-Is-A-Mark Rule.** Orange fills, dots and icons, never small text on
-white. At 3.41:1 it fails body contrast, and its rarity is what makes it read as
-identity rather than decoration.
+**The One Field Rule.** Field green is the pizarra and nothing else. If a second
+panel turns green, the pizarra stops meaning "look here first".
 
-**The Frosted Rule.** A surface is glass: translucent white, 20–28px of blur, a
-`white/55` border and one inset highlight. It never becomes an opaque card and
-never stacks blur inside another frosted surface.
+**The Lane-Is-Action Rule.** Lane yellow marks focus, the active tab and a row
+under the pointer. It never fills a card or writes a sentence.
 
-**The Three-Signal Rule.** Red failed, amber degraded, green reachable. Each
-signal carries exactly one meaning across the product; none of them decorates.
-
-### Theme
-
-- **Dark tokens:** `.dark` in `styles.css` re-maps ground, paper, hairlines, ink
-  and signals for the same components; no component carries a light-only colour.
-- **Storage:** the choice persists in `localStorage` under `sports.theme`;
-  without a value the system preference decides.
-- **No flash:** an inline script in `__root.tsx` sets the `dark` class before the
-  body paints; the toggle in the top bar only rewrites the stored choice.
-- **Control:** icon-only ghost button (`ThemeToggle`), sun in dark mode and moon
-  in light, with the shadcn tooltip and `color-scheme` kept in sync.
+**The Signal Rule.** Red, amber and green each carry exactly one meaning across
+the product. A status stamp is a bordered tag, not a solid block.
 
 ## Typography
 
-**Display Font:** Inter Variable (with ui-sans-serif, system-ui)
-**Body Font:** Inter Variable (same stack)
-**Label/Mono Font:** the platform monospace stack for machine values.
+**Display Font:** Barlow Condensed (600/700).
+**Body Font:** Barlow (400/500/600/700).
+**Mono Font:** the platform monospace stack for machine values.
 
-**Character:** One neutral grotesque, tightly tracked at display size and plain
-at reading size. Hierarchy is size and weight; monospace marks data.
+**Character:** A sports programme, not a poster: the condensed face gives the
+page its public voice at title size, while Barlow keeps the working text plain
+and readable. Display is uppercase and tightly tracked; body is sentence case.
 
 ### Hierarchy
 
-- **Display** (600, 1.875rem/30px, line-height 1.17, tracking -0.025em): the page
-  `h1` only.
-- **Title** (500, 1rem/16px): card titles, dialog titles, the wordmark.
-- **Body** (400, 0.875rem/14px, line-height 1.43): table cells, descriptions,
-  form values, nav pills. Descriptions cap at 65ch with `text-pretty`.
-- **Label** (500, 0.875rem/14px): form labels, table headers, buttons; badges at
-  12px.
-- **Meta** (400, 0.75rem/12px, monospace): codes, IDs, counts, the mono line next
-  to an `h1`.
+- **Display** (700, 3rem/48px, line-height 0.92, uppercase): page titles only.
+- **Section** (700, 1.25rem/20px, uppercase): group headings in the registry
+  hub and pizarra.
+- **Title** (600, 1rem/16px): panel titles, row names, dialog titles.
+- **Body** (400, 0.875rem/14px, line-height 1.45): table cells, descriptions,
+  form values.
+- **Label** (600, 0.625rem/10px, tracking 0.1em, uppercase): table headers,
+  field labels, panel eyebrows.
+- **Meta** (400, 0.6875rem/11px, mono): codes, dates, counts, identifiers.
+- **Compact** (400, 0.8125rem/13px): table titles and dense row text.
+- **Small** (400, 0.75rem/12px): secondary lines and panel hints.
+- **Micro** (600, 0.5625rem/9px): status stamps and table eyebrows.
+- **Tiny** (600, 0.5rem/8px): the brand subline only.
+- **Tag** (700, 0.78rem/12.5px, condensed): the square record tag.
+- **Brand** (700, 1.35rem, condensed): the wordmark.
 
 ### Named Rules
 
-**The Inter-Only Rule.** One family carries the product. A second display face
-is a redesign.
+**The Barlow Rule.** One family pair carries the product. A third family is a
+redesign.
 
-**The Mono-Is-Data Rule.** Monospace only for values a machine owns.
+**The Mono-Is-Machine Rule.** Monospace marks a value a machine owns: a code, a
+date, an id, a count. Never use it to make a sentence look technical.
 
 ## Layout
 
-From `md` up the window holds a frame: `16px` of ground at the edges, `20px`
-from `lg`. The frame is frosted, 28px radius, a 1px light hairline, and clips its
-own header. Inside, a 64px top bar runs edge to edge: the orange mark and "Sports"
-on the left, four section pills (Resumen, Instituciones, Deportistas,
-Configuración) centred, and the theme toggle plus the account menu on the right.
+The top bar is 64px of ink with a 4px track-red rule: the brand tile and
+wordmark on the left, five destinations (Resumen, Campeonatos, Equipos,
+Jugadores, Registro) in the middle, and the season link, theme toggle and
+account menu on the right. There is no sidebar, rail or breadcrumb bar. Below
+`md` the destinations become five bottom tabs; the bar keeps the brand and the
+account actions.
 
-There is no second navigation tier. Resumen, Instituciones and Deportistas are
-the workspace: Resumen is the working overview — the most recent rulesets with
-the state of their latest revision, the size of the catalog and organization, and
-live API status — while Instituciones lists the clubs and their teams and
-Deportistas lists the athlete identities and their affiliation history.
-Configuración is the hub for the rest — Gestión de usuarios (Cuentas, Roles and
-Permisos as tabs of one screen), Organización (Barrios), Catálogo (Disciplinas,
-Capacidades, Reglamentos) and Sistema (API status) — and every page of the hub
-keeps the Configuración pill active.
+The content column is capped at 1360px with 16px gutters on phones and 32px from
+`md`. Pages stack 20–24px apart. The page header is fixed: optional back link,
+condensed title, a square tag for the record or season, a 64ch description, and
+actions aligned to the end. A 2px ink rule closes the header.
 
-The content column takes the rest: `max-w-7xl` (1280px), 16px gutters growing to
-32px from `lg`, 24px vertical padding growing to 32px. Pages are vertical stacks
-of 24px (32px on the overview).
+The dashboard uses a 12-column field: a wide start list, a 300px pizarra and
+supporting panels. The lists use the full width. Detail pages use a main column
+and a 300px fiche. On phones everything stacks; tables drop secondary columns
+instead of compressing them.
 
-The page header is fixed in shape: optional back link, `h1` at 30px with its mono
-meta on the baseline, a 65ch description, actions right-aligned. Below `sm` the
-title and description take the full width and the actions wrap to their own
-right-aligned row. Forms stack fields 16px apart with 6px between label, control
-and hint; panels pad 20px.
+**The One Frame Rule.** The page is the frame; do not add a second inset, a
+floating window or a decorative border.
 
-Below `md` (768px) the shell is a phone app, not a narrowed window. The frame
-is the window: edge to edge, a lighter frost at 58% so type keeps its contrast
-over a full screen of colour, no radius and no border because there is no edge
-left to catch the light. The top bar is one
-56px row — mark, wordmark, theme toggle and account — that grows by
-`env(safe-area-inset-top)`. The section pills leave the bar and become a bottom
-tab bar (see Nav Pills), so no destination hides behind a scroll and both sit
-under the thumb. The bar, the scroll area and the tabs are the three rows of the
-frame: the tabs are a row, never an overlay, so the content's scroll ends at
-their hairline and no scrollbar runs behind them. The document never scrolls
-either — `main` is the scroll container, so a long page cannot push the bar or
-the tabs or grow a window scrollbar.
-
-Tables scroll inside their panel rather than compressing columns. Touch targets
-grow to 44px in the bar and 48px in the tabs; a 32px control that is not in the
-chrome keeps its density inside the page.
-
-**The One Frame Rule.** From `md` up, content never touches the window edge; the
-ground always shows around the frame. On phones the frame is the window.
-
-**The 65ch Rule.** Explanatory copy stays under 65 characters per line.
+**The 64ch Rule.** Explanatory copy stays under 64 characters per line.
 
 ## Elevation & Depth
 
-The field carries the depth. Four soft colour fields — orange, blue, amber and
-violet — sit on the ground under a light veil; the frame frosts them, so that
-colour reads as light behind the glass instead of paint on it. Panels do not
-blur: they sit on the already-frosted frame and only add tint, a 1px border and
-an inset highlight along the top edge, because a blur inside a frosted surface
-can only sample that surface. Overlays (dialogs, menus, popovers) are portalled
-over the page itself, so they frost for real and float higher, with a 100ms
-fade-and-zoom from 95%.
+Depth is drawn with rules, not shadows. Panels sit flat on the chalk ground with
+a 1px hairline; sheets and popovers are the only surfaces that lift, because
+they are portalled over the page. The ink top bar is the heaviest block; the
+green pizarra is the second.
 
 ### Shadow Vocabulary
 
-- **Frost** (`inset 0 1px 0 rgb(255 255 255 / 0.6)`): every panel, the top edge
-  catching the light. Panels carry no drop shadow — it would show through their
-  own translucent fill.
-- **Frame** (`0 40px 80px -48px rgb(23 24 26 / 0.45)`): the window floating on the
-  field, ambient, never directional; it returns at `md`, the phone frame has no
-  edge to lift.
-- **Overlay** (`0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`):
-  dialogs, dropdowns and popovers, always with the glass border.
-
-### Named Rules
-
-**The One Blur Rule.** One frosted layer per stack. The frame frosts the field;
-panels sit on that frost and never blur again, because a blur inside a frosted
-surface can only sample the surface, not the field. Overlays are portalled, so
-their blur is real.
+- **Sheet** (`0 18px 40px -28px rgb(0 0 0 / 0.45)`): dialogs, sheets, menus. The same value is the only shadow in the system.
+- **None:** cards, tables, the pizarra and every in-page panel. A drop shadow on
+  a flat panel is a glass habit.
 
 ## Shapes
 
-Three shapes, each with one job. The frame is 28px; panels, cards and dialogs are
-20px; every control — button, input, textarea, select, badge, nav pill — is a
-full capsule. The logo tile is the one 12px square, and avatars are circles.
-Borders are always 1px. Pressing a button moves it down 1px.
+Two shapes and one exception. Panels, inputs and buttons are 2px; tags, table
+headers and status stamps are 1px; avatars are circles. The brand tile is 3px.
+Borders are always 1px, except the 2px header rule, the 4px top-bar rule and the
+2px selected-row edge.
 
-**The Capsule Rule.** If you press it or type into it, it is a capsule. If it
-holds a record, it is a 20px panel.
+**The Square Rule.** If it holds a record or an action, it is square. If it is a
+person, it may be a circle. Nothing is a capsule.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** full capsule, 32px tall, 12px horizontal padding, 14px medium text,
-  6px gap to a 16px icon.
-- **Primary:** Ink ground, near-white text; hover drops to 80%; focus adds a 2px
-  Ink outline at 2px offset.
-- **Sizes:** `xs` 24px, `sm` 28px, default 32px, `lg` 36px, icon 32px circle.
-- **Secondary / Outline:** paper ground with a 1px hairline; hover fills with the
-  fill token. Used for "Reintentar", edit and cancel.
-- **Destructive:** 10% Signal Red ground with full-strength red text, 20% on
-  hover.
-- **Ghost / Link:** no ground until hover; link underlines on hover only.
+- **Primary:** ink ground, chalk text; hover turns track red. 32px tall, 13px
+  padding, 12.5px semibold, 7px gap to a 16px icon.
+- **Outline:** paper ground with a 1px hairline; hover darkens the border.
+- **Ghost:** muted ink, fill on hover.
+- **Destructive:** signal-red tint, full-strength red text.
+- **Sizes:** `sm` 28px, default 32px, icon 32px.
 
-### Nav Pills
+### Tags / Stamps
 
-- **Style:** capsule, 32px tall, 14px text, 14px horizontal padding. Active is
-  Ink with near-white text and `aria-current="page"`; inactive is Muted Ink,
-  filling with the fill token on hover.
-- **Tabs:** Resumen, Instituciones, Deportistas and Configuración. Instituciones
-  stays active on its detail pages and on team pages; Deportistas stays active
-  on athlete pages. Configuración opens the hub; the pill stays active on every
-  hub page (Cuentas, Roles, Permisos, Barrios, Disciplinas, Capacidades,
-  Reglamentos, API).
-- **Placement:** centred in the top bar on `md` and up, so the logo and the
-  account actions balance around the middle.
-- **Mobile:** the pills are not rendered; the same four destinations become
-  **bottom tabs**: the last row of the shell, above the safe area, on the card
-  ground with a 1px top hairline. Each tab is a 48px target; on phones
-  Instituciones, Deportistas and Configuración shorten to Clubes, Atletas and
-  Ajustes so the four tabs fit, and the 20px icons are hidden below `sm` where
-  the labels alone carry the tab. The active one is an Ink capsule, the inactive
-  one Muted Ink.
-  `aria-current="page"` marks the active tab exactly as in the top bar.
+- **Record tag:** square 32px, 1px hairline, icon or initials. The bib class is
+  a typed tag for titles; it never invents a number.
+- **Status stamp:** 1px border, 9px mono uppercase, tinted ground at 10%. It
+  always names the state in words: `con comps.`, `vacío`, `activa`,
+  `sin afiliación`.
 
-### Chips / Badges
+### Panels / Tables
 
-- **Style:** capsule, 20px tall, 8px horizontal padding, 12px medium text.
-  `secondary` = fill ground with ink text; `outline` = hairline with ink text.
-
-### Cards / Containers
-
-- **Corner Style:** 20px.
-- **Background:** frosted paper (55–58% white) over the frame's frost, a
-  `white/55` border and 20px padding.
-- **Shadow Strategy:** the inset top highlight only; no drop shadow at rest,
-  because it would show through the translucent fill.
-- **Shared surface:** tables, permission lists and skeletons reuse the same
-  `surfaceClass` string.
+- **Panel:** paper, 1px hairline, 2px radius, 16px padding in the body.
+- **Table header:** fill ground, 32px, 10px uppercase labels, 1px divider.
+- **Row:** 52px, 13px text, 1px divider; hover fills and puts a 3px lane edge on
+  the first cell.
+- **Numbers:** right-aligned, tabular, mono at 11–12px.
+- **Empty:** dashed panel, condensed title, one line of explanation and the one
+  action that resolves it.
 
 ### Inputs / Fields
 
-- **Style:** capsule, 32px tall, transparent border, fill at 50% as ground, 10px
-  padding; 16px text on small screens, 14px from `md`.
-- **Focus:** the capsule keeps its fill, gains the Rule border and a 2px Ink
-  outline at 2px offset. The outline is what clears 3:1; the ring alone never
-  did.
-- **Error / Disabled:** invalid fields take a Signal Red border and ring at 20%;
-  disabled is 50% opacity. Hints are 12px Muted Ink; errors are 12px red with
-  `role="alert"`.
+- **Style:** 32px, 1px hairline, paper ground, 2px radius.
+- **Focus:** 2px ink outline at 1px offset; dark mode uses lane yellow.
+- **Error:** signal-red border and a red 11.5px message with `role="alert"`.
+- **Labels:** 10px uppercase; hints 11.5px muted.
 
-### Tables
+### Sheets (forms)
 
-- **Style:** inside the shared panel; 40px header rows, medium ink labels, 16px
-  horizontal cell padding, 1px dividers, fill on hover.
-- **Scroll:** the table scrolls inside shadcn's `ScrollArea` with the horizontal
-  bar only; the panel keeps its radius and hairline.
-- **Mobile:** secondary columns collapse below `sm`/`md` so a phone shows the
-  primary column, the status and the actions without a sideways scroll; the
-  scrollable panel stays as the fallback for anything that still does not fit.
-- **Empty:** a dashed 20px panel with a title and one explanatory line. Without
-  filters it offers the create action; with filters it says "Sin resultados" and
-  offers "Limpiar filtros" instead.
-- **Truncation:** clipped cells use `Hint`, which opens the shadcn tooltip only
-  while the text is actually cut off. Never use the native `title` attribute.
+- **Style:** right side, full height, paper body, ink header with a 4px track-red
+  rule, 480px wide on desktop and full width on phones.
+- **Footer:** fixed, with Cancelar on the left and the primary action on the
+  right; the primary shows a spinner while pending.
+- **Behavior:** zod validation, the first invalid field receives focus, the API
+  error stays in the body, and success closes the sheet and raises a toast.
 
-### Tooltips
+### Pizarra (signature)
 
-- **Style:** shadcn `Tooltip` (Paper on Ink, 12px text, 20px radius, 4px
-  offset).
-- **When:** icon-only controls always get one; text gets one only when it is
-  truncated, never to repeat a value that is already visible.
+A deep field-green panel with a 1px lighter dashed rule between items. Each item
+is a count in lane yellow, a white title, a muted explanation and an arrow. It
+is the only green surface and the only place where a count may be large.
 
-### Dialogs
+### Record Image (new)
 
-- **Style:** 20px radius, Paper, 24px padding, `sm:max-w-md`, `shadow-xl` plus a
-  hairline ring, 100ms fade/zoom.
+A square record image, 32px in lists, 72–96px in a detail header, with a 1px
+hairline and a 2px radius. Athlete photos and team crests come from a signed URL;
+when there is no image or it fails, the same square shows initials (player) or
+the shirt icon (team) on the fill ground. Photos use `object-cover`; crests use
+`object-contain` so the whole shield survives. The image is never a circle:
+people are identified by their record tag, not an avatar bubble.
+
+### Media Upload Sheet (new)
+
+The same right sheet as every form. A 208px square preview sits above a native
+file picker styled as an outline button; the footer is Cancelar + Subir foto or
+Subir escudo. JPEG, PNG and WebP up to 10 MB, validated with zod before the API
+signs the direct upload. The browser then crops (photo, 384×512) or fits (crest, 512×512) to a WebP, so
+the stored file is tens of kilobytes instead of megabytes. The body explains the
+normalization and that the file goes straight to private storage, never through
+the API.
 
 ### Page Header (signature)
 
-Back link, 24px `h1` on phones and 30px from `sm` up, with mono identifier, 65ch
-description and actions on the right. On a phone the title wraps instead of
-truncating and the actions drop below it, aligned to the end. Every screen
-starts here.
+Back link, condensed title with a square tag, 64ch description, actions on the
+right, 2px ink rule below. The title wraps rather than truncating; on phones the
+actions drop to their own row.
 
 ### System States
 
-- **Loading:** the page skeleton for a detail route, table rows for a list, and
-  divided rows for a checklist or catalog. Skeletons reuse `surfaceClass` and
-  keep the rhythm of the content they replace. A partial refetch keeps the
-  previous rows and shows the toolbar spinner instead of the skeleton.
-- **404 and route errors:** full-screen on the ground: the wordmark above a
-  `max-w-sm` paper panel (20px radius, 24px padding), heading, one line of
-  Spanish explanation, and the actions.
-
-### Permission Checklist (signature)
-
-Divided rows in a panel, each a checkbox with name, description and mono code; a
-search input filters past six entries. Rows fill on hover; a checked row keeps
-the fill. The model for future assignment lists.
+- **Loading:** skeletons keep the panel rhythm; rows keep 52px.
+- **Errors:** red alert in place, with the API message and code; 403 reads "No
+  tienes acceso" in place.
+- **Empty:** dashed panel with one action.
+- **Toasts:** bottom right, ink ground (field green on success), 4px lane edge,
+  title plus the next step.
 
 ## Do's and Don'ts
 
-### Do:
+### Do
 
-- **Do** keep the frame inset and let the field show through every frosted
-  surface; keep panels at 50% white or more so text stays legible.
-- **Do** use Ink capsules for actions and the active pill; orange never carries
-  small text.
-- **Do** keep 20px panels and capsules for controls.
-- **Do** start every screen with the page header composition.
-- **Do** write Spanish copy for labels, actions and errors, letting the API's
-  message through with its code.
-- **Do** render `403` as "No tienes acceso" in place.
-- **Do** keep the 2px Ink focus outline on every focusable control.
-- **Do** honour `prefers-reduced-motion` by dropping movement, keeping colour.
+- **Do** keep the chalk ground, paper panels and 1px hairlines.
+- **Do** use the condensed face for page titles and section headings only.
+- **Do** use lane yellow for focus, the active nav and the selected row.
+- **Do** put every create/edit form in a right sheet.
+- **Do** keep the status in words; a tinted border is enough.
+- **Do** show the API error and its code rather than a generic failure.
+- **Do** honour `prefers-reduced-motion` by dropping movement and keeping
+  colour.
+- **Do** keep tables dense; drop secondary columns on phones instead of
+  shrinking the primary one.
 
-### Don't:
+### Don't
 
-- **Don't** add a second accent hue; orange is the only chromatic mark.
-- **Don't** put orange text on white, or white text inside a small orange label.
-- **Don't** reintroduce a labelled sidebar, a breadcrumb bar, a rail or any
-  second navigation tier; the hub is the directory.
-- **Don't** put accounts, roles, permissions, disciplines, capabilities or
-  rulesets in the section pills; they are configuration, not the workspace.
-- **Don't** make a panel opaque or stack one frosted surface inside another; the
-  blur must always be frosting the field.
-- **Don't** switch to Lucide icons or a second font family.
-- **Don't** add a colour without defining it in both themes; the top-bar toggle
-  switches `.dark`, and both have to hold.
-- **Don't** fabricate catalog data, metrics, charts or testimonials; the
-  repository has none.
+- **Don't** add glass, blur, gradients or capsule controls; they belong to the
+  discarded world.
+- **Don't** turn the pizarra green into a second accent across the page.
+- **Don't** invent jersey numbers, competition standings or metrics the API
+  does not own.
+- **Don't** use Lucide; icons are Hugeicons at 16px, 2px stroke.
+- **Don't** add a labelled sidebar, a rail or a second navigation tier.
+- **Don't** put large numbers in four equal cards; use the scoreboard strip or
+  the pizarra, where the number has a job.
+- **Don't** hide a `403` by removing navigation; render it in place.
+- **Don't** add a colour without defining it in both themes.

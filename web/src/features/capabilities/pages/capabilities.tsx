@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { Badge } from "@/components/shadcn/badge";
 import { lastPage, totalOf } from "@/lib/api/list";
@@ -11,7 +11,7 @@ import { capabilities, type CapabilityAttributes } from "../api";
 import { capabilityKeys } from "../queries";
 
 export function CapabilitiesPage() {
-  const state = useListState();
+  const state = useListSearch({ filterFields: { code: "code" } });
   const list = useQuery({
     queryKey: capabilityKeys.list(state.query),
     queryFn: () => capabilities.list(state.query),
@@ -22,7 +22,7 @@ export function CapabilitiesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Capacidades"
-        description="Definiciones que pertenecen al código de la API. Las revisiones de reglamentos eligen de este catálogo; aquí no se puede editar nada."
+        description="Definiciones del catálogo de capacidades. Las revisiones de reglamentos eligen de este catálogo; aquí no se puede editar nada."
       />
 
       <ListToolbar
@@ -44,7 +44,7 @@ export function CapabilitiesPage() {
           filtered={state.hasFilters}
           onClear={state.clearFilters}
           empty="No hay capacidades registradas."
-          emptyHint="Las capacidades se definen en el código de la API, no en esta aplicación."
+          emptyHint="Las capacidades se definen en el sistema, no en esta aplicación."
           columns={[
             {
               header: "Código",

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { DataTable } from "@/components/app/data-table";
 import { Hint } from "@/components/app/hint";
-import { ListToolbar, Pagination, useListState } from "@/components/app/list-controls";
+import { ListToolbar, Pagination, useListSearch } from "@/components/app/list-controls";
 import { ErrorNotice, PageHeader, TableSkeleton } from "@/components/app/page";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/shadcn/button";
@@ -17,7 +17,7 @@ import { organizationKeys } from "../queries";
 export function InstitutionsPage() {
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
-  const state = useListState({ sort: "name" });
+  const state = useListSearch({ sort: "name" });
   const list = useQuery({
     queryKey: organizationKeys.institutionList(state.query),
     queryFn: () => institutions.list(state.query),

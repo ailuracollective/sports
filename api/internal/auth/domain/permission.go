@@ -74,6 +74,15 @@ const (
 	PermissionAthletesCreate             = authz.PermissionAthletesCreate
 	PermissionAthletesUpdate             = authz.PermissionAthletesUpdate
 	PermissionAthletesAffiliationsManage = authz.PermissionAthletesAffiliationsManage
+	PermissionSeasonsRead                = authz.PermissionSeasonsRead
+	PermissionSeasonsCreate              = authz.PermissionSeasonsCreate
+	PermissionSeasonsUpdate              = authz.PermissionSeasonsUpdate
+	PermissionChampionshipsRead          = authz.PermissionChampionshipsRead
+	PermissionChampionshipsCreate        = authz.PermissionChampionshipsCreate
+	PermissionChampionshipsUpdate        = authz.PermissionChampionshipsUpdate
+	PermissionCompetitionsRead           = authz.PermissionCompetitionsRead
+	PermissionCompetitionsCreate         = authz.PermissionCompetitionsCreate
+	PermissionCompetitionsUpdate         = authz.PermissionCompetitionsUpdate
 )
 
 // accessNamePattern accepts lowercase names that start with a letter and use
@@ -153,6 +162,15 @@ func Catalog() []PermissionSeed {
 		{Name: PermissionAthletesCreate, Description: "Registrar deportistas"},
 		{Name: PermissionAthletesUpdate, Description: "Actualizar deportistas"},
 		{Name: PermissionAthletesAffiliationsManage, Description: "Cambiar la institución de un deportista"},
+		{Name: PermissionSeasonsRead, Description: "Ver temporadas"},
+		{Name: PermissionSeasonsCreate, Description: "Crear temporadas"},
+		{Name: PermissionSeasonsUpdate, Description: "Actualizar temporadas"},
+		{Name: PermissionChampionshipsRead, Description: "Ver campeonatos"},
+		{Name: PermissionChampionshipsCreate, Description: "Crear campeonatos"},
+		{Name: PermissionChampionshipsUpdate, Description: "Actualizar campeonatos"},
+		{Name: PermissionCompetitionsRead, Description: "Ver competiciones"},
+		{Name: PermissionCompetitionsCreate, Description: "Crear competiciones"},
+		{Name: PermissionCompetitionsUpdate, Description: "Actualizar competiciones"},
 	}
 }
 

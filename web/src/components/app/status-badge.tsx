@@ -17,8 +17,9 @@ export function StatusBadge({
     <Badge
       variant={active ? "default" : "outline"}
       className={cn(
+        "rounded-[1px] border font-mono text-[9px] font-medium tracking-[0.06em] uppercase",
         active
-          ? "border-success/20 bg-success/10 text-success"
+          ? "border-success/35 bg-success/10 text-success"
           : "text-muted-foreground border-border bg-muted/30",
         className,
       )}

@@ -18,7 +18,7 @@ type AthleteRepository interface {
 	// List returns one page of athletes in sort order. The count is the number
 	// of athletes before paging.
 	List(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Athlete, int, error)
-	Update(ctx context.Context, id, name, documentNumber string, foreigner bool, birthDate string, at time.Time) (domain.Athlete, error)
+	Update(ctx context.Context, id, firstName, lastName, documentNumber string, foreigner bool, birthDate string, at time.Time) (domain.Athlete, error)
 }
 
 // AffiliationRepository stores affiliation periods. Implementations return
@@ -59,4 +59,10 @@ type TeamRosterRepository interface {
 	// ListByTeam returns one page of the current roster of one team in sort
 	// order. The count is the number of athletes before paging.
 	ListByTeam(ctx context.Context, teamID string, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.Athlete, int, error)
+}
+
+// AthleteSummaryRepository reads athletes together with their current
+// institution and team. The count is the number of athletes before paging.
+type AthleteSummaryRepository interface {
+	ListSummaries(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.AthleteSummary, int, error)
 }

@@ -29,7 +29,7 @@ func TestAthleteSchemaAllowsOneOpenAffiliation(t *testing.T) {
 	for _, statement := range []string{
 		`INSERT INTO neighborhoods (id, name, created_at, updated_at) VALUES ('neighborhood-1', 'Centro', ?, ?)`,
 		`INSERT INTO institutions (id, neighborhood_id, name, created_at, updated_at) VALUES ('institution-1', 'neighborhood-1', 'Club', ?, ?)`,
-		`INSERT INTO athletes (id, name, birth_date, created_at, updated_at) VALUES ('athlete-1', 'Ada', '2010-08-15', ?, ?)`,
+		`INSERT INTO athletes (id, first_name, last_name, birth_date, created_at, updated_at) VALUES ('athlete-1', 'Ada', '', '2010-08-15', ?, ?)`,
 	} {
 		if _, err := db.ExecContext(ctx, statement, now, now); err != nil {
 			t.Fatalf("insert fixture: %v", err)
@@ -85,13 +85,13 @@ func TestAthleteDocumentNumberIsUnique(t *testing.T) {
 	}
 	now := time.Now().UTC()
 	if _, err := db.ExecContext(ctx,
-		`INSERT INTO athletes (id, name, document_number, birth_date, created_at, updated_at)
-VALUES ('athlete-1', 'Ada', '0102030405', '2010-08-15', ?, ?)`, now, now); err != nil {
+		`INSERT INTO athletes (id, first_name, last_name, document_number, birth_date, created_at, updated_at)
+VALUES ('athlete-1', 'Ada', '', '0102030405', '2010-08-15', ?, ?)`, now, now); err != nil {
 		t.Fatalf("insert athlete: %v", err)
 	}
 	_, err = db.ExecContext(ctx,
-		`INSERT INTO athletes (id, name, document_number, birth_date, created_at, updated_at)
-VALUES ('athlete-2', 'Grace', '0102030405', '2011-02-02', ?, ?)`, now, now)
+		`INSERT INTO athletes (id, first_name, last_name, document_number, birth_date, created_at, updated_at)
+VALUES ('athlete-2', 'Grace', '', '0102030405', '2011-02-02', ?, ?)`, now, now)
 	if !sqlite.IsConstraintViolation(err) {
 		t.Errorf("duplicate document error = %v, want a unique constraint violation", err)
 	}

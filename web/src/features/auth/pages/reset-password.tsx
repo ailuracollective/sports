@@ -32,6 +32,7 @@ export function ResetPasswordPage() {
     defaultValues: { token, password: "" },
   });
 
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const reset = useMutation({
     mutationFn: (input: ResetInput) => auth.resetPassword(input.token, input.password),
   });
@@ -40,7 +41,7 @@ export function ResetPasswordPage() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1 className="text-base font-medium">Restablecer contraseña</h1>
+          <h1 className="page-title text-3xl">Restablecer contraseña</h1>
         </CardTitle>
         <CardDescription>Usa el token del correo de restablecimiento.</CardDescription>
       </CardHeader>

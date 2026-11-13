@@ -62,14 +62,18 @@ func (r *AthleteRepository) ByDocumentNumber(ctx context.Context, documentNumber
 }
 
 var athleteSortColumns = map[string]string{
-	"name":            "LOWER(ath.name)",
+	"name":            "CASE WHEN ath.first_name = '' AND ath.last_name = '' THEN 1 ELSE 0 END, LOWER(ath.first_name || ' ' || ath.last_name)",
+	"first_name":      "LOWER(ath.first_name)",
+	"last_name":       "LOWER(ath.last_name)",
 	"document_number": "ath.document_number",
 	"birth_date":      "ath.birth_date",
 	"created_at":      "ath.created_at",
 }
 
 var athleteFilterColumns = map[string]string{
-	"name":            "LOWER(ath.name)",
+	"name":            "LOWER(ath.first_name || ' ' || ath.last_name)",
+	"first_name":      "LOWER(ath.first_name)",
+	"last_name":       "LOWER(ath.last_name)",
 	"document_number": "ath.document_number",
 }
 
@@ -81,7 +85,7 @@ func (r *AthleteRepository) List(ctx context.Context, page query.Page, sorts []q
 	}
 	var models []athleteModel
 	if err := applyFilters(r.db.NewSelect().Model(&models), filters, athleteFilterColumns).
-		OrderExpr(database.OrderBy(sorts, athleteSortColumns, "ath.created_at ASC, ath.name ASC", "ath.id ASC")).
+		OrderExpr(database.OrderBy(sorts, athleteSortColumns, "ath.created_at ASC, LOWER(ath.first_name || ' ' || ath.last_name) ASC", "ath.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list athletes: %w", err)
@@ -94,10 +98,11 @@ func (r *AthleteRepository) List(ctx context.Context, page query.Page, sorts []q
 }
 
 // Update changes the mutable metadata of an athlete.
-func (r *AthleteRepository) Update(ctx context.Context, id, name, documentNumber string, foreigner bool, birthDate string, at time.Time) (domain.Athlete, error) {
+func (r *AthleteRepository) Update(ctx context.Context, id, firstName, lastName, documentNumber string, foreigner bool, birthDate string, at time.Time) (domain.Athlete, error) {
 	if _, err := r.db.NewUpdate().
 		Model((*athleteModel)(nil)).
-		Set("name = ?", name).
+		Set("first_name = ?", firstName).
+		Set("last_name = ?", lastName).
 		Set("document_number = ?", documentNumber).
 		Set("foreigner = ?", foreigner).
 		Set("birth_date = ?", birthDate).
@@ -110,6 +115,75 @@ func (r *AthleteRepository) Update(ctx context.Context, id, name, documentNumber
 		return domain.Athlete{}, fmt.Errorf("update athlete: %w", err)
 	}
 	return r.ByID(ctx, id)
+}
+
+// ListSummaries returns one page of athletes with the names of their current
+// institution and team. The current institution is the open affiliation; the
+// current team is the most recent roster entry. Filters match name,
+// document_number, a free-text search over both, institution_id, team_id and
+// affiliation (active or none).
+//
+// shortcut: correlated subqueries keep this read model simple and correct at
+// the current catalog size; move to a joined aggregate when athletes outgrow a
+// few thousand rows.
+func (r *AthleteRepository) ListSummaries(ctx context.Context, page query.Page, sorts []query.Sort, filters []query.Filter) ([]domain.AthleteSummary, int, error) {
+	base := func() *bun.SelectQuery {
+		return r.db.NewSelect().
+			Model((*athleteSummaryModel)(nil)).
+			ColumnExpr("ath.*").
+			ColumnExpr(`COALESCE((SELECT aff.institution_id FROM athlete_affiliations AS aff WHERE aff.athlete_id = ath.id AND aff.end_date IS NULL ORDER BY aff.start_date DESC, aff.id ASC LIMIT 1), '') AS institution_id`).
+			ColumnExpr(`COALESCE((SELECT ins.name FROM athlete_affiliations AS aff JOIN institutions AS ins ON ins.id = aff.institution_id WHERE aff.athlete_id = ath.id AND aff.end_date IS NULL ORDER BY aff.start_date DESC, aff.id ASC LIMIT 1), '') AS institution_name`).
+			ColumnExpr(`COALESCE((SELECT ta.team_id FROM team_athletes AS ta WHERE ta.athlete_id = ath.id ORDER BY ta.created_at DESC, ta.team_id ASC LIMIT 1), '') AS team_id`).
+			ColumnExpr(`COALESCE((SELECT tea.name FROM team_athletes AS ta JOIN teams AS tea ON tea.id = ta.team_id WHERE ta.athlete_id = ath.id ORDER BY ta.created_at DESC, ta.team_id ASC LIMIT 1), '') AS team_name`)
+	}
+	total, err := applyAthleteSummaryFilters(base(), filters).Count(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count athletes: %w", err)
+	}
+	var models []athleteSummaryModel
+	if err := applyAthleteSummaryFilters(base().Model(&models), filters).
+		OrderExpr(database.OrderBy(sorts, athleteSortColumns, "ath.created_at ASC, LOWER(ath.first_name || ' ' || ath.last_name) ASC", "ath.id ASC")).
+		Limit(int64(page.Size)).Offset(int64(page.Offset())).
+		Scan(ctx); err != nil {
+		return nil, 0, fmt.Errorf("list athletes: %w", err)
+	}
+	athletes := make([]domain.AthleteSummary, 0, len(models))
+	for _, model := range models {
+		athletes = append(athletes, toAthleteSummaryDomain(model))
+	}
+	return athletes, int(total), nil
+}
+
+// applyAthleteSummaryFilters applies the text, identity and affiliation filters
+// of the global athlete list. Unknown fields are ignored because ParseList
+// rejects them before this point.
+func applyAthleteSummaryFilters(q *bun.SelectQuery, filters []query.Filter) *bun.SelectQuery {
+	for _, filter := range filters {
+		switch filter.Field {
+		case "name":
+			q = q.Where("LOWER(ath.first_name || ' ' || ath.last_name) LIKE ?"+database.LikeEscape, database.LikeContains(filter.Value))
+		case "first_name":
+			q = q.Where("LOWER(ath.first_name) LIKE ?"+database.LikeEscape, database.LikeContains(filter.Value))
+		case "last_name":
+			q = q.Where("LOWER(ath.last_name) LIKE ?"+database.LikeEscape, database.LikeContains(filter.Value))
+		case "document_number":
+			q = q.Where("ath.document_number LIKE ?"+database.LikeEscape, database.LikeContains(filter.Value))
+		case "search":
+			term := database.LikeContains(filter.Value)
+			q = q.Where("(LOWER(ath.first_name || ' ' || ath.last_name) LIKE ?"+database.LikeEscape+" OR ath.document_number LIKE ?"+database.LikeEscape+")", term, term)
+		case "institution_id":
+			q = q.Where(`EXISTS (SELECT 1 FROM athlete_affiliations AS aff WHERE aff.athlete_id = ath.id AND aff.end_date IS NULL AND aff.institution_id = ?)`, filter.Value)
+		case "team_id":
+			q = q.Where(`EXISTS (SELECT 1 FROM team_athletes AS ta WHERE ta.athlete_id = ath.id AND ta.team_id = ?)`, filter.Value)
+		case "affiliation":
+			if filter.Value == "active" {
+				q = q.Where(`EXISTS (SELECT 1 FROM athlete_affiliations AS aff WHERE aff.athlete_id = ath.id AND aff.end_date IS NULL)`)
+			} else if filter.Value == "none" {
+				q = q.Where(`NOT EXISTS (SELECT 1 FROM athlete_affiliations AS aff WHERE aff.athlete_id = ath.id AND aff.end_date IS NULL)`)
+			}
+		}
+	}
+	return q
 }
 
 // AffiliationRepository stores affiliation periods in the Bun database.
@@ -341,7 +415,7 @@ func (r *TeamRosterRepository) Add(ctx context.Context, teamID string, athleteID
 }
 
 var rosterSortColumns = map[string]string{
-	"name":            "LOWER(ath.name)",
+	"name":            "CASE WHEN ath.first_name = '' AND ath.last_name = '' THEN 1 ELSE 0 END, LOWER(ath.first_name || ' ' || ath.last_name)",
 	"document_number": "ath.document_number",
 	"birth_date":      "ath.birth_date",
 	"created_at":      "ath.created_at",
@@ -379,7 +453,7 @@ func (r *TeamRosterRepository) ListByTeam(ctx context.Context, teamID string, pa
 			Where("ta.team_id = ?", teamID),
 		filters, athleteFilterColumns,
 	).
-		OrderExpr(database.OrderBy(sorts, rosterSortColumns, "LOWER(ath.name) ASC", "ath.id ASC")).
+		OrderExpr(database.OrderBy(sorts, rosterSortColumns, "LOWER(ath.first_name || ' ' || ath.last_name) ASC", "ath.id ASC")).
 		Limit(int64(page.Size)).Offset(int64(page.Offset())).
 		Scan(ctx); err != nil {
 		return nil, 0, fmt.Errorf("list team roster: %w", err)

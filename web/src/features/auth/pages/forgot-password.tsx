@@ -28,6 +28,7 @@ export function ForgotPasswordPage() {
     defaultValues: { email: "" },
   });
 
+  // react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation
   const request = useMutation({
     mutationFn: (input: ForgotInput) => auth.forgotPassword(input.email),
   });
@@ -36,7 +37,7 @@ export function ForgotPasswordPage() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h1 className="text-base font-medium">He olvidado mi contraseña</h1>
+          <h1 className="page-title text-3xl">He olvidado mi contraseña</h1>
         </CardTitle>
         <CardDescription>
           Enviamos un enlace de restablecimiento si la cuenta existe.

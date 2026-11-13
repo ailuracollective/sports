@@ -97,3 +97,14 @@ func (r *UpdateTeamRequest) NormalizeRequest() {
 	r.Name = domain.NormalizeText(r.Name)
 	r.Description = domain.NormalizeText(r.Description)
 }
+
+// MediaUploadRequest asks for a signed upload URL.
+type MediaUploadRequest struct {
+	ContentType string `jsonapi:"attribute" json:"content_type" binding:"required,max=100"`
+	Size        int64  `jsonapi:"attribute" json:"size" binding:"required,gt=0"`
+}
+
+// NormalizeRequest trims the content type.
+func (r *MediaUploadRequest) NormalizeRequest() {
+	r.ContentType = domain.NormalizeText(r.ContentType)
+}

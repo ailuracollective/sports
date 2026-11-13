@@ -36,13 +36,18 @@ export function FormField({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
+      <Label
+        htmlFor={id}
+        className="text-muted-foreground text-[10px] font-semibold tracking-[0.1em] uppercase"
+      >
+        {label}
+      </Label>
       {field}
       {hint || error ? (
         <div id={descriptionId} className="space-y-1">
-          {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+          {hint ? <p className="text-muted-foreground text-[11.5px]">{hint}</p> : null}
           {error ? (
-            <p className="text-destructive text-xs" role="alert">
+            <p className="text-destructive text-[11.5px]" role="alert">
               {error}
             </p>
           ) : null}

@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
 import { allPages, listPath, type ListQuery } from "@/lib/api/list";
 import { writeDocument, type Collection, type Document } from "@/lib/api/jsonapi";
+import type { MediaAttributes, MediaUploadAttributes } from "@/lib/api/media";
 
 export type NeighborhoodAttributes = {
   name: string;
@@ -10,7 +11,11 @@ export type NeighborhoodAttributes = {
 };
 
 export type InstitutionAttributes = NeighborhoodAttributes & { active: boolean };
-export type TeamAttributes = InstitutionAttributes;
+export type TeamAttributes = InstitutionAttributes & {
+  institution_name?: string;
+  athletes_count?: number;
+  media?: MediaAttributes[];
+};
 
 type NamedInput = { name: string; description?: string };
 
@@ -66,6 +71,12 @@ export const teams = {
     apiRequest<Collection<TeamAttributes>>(
       listPath(`/api/admin/institutions/${institutionId}/teams`, query),
     ),
+  listAll: (query?: ListQuery) =>
+    apiRequest<Collection<TeamAttributes>>(listPath("/api/admin/teams", query)),
+  allGlobal: () =>
+    allPages((query) =>
+      apiRequest<Collection<TeamAttributes>>(listPath("/api/admin/teams", query)),
+    ),
   all: (institutionId: string) =>
     allPages((query) =>
       apiRequest<Collection<TeamAttributes>>(
@@ -83,6 +94,13 @@ export const teams = {
       method: "PATCH",
       body: writeDocument("teams", input, id),
     }),
+  requestCrestUpload: (id: string, contentType: string, size: number) =>
+    apiRequest<Document<MediaUploadAttributes>>(`/api/admin/teams/${id}/crest/upload-url`, {
+      method: "POST",
+      body: writeDocument("media-uploads", { content_type: contentType, size }),
+    }),
+  confirmCrest: (id: string) =>
+    apiRequest<void>(`/api/admin/teams/${id}/crest/confirm`, { method: "POST" }),
   deactivate: (id: string) =>
     apiRequest<void>(`/api/admin/teams/${id}/deactivate`, { method: "POST" }),
 };

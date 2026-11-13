@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
@@ -11,9 +13,32 @@ import {
 } from "@/components/shadcn/select";
 import { Spinner } from "@/components/shadcn/spinner";
 import { PAGE_SIZES, type ListQuery, type PageSize } from "@/lib/api/list";
+import type { ListSearchState } from "./list-search";
+
+export { useListSearch, type ListSearchState } from "./list-search";
 
 export type SortOption = { value: string; label: string };
-export type FilterField = { field: string; label: string };
+export type FilterField = { field: string; label: string; placeholder?: string };
+export type FilterSelect = {
+  label: string;
+  value: string;
+  placeholder: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+};
+
+/** The subset of a list state the toolbar and pagination need. */
+export type ToolbarState = {
+  sort?: string;
+  size: PageSize;
+  filters: Record<string, string>;
+  hasFilters: boolean;
+  setPage: (page: number) => void;
+  setSize: (size: PageSize) => void;
+  setSort: (sort: string | undefined) => void;
+  setFilter: (field: string, value: string) => void;
+  clearFilters: () => void;
+};
 
 function useDebounced<T>(value: T, delay = 300) {
   const [debounced, setDebounced] = useState(value);
@@ -24,7 +49,10 @@ function useDebounced<T>(value: T, delay = 300) {
   return debounced;
 }
 
-/** Page, page size, sort and filters of a collection, reset to page one on change. */
+/**
+ * In-memory list state for screens that have not moved to URL search yet.
+ * New collection pages should use `useListSearch` from `list-search.ts`.
+ */
 export function useListState(options: { sort?: string } = {}) {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<PageSize>(10);
@@ -33,8 +61,6 @@ export function useListState(options: { sort?: string } = {}) {
   const debouncedFilters = useDebounced(filters);
 
   const query: ListQuery = { page, size, sort, filter: debouncedFilters };
-  // Matches the query that is on screen, so the empty state and the clear
-  // button never describe a request that has not happened yet.
   const hasFilters = Object.values(debouncedFilters).some((value) => value.trim() !== "");
 
   return {
@@ -66,46 +92,135 @@ export function useListState(options: { sort?: string } = {}) {
 
 export type ListState = ReturnType<typeof useListState>;
 
+/** Keeps typing local and only writes the URL after the user pauses. */
+function DebouncedInput({
+  value,
+  onChange,
+  placeholder,
+  withIcon,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  withIcon: boolean;
+}) {
+  const [local, setLocal] = useState(value);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
+  // react-doctor-disable-next-line react-doctor/no-mirror-prop-effect
+  useEffect(() => setLocal(value), [value]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (local !== value) onChangeRef.current(local);
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [local, value]);
+
+  return (
+    <span className="relative">
+      {withIcon ? (
+        <HugeiconsIcon
+          icon={Search01Icon}
+          strokeWidth={2}
+          className="text-muted-foreground pointer-events-none absolute top-2.5 left-2.5 size-4"
+        />
+      ) : null}
+      <Input
+        type="search"
+        autoComplete="off"
+        value={local}
+        onChange={(event) => setLocal(event.target.value)}
+        placeholder={placeholder}
+        className={withIcon ? "h-9 w-full pl-8 sm:w-64" : "h-9 w-full sm:w-48"}
+      />
+    </span>
+  );
+}
+
 export function ListToolbar({
   state,
-  filters = [],
-  sortOptions = [],
+  filters,
+  sortOptions,
+  selects,
   busy = false,
+  searchPlaceholder = "Buscar",
 }: {
-  state: ListState;
+  state: ToolbarState | ListSearchState;
   filters?: FilterField[];
   sortOptions?: SortOption[];
+  selects?: FilterSelect[];
   busy?: boolean;
+  searchPlaceholder?: string;
 }) {
+  const resolvedFilters = filters ?? [];
+  const resolvedSortOptions = sortOptions ?? [];
+  const resolvedSelects = selects ?? [];
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap" aria-busy={busy}>
-        {filters.map((filter) => (
+      <div className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap" aria-busy={busy}>
+        {resolvedFilters.map((filter, index) => (
           <label key={filter.field} className="grid gap-1">
-            <span className="text-muted-foreground text-xs font-medium">{filter.label}</span>
-            <Input
-              type="search"
-              autoComplete="off"
+            <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.1em] uppercase">
+              {filter.label}
+            </span>
+            <DebouncedInput
               value={state.filters[filter.field] ?? ""}
-              onChange={(event) => state.setFilter(filter.field, event.target.value)}
-              className="w-full sm:max-w-60"
+              onChange={(value) => state.setFilter(filter.field, value)}
+              placeholder={filter.placeholder ?? searchPlaceholder}
+              withIcon={index === 0}
             />
           </label>
         ))}
 
-        {sortOptions.length > 0 ? (
+        {resolvedSelects.map((select) => (
+          <label key={select.label} className="grid gap-1">
+            <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.1em] uppercase">
+              {select.label}
+            </span>
+            <Select
+              items={[
+                { value: "__all__", label: select.placeholder },
+                ...select.options.filter((option) => option.value !== ""),
+              ]}
+              value={select.value || "__all__"}
+              onValueChange={(value) => select.onChange(value === "__all__" ? "" : (value ?? ""))}
+            >
+              <SelectTrigger aria-label={select.label} className="h-9 w-full sm:w-auto sm:min-w-44">
+                <SelectValue placeholder={select.placeholder} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">{select.placeholder}</SelectItem>
+                {select.options
+                  .filter((option) => option.value !== "")
+                  .map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </label>
+        ))}
+
+        {resolvedSortOptions.length > 0 ? (
           <label className="grid gap-1">
-            <span className="text-muted-foreground text-xs font-medium">Orden</span>
+            <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.1em] uppercase">
+              Orden
+            </span>
             <Select
               items={sortOptions}
               value={state.sort ?? null}
               onValueChange={(value) => state.setSort(value ?? undefined)}
             >
-              <SelectTrigger className="w-full sm:w-auto sm:min-w-40">
+              <SelectTrigger aria-label="Orden" className="h-9 w-full sm:w-auto sm:min-w-40">
                 <SelectValue placeholder="Orden" />
               </SelectTrigger>
               <SelectContent>
-                {sortOptions.map((option) => (
+                {resolvedSortOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
@@ -116,13 +231,15 @@ export function ListToolbar({
         ) : null}
 
         <label className="grid gap-1 sm:ml-auto">
-          <span className="text-muted-foreground text-xs font-medium">Filas</span>
+          <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.1em] uppercase">
+            Filas
+          </span>
           <Select
             items={PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} por página` }))}
             value={String(state.size)}
             onValueChange={(value) => state.setSize(Number(value) as PageSize)}
           >
-            <SelectTrigger className="w-full sm:w-auto">
+            <SelectTrigger aria-label="Filas por página" className="h-9 w-full sm:w-auto">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -147,8 +264,8 @@ export function ListToolbar({
         </span>
       </div>
 
-      {filters.length > 1 ? (
-        <p className="text-muted-foreground text-xs">
+      {resolvedFilters.length > 1 ? (
+        <p className="text-muted-foreground text-[11px]">
           Los filtros se combinan: vacía uno para ampliar la búsqueda.
         </p>
       ) : null}
@@ -175,10 +292,13 @@ export function Pagination({
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-2" aria-label="Paginación">
-      <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
+      <p
+        className="text-muted-foreground font-mono text-[10px] tracking-[0.04em]"
+        aria-live="polite"
+      >
         {summary}
       </p>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           Anterior
         </Button>

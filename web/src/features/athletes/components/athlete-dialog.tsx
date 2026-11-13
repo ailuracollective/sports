@@ -21,8 +21,9 @@ import { Switch } from "@/components/shadcn/switch";
 import { todayISO } from "@/lib/format";
 
 const schema = z.object({
-  name: z.string().min(1, "Introduce un nombre").max(120),
-  document_number: z.string().min(1, "Introduce el número de documento").max(30),
+  first_name: z.string().trim().min(1, "Introduce los nombres").max(120),
+  last_name: z.string().trim().min(1, "Introduce los apellidos").max(120),
+  document_number: z.string().trim().min(1, "Introduce el número de documento").max(30),
   foreigner: z.boolean(),
   birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Selecciona una fecha"),
 });
@@ -52,13 +53,20 @@ export function AthleteDialog({
 }) {
   const form = useForm<AthleteInput>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", document_number: "", foreigner: false, birth_date: "" },
+    defaultValues: {
+      first_name: "",
+      last_name: "",
+      document_number: "",
+      foreigner: false,
+      birth_date: "",
+    },
   });
 
   useEffect(() => {
     if (open) {
       form.reset({
-        name: initial?.name ?? "",
+        first_name: initial?.first_name ?? "",
+        last_name: initial?.last_name ?? "",
         document_number: initial?.document_number ?? "",
         foreigner: initial?.foreigner ?? false,
         birth_date: initial?.birth_date ?? "",
@@ -75,9 +83,14 @@ export function AthleteDialog({
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={form.handleSubmit((values) => onSubmit(values))}>
-          <FormField label="Nombre" error={form.formState.errors.name?.message}>
-            <Input autoFocus placeholder="Ada Lovelace" {...form.register("name")} />
-          </FormField>
+          <div className="grid grid-cols-2 gap-3">
+            <FormField label="Nombres" error={form.formState.errors.first_name?.message}>
+              <Input autoFocus placeholder="Ada" {...form.register("first_name")} />
+            </FormField>
+            <FormField label="Apellidos" error={form.formState.errors.last_name?.message}>
+              <Input placeholder="Lovelace" {...form.register("last_name")} />
+            </FormField>
+          </div>
           <FormField
             label="Número de cédula"
             hint="Para extranjeros, el número de pasaporte u otro documento."

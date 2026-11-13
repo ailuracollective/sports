@@ -2,10 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 
-import {
-  NamedResourceDialog,
-  type NamedResourceInput,
-} from "@/components/app/named-resource-dialog";
+import { NamedResourceSheet, type NamedResourceInput } from "@/components/app/named-resource-sheet";
 import { BackLink, ErrorNotice, PageHeader, PageSkeleton } from "@/components/app/page";
 import { Button } from "@/components/shadcn/button";
 import { neighborhoods } from "../api";
@@ -52,7 +49,7 @@ export function NeighborhoodDetailPage() {
         }
       />
 
-      <NamedResourceDialog
+      <NamedResourceSheet
         open={editing}
         onOpenChange={setEditing}
         title="Editar barrio"

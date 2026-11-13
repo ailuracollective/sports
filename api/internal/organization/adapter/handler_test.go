@@ -1,12 +1,16 @@
 package adapter
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -14,6 +18,9 @@ import (
 	"github.com/ailuracollective/sports/api/internal/organization/migrations"
 	"github.com/ailuracollective/sports/api/internal/organization/usecase"
 	sqlite "github.com/ailuracollective/sports/api/internal/platform/database/sqlite"
+	mediamigrations "github.com/ailuracollective/sports/api/internal/platform/media/migrations"
+	mediasqlite "github.com/ailuracollective/sports/api/internal/platform/media/sqlite"
+	"github.com/ailuracollective/sports/api/internal/platform/objectstore/memory"
 	"github.com/ailuracollective/sports/api/internal/platform/web"
 )
 
@@ -33,6 +40,7 @@ func (f fakeChecker) HasPermission(_ context.Context, _, _ string) (bool, error)
 
 type testServer struct {
 	*gin.Engine
+	media *memory.Store
 }
 
 func newTestRouter(t *testing.T, allowed bool) *testServer {
@@ -47,10 +55,15 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 	if err := sqlite.Migrate(context.Background(), db, migrations.Migrations()); err != nil {
 		t.Fatalf("migrate database: %v", err)
 	}
+	if err := sqlite.Migrate(context.Background(), db, mediamigrations.Migrations()); err != nil {
+		t.Fatalf("migrate media: %v", err)
+	}
 
 	neighborhoods := NewNeighborhoodRepository(db)
 	institutions := NewInstitutionRepository(db)
 	teams := NewTeamRepository(db)
+	objects := memory.New("test-bucket")
+	library := mediasqlite.New(db)
 	handler := NewHandler(Dependencies{
 		CreateNeighborhood:    usecase.NewCreateNeighborhood(neighborhoods),
 		ListNeighborhoods:     usecase.NewListNeighborhoods(neighborhoods),
@@ -64,9 +77,14 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 		ReactivateInstitution: usecase.NewReactivateInstitution(institutions),
 		CreateTeam:            usecase.NewCreateTeam(institutions, teams),
 		ListTeams:             usecase.NewListTeams(teams),
+		ListAllTeams:          usecase.NewListAllTeams(teams),
 		GetTeam:               usecase.NewGetTeam(teams),
 		UpdateTeam:            usecase.NewUpdateTeam(teams),
 		DeactivateTeam:        usecase.NewDeactivateTeam(teams),
+		Media:                 objects,
+		Library:               library,
+		MediaTTL:              15 * time.Minute,
+		MediaMaxBytes:         2 * 1024 * 1024,
 	})
 
 	authn := fakeAuthenticator{subject: web.Subject{ID: uuid.NewString()}}
@@ -86,10 +104,13 @@ func newTestRouter(t *testing.T, allowed bool) *testServer {
 	admin.POST("/institutions/:id/reactivate", web.RequirePermission(checker, "institutions.reactivate"), handler.ReactivateInstitution)
 	admin.GET("/institutions/:id/teams", web.RequirePermission(checker, "teams.read"), handler.ListTeams)
 	admin.POST("/institutions/:id/teams", web.RequirePermission(checker, "teams.create"), handler.CreateTeam)
+	admin.GET("/teams", web.RequirePermission(checker, "teams.read"), handler.ListAllTeams)
 	admin.GET("/teams/:id", web.RequirePermission(checker, "teams.read"), handler.GetTeam)
 	admin.PATCH("/teams/:id", web.RequirePermission(checker, "teams.update"), handler.UpdateTeam)
 	admin.POST("/teams/:id/deactivate", web.RequirePermission(checker, "teams.deactivate"), handler.DeactivateTeam)
-	return &testServer{Engine: r}
+	admin.POST("/teams/:id/crest/upload-url", web.RequirePermission(checker, "teams.update"), handler.CreateCrestUploadURL)
+	admin.POST("/teams/:id/crest/confirm", web.RequirePermission(checker, "teams.update"), handler.ConfirmCrest)
+	return &testServer{Engine: r, media: objects}
 }
 
 func doRequest(t *testing.T, handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -308,4 +329,52 @@ func TestOrganizationRequiresToken(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("list without token status = %d, want %d", rec.Code, http.StatusUnauthorized)
 	}
+}
+
+func TestTeamCrestUploadFlow(t *testing.T) {
+	server := newTestRouter(t, true)
+	neighborhoodID := createNeighborhood(t, server, "Centro")
+	institutionID := createInstitution(t, server, "Club", neighborhoodID)
+	rec := doRequest(t, server, http.MethodPost, "/api/admin/institutions/"+institutionID+"/teams",
+		`{"data":{"type":"teams","attributes":{"name":"Sub 14"}}}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create team status = %d, want %d: %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	teamID := decodeResource(t, rec).Data.ID
+
+	rec = doRequest(t, server, http.MethodPost, "/api/admin/teams/"+teamID+"/crest/upload-url",
+		`{"data":{"type":"media-uploads","attributes":{"content_type":"image/png","size":100}}}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("crest upload URL status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	server.media.PutBytes("teams/"+teamID+"/crest", "image/png", squarePNG(t, 512))
+	rec = doRequest(t, server, http.MethodPost, "/api/admin/teams/"+teamID+"/crest/confirm", "")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("crest confirm status = %d, want %d: %s", rec.Code, http.StatusNoContent, rec.Body.String())
+	}
+	rec = doRequest(t, server, http.MethodGet, "/api/admin/teams/"+teamID, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get team status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	got := decodeResource(t, rec)
+	items, ok := got.Data.Attributes["media"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("team media = %#v, want one item", got.Data.Attributes["media"])
+	}
+	first, ok := items[0].(map[string]any)
+	if !ok || first["collection"] != "crest" || first["url"] == "" || first["updated_at"] == "" {
+		t.Errorf("team media item = %#v, want a signable crest", items[0])
+	}
+	if _, exists := got.Data.Attributes["crest_url"]; exists {
+		t.Errorf("team still exposes crest_url; media is the only shape")
+	}
+}
+
+func squarePNG(t *testing.T, side int) []byte {
+	t.Helper()
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, image.NewRGBA(image.Rect(0, 0, side, side))); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	return buffer.Bytes()
 }

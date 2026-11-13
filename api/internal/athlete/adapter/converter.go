@@ -10,7 +10,8 @@ import (
 func toAthleteModel(athlete domain.Athlete) athleteModel {
 	return athleteModel{
 		ID:             athlete.ID,
-		Name:           athlete.Name,
+		FirstName:      athlete.FirstName,
+		LastName:       athlete.LastName,
 		DocumentNumber: athlete.DocumentNumber,
 		Foreigner:      athlete.Foreigner,
 		BirthDate:      athlete.BirthDate,
@@ -22,12 +23,32 @@ func toAthleteModel(athlete domain.Athlete) athleteModel {
 func toAthleteDomain(model athleteModel) domain.Athlete {
 	return domain.Athlete{
 		ID:             model.ID,
-		Name:           model.Name,
+		FirstName:      model.FirstName,
+		LastName:       model.LastName,
 		DocumentNumber: model.DocumentNumber,
 		Foreigner:      model.Foreigner,
 		BirthDate:      model.BirthDate,
 		CreatedAt:      model.CreatedAt,
 		UpdatedAt:      model.UpdatedAt,
+	}
+}
+
+func toAthleteSummaryDomain(model athleteSummaryModel) domain.AthleteSummary {
+	return domain.AthleteSummary{
+		Athlete: domain.Athlete{
+			ID:             model.ID,
+			FirstName:      model.FirstName,
+			LastName:       model.LastName,
+			DocumentNumber: model.DocumentNumber,
+			Foreigner:      model.Foreigner,
+			BirthDate:      model.BirthDate,
+			CreatedAt:      model.CreatedAt,
+			UpdatedAt:      model.UpdatedAt,
+		},
+		InstitutionID:   model.InstitutionID,
+		InstitutionName: model.InstitutionName,
+		TeamID:          model.TeamID,
+		TeamName:        model.TeamName,
 	}
 }
 
@@ -58,7 +79,9 @@ func toAffiliationDomain(model affiliationModel) domain.Affiliation {
 func toAthleteResource(athlete domain.Athlete) *athleteResource {
 	return &athleteResource{
 		ID:             athlete.ID,
-		Name:           athlete.Name,
+		FirstName:      athlete.FirstName,
+		LastName:       athlete.LastName,
+		Name:           athlete.FullName(),
 		DocumentNumber: athlete.DocumentNumber,
 		Foreigner:      athlete.Foreigner,
 		BirthDate:      athlete.BirthDate,
@@ -71,6 +94,39 @@ func toAthleteResources(athletes []domain.Athlete) []*athleteResource {
 	resources := make([]*athleteResource, 0, len(athletes))
 	for _, athlete := range athletes {
 		resources = append(resources, toAthleteResource(athlete))
+	}
+	return resources
+}
+
+func toAthleteSummaryResource(athlete domain.AthleteSummary) *athleteSummaryResource {
+	resource := &athleteSummaryResource{
+		ID:              athlete.ID,
+		FirstName:       athlete.FirstName,
+		LastName:        athlete.LastName,
+		Name:            athlete.FullName(),
+		DocumentNumber:  athlete.DocumentNumber,
+		Foreigner:       athlete.Foreigner,
+		BirthDate:       athlete.BirthDate,
+		InstitutionID:   athlete.InstitutionID,
+		InstitutionName: athlete.InstitutionName,
+		TeamID:          athlete.TeamID,
+		TeamName:        athlete.TeamName,
+		CreatedAt:       athlete.CreatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:       athlete.UpdatedAt.UTC().Format(time.RFC3339),
+	}
+	if athlete.InstitutionID != "" {
+		resource.Institution = &institutionRef{ID: athlete.InstitutionID}
+	}
+	if athlete.TeamID != "" {
+		resource.Team = &teamRef{ID: athlete.TeamID}
+	}
+	return resource
+}
+
+func toAthleteSummaryResources(athletes []domain.AthleteSummary) []*athleteSummaryResource {
+	resources := make([]*athleteSummaryResource, 0, len(athletes))
+	for _, athlete := range athletes {
+		resources = append(resources, toAthleteSummaryResource(athlete))
 	}
 	return resources
 }

@@ -22,6 +22,7 @@ export type Column<TRow> = {
   className?: string;
 };
 
+// react-doctor-disable-next-line react-doctor/no-high-complexity-react-function
 export function DataTable<TRow>({
   columns,
   rows,
@@ -44,9 +45,11 @@ export function DataTable<TRow>({
 }) {
   if (rows.length === 0) {
     return (
-      <Empty className="border border-dashed p-10">
+      <Empty className="border-border bg-muted/30 rounded-[2px] border border-dashed p-10">
         <EmptyHeader>
-          <EmptyTitle className="text-base">{filtered ? "Sin resultados" : empty}</EmptyTitle>
+          <EmptyTitle className="page-title text-2xl">
+            {filtered ? "Sin resultados" : empty}
+          </EmptyTitle>
           {filtered ? (
             <EmptyDescription>Ningún registro coincide con los filtros.</EmptyDescription>
           ) : emptyHint ? (
@@ -75,8 +78,13 @@ export function DataTable<TRow>({
           <TableRow className="hover:bg-transparent">
             {columns.map((column, index) => (
               <TableHead
+                // react-doctor-disable-next-line react-doctor/no-array-index-as-key
                 key={index}
-                className={column.className ? `px-4 ${column.className}` : "px-4"}
+                className={
+                  column.className
+                    ? `text-muted-foreground bg-muted/60 h-8 px-3 font-display text-[0.68rem] font-semibold tracking-[0.1em] uppercase ${column.className}`
+                    : "text-muted-foreground bg-muted/60 h-8 px-3 font-display text-[0.68rem] font-semibold tracking-[0.1em] uppercase"
+                }
                 scope="col"
               >
                 {column.header}
@@ -86,11 +94,16 @@ export function DataTable<TRow>({
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={getKey(row)}>
+            <TableRow key={getKey(row)} className="group hover:bg-muted/40">
               {columns.map((column, index) => (
                 <TableCell
+                  // react-doctor-disable-next-line react-doctor/no-array-index-as-key
                   key={index}
-                  className={column.className ? `px-4 ${column.className}` : "px-4"}
+                  className={
+                    column.className
+                      ? `h-[52px] px-3 text-[13px] group-hover:first:shadow-[inset_3px_0_0_var(--lane)] ${column.className}`
+                      : "h-[52px] px-3 text-[13px] group-hover:first:shadow-[inset_3px_0_0_var(--lane)]"
+                  }
                 >
                   {column.cell(row)}
                 </TableCell>
