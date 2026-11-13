@@ -18,6 +18,6 @@ export async function uploadToSignedURL(upload: MediaUploadAttributes, file: Fil
     credentials: "omit",
   });
   if (!response.ok) {
-    throw new Error(`No se pudo subir la imagen al almacenamiento (${response.status}).`);
+    throw new Error(`No se pudo subir la imagen (${response.status}).`);
   }
 }

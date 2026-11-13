@@ -412,7 +412,7 @@ export function AthleteDetailPage() {
         open={uploading}
         onOpenChange={setUploading}
         title="Cambiar foto del jugador"
-        description="La foto se muestra en el perfil y se sube directo al almacenamiento privado."
+        description="La foto se muestra en el perfil."
         submitLabel="Subir foto"
         currentUrl={attributes.photo_url}
         onRequestUpload={(file) => athletes.requestPhotoUpload(athleteId, file.type, file.size)}

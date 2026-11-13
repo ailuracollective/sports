@@ -338,7 +338,7 @@ export function CompetitionSheet({
 
       <FormField
         label="Política (opcional)"
-        hint="Objeto JSON con reglas específicas. Si lo dejas vacío se guarda {}."
+        hint="Reglas específicas opcionales. Si lo dejas vacío se guarda {}."
         error={form.formState.errors.policy?.message}
       >
         <Textarea

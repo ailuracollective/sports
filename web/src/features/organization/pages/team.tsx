@@ -318,7 +318,7 @@ export function TeamDetailPage() {
         open={uploading}
         onOpenChange={setUploading}
         title="Cambiar escudo del equipo"
-        description="El escudo se muestra en la ficha y en el listado; se sube directo al almacenamiento privado."
+        description="El escudo se muestra en la ficha y en el listado."
         submitLabel="Subir escudo"
         currentUrl={attributes.crest_url}
         onRequestUpload={(file) => teams.requestCrestUpload(teamId, file.type, file.size)}
@@ -343,7 +343,7 @@ export function TeamDetailPage() {
         open={deactivating}
         onOpenChange={setDeactivating}
         title={`¿Desactivar ${attributes.name}?`}
-        description="Los equipos inactivos siguen en el catálogo pero desaparecen de los selectores. La API no permite reactivarlos, así que es irreversible."
+        description="Los equipos inactivos siguen en el catálogo pero desaparecen de los selectores. No se pueden reactivar una vez desactivados."
         confirmLabel="Desactivar"
         isPending={deactivate.isPending}
         error={deactivate.error}

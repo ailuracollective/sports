@@ -97,7 +97,7 @@ export function ModalityDetailPage() {
         open={deactivating}
         onOpenChange={setDeactivating}
         title={`¿Desactivar ${attributes.name}?`}
-        description="Las modalidades inactivas siguen en el catálogo pero desaparecen de los selectores. La API no tiene endpoint para reactivarlas, así que es irreversible."
+        description="Las modalidades inactivas siguen en el catálogo pero desaparecen de los selectores. No se pueden reactivar una vez desactivadas."
         confirmLabel="Desactivar"
         isPending={deactivate.isPending}
         error={deactivate.error}

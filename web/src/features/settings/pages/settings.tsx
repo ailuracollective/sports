@@ -84,7 +84,7 @@ const groups = [
       {
         to: "/permissions",
         title: "Permisos",
-        description: "Las acciones con nombre que la API comprueba en cada petición.",
+        description: "Las acciones con nombre que el sistema comprueba en cada operación.",
         icon: Key01Icon,
       },
       {

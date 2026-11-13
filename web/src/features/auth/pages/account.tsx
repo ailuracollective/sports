@@ -56,9 +56,7 @@ export function AccountPage() {
       <Card>
         <CardHeader>
           <CardTitle>Perfil</CardTitle>
-          <CardDescription>
-            Solo lectura. La API no expone un endpoint para editar el perfil.
-          </CardDescription>
+          <CardDescription>Solo lectura. El perfil no se puede editar desde aquí.</CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">

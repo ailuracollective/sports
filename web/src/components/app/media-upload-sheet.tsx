@@ -134,10 +134,7 @@ export function MediaUploadSheet({
         ) : null}
       </div>
 
-      <FormMessage>
-        La imagen se sube directamente al almacenamiento privado con una URL firmada. El servidor no
-        recibe ni reenvía el archivo. Formatos JPEG, PNG o WebP; máximo 2 MB.
-      </FormMessage>
+      <FormMessage>Formatos JPEG, PNG o WebP; máximo 2 MB.</FormMessage>
 
       {localError ? <ErrorNotice error={new Error(localError)} /> : null}
       {!file && !currentUrl ? (

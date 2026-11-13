@@ -220,7 +220,7 @@ export function DisciplineDetailPage() {
         open={deactivating}
         onOpenChange={setDeactivating}
         title={`¿Desactivar ${attributes.name}?`}
-        description="Las disciplinas inactivas siguen en el catálogo pero desaparecen de los selectores. La API no tiene endpoint para reactivarlas, así que es irreversible."
+        description="Las disciplinas inactivas siguen en el catálogo pero desaparecen de los selectores. No se pueden reactivar una vez desactivadas."
         confirmLabel="Desactivar"
         isPending={deactivate.isPending}
         error={deactivate.error}

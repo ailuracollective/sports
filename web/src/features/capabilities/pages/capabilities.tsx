@@ -22,7 +22,7 @@ export function CapabilitiesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Capacidades"
-        description="Definiciones que pertenecen al código de la API. Las revisiones de reglamentos eligen de este catálogo; aquí no se puede editar nada."
+        description="Definiciones del catálogo de capacidades. Las revisiones de reglamentos eligen de este catálogo; aquí no se puede editar nada."
       />
 
       <ListToolbar
@@ -44,7 +44,7 @@ export function CapabilitiesPage() {
           filtered={state.hasFilters}
           onClear={state.clearFilters}
           empty="No hay capacidades registradas."
-          emptyHint="Las capacidades se definen en el código de la API, no en esta aplicación."
+          emptyHint="Las capacidades se definen en el sistema, no en esta aplicación."
           columns={[
             {
               header: "Código",

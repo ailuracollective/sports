@@ -68,7 +68,7 @@ export function PermissionsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Gestión de usuarios"
-        description="Las cuentas, los roles y los permisos que gobiernan el acceso a la API."
+        description="Las cuentas, los roles y los permisos que gobiernan el acceso al panel."
         actions={<Button onClick={() => setCreating(true)}>Nuevo permiso</Button>}
       />
 
