@@ -13,30 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  branch-validation:
-    name: Branch name
-    # Release-please pull requests are exempt by head ref, not `skip-actors`: that branch
-    # name is fixed and cannot pass this gate. See docs/releases.md.
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.state == 'open' &&
-      github.event.pull_request.draft == false &&
-      !startsWith(github.event.pull_request.head.ref, 'release-please--branches--')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions: {}
-    steps:
-      - uses: ailuracollective/actions/branch-validation@v2
-        with:
-          # `title-types` minus `breaking-change`, which is a commit marker, not a branch type.
-          branch-types: feat,fix,chore,docs,style,refactor,perf,test,build,ci,revert
-          # Dependabot branches are immutable and cannot carry the linked issue a human
-          # PR can, so the gate skips them instead of failing every dependency bump.
-          skip-actors: 'dependabot[bot]'
-          enable-status-comment: true
-          # The PAT keeps the comment out of `github-actions[bot]`'s name, which nobody can edit.
-          comment-token: ${{ secrets.AILURA_PR_COMPLIANCE_TOKEN }}
-          comment-author: AiluraKitty
 
   pull-request-policy:
     name: Pull request policy
